@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { env } from "../../config/env.js";
 
 export const healthRouter = Router();
 
@@ -8,7 +9,7 @@ healthRouter.get("/", (_req: Request, res: Response) => {
     message: "Server is healthy.",
     data: {
       status: "ok",
-      environment: process.env.NODE_ENV ?? "development",
+      environment: env.nodeEnv,
       timestamp: new Date().toISOString(),
     },
   });

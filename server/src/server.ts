@@ -1,9 +1,8 @@
-import "dotenv/config";
-import { createApp } from "./app/app.js";
+import { createApp } from "./app.js";
+import { env } from "./config/env.js";
 
-const port = Number(process.env.PORT) || 5000;
 const app = createApp();
 
-app.listen(port, () => {
-  console.log(`Server is running on port ${port}`);
+app.listen(env.port, () => {
+  console.log(`Server is running on port ${env.port}`);
 });

@@ -1,15 +1,15 @@
 import cors from "cors";
 import express, { type Application, type Request, type Response } from "express";
+import { env } from "./config/env.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
-import { healthRouter } from "./routes/health.route.js";
+import { healthRouter } from "./modules/health/health.route.js";
 
 export const createApp = (): Application => {
   const app = express();
-  const clientUrl = process.env.CLIENT_URL ?? "http://localhost:3000";
 
   app.use(
     cors({
-      origin: clientUrl,
+      origin: env.clientUrl,
       credentials: true,
     }),
   );
