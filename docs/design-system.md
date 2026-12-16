@@ -1,8 +1,8 @@
-# Blood Donation Platform — Design System Proposal
+# Blood Donation Platform — Complete Design System Proposal
 
-**Status:** Proposal only. No application source, pages, components, or packages have been changed.  
+**Status:** Proposal only. No application source, pages, components, packages, or backend files have been changed.  
 **Design system name:** **Circulation**  
-**Product direction:** Modern, premium, professional SaaS with a distinct blood-donation and healthcare identity.
+**Product direction:** Modern, premium, professional SaaS with a distinctive blood-donation and healthcare identity.
 
 ---
 
@@ -10,7 +10,7 @@
 
 ### 1.1 Core idea
 
-The platform should feel like a **calm, precise public-health product** — urgent enough to matter, composed enough to trust. The visual identity should come from the subject itself: circulation, connection, donation, care, and verified action.
+The platform should feel like a **calm, precise public-health product** — urgent enough to matter, composed enough to trust. The visual identity comes from the subject itself: circulation, connection, donation, care, and verified action.
 
 The memorable motif is a **lifeline trace**: one continuous line whose rhythm changes, like a pulse or a route through a city. It can appear as:
 
@@ -20,7 +20,7 @@ The memorable motif is a **lifeline trace**: one continuous line whose rhythm ch
 - a section divider,
 - an empty-state illustration.
 
-Use it sparingly. One distinctive element is enough; the rest of the interface should be quiet and disciplined.
+Use it sparingly. One distinctive element is enough; the rest of the interface should stay quiet and disciplined.
 
 ### 1.2 Design principles
 
@@ -32,7 +32,22 @@ Use it sparingly. One distinctive element is enough; the rest of the interface s
 6. **Accessible by default.** Contrast, keyboard access, reduced motion, and semantic HTML are part of the design, not a later pass.
 7. **Product, not template.** Avoid generic SaaS card grids, decorative gradients, all-caps eyebrow labels, and identical shadows on every surface.
 
-### 1.3 What to avoid
+### 1.3 Beginner-friendly rules
+
+These are the rules a developer should remember first:
+
+1. Use semantic tokens such as `bg-background`, `text-foreground`, `bg-primary`, `text-muted-foreground`, and `border-border`. Do not place raw hex values in components.
+2. Use the existing shadcn/ui primitives before creating a custom control.
+3. Keep product components outside `src/components/ui`; that folder is for primitives.
+4. Use 4px spacing increments and an 8px visual rhythm.
+5. Use one primary action per page.
+6. Use explicit variants such as `DonorCard` and `RequestCard`; avoid adding many boolean props to one universal component.
+7. Test every page at mobile, tablet, and desktop sizes, and in both light and dark themes.
+8. Test keyboard navigation and visible focus before calling a component finished.
+9. Do not add packages, tables, chart libraries, or theme tooling without approval.
+10. When a design decision is unclear, prefer the simplest option that preserves clarity and accessibility.
+
+### 1.4 What to avoid
 
 - Literal blood-drop patterns, dripping graphics, or medical gore.
 - Full-page red backgrounds or red gradients.
@@ -45,19 +60,19 @@ Use it sparingly. One distinctive element is enough; the rest of the interface s
 
 ---
 
-## 2. Current Project State
+## 2. Project Findings and Constraints
 
-### 2.1 Frontend stack confirmed
+### 2.1 Existing frontend stack
 
-- Next.js App Router, version `16.5.2`
+- Next.js App Router `16.5.2`
 - React `19.3.1`
 - TypeScript with `@/*` mapped to `./src/*`
 - Tailwind CSS `4.3.3`, CSS-first configuration
 - shadcn/ui with `style: base-nova`, `baseColor: neutral`, `cssVariables: true`
-- Base UI primitives, Lucide icons
+- Base UI primitives and Lucide icons
 - Existing UI primitives: `avatar`, `badge`, `button`, `card`, `dialog`, `dropdown-menu`, `input`, `label`, `select`, `separator`, `sheet`, `skeleton`
 
-### 2.2 Current theme
+### 2.2 Existing theme state
 
 `client/src/app/globals.css` currently contains the neutral shadcn token set:
 
@@ -68,15 +83,26 @@ Use it sparingly. One distinctive element is enough; the rest of the interface s
 
 This proposal keeps the shadcn token structure and replaces the neutral visual layer with the Circulation palette and typography. It does not change the current `components.json` style or Base UI foundation.
 
-### 2.3 Current gaps to resolve later
+### 2.3 Installed Agent Skills
 
-- No custom brand palette or brand-level tokens yet.
-- No display typeface yet; Geist is currently used for everything.
+The following project-local skills are installed and were used for this proposal:
+
+| Skill | Path |
+|---|---|
+| `frontend-design` | `.agents/skills/frontend-design` |
+| `web-design-guidelines` | `.agents/skills/web-design-guidelines` |
+| `vercel-composition-patterns` | `.agents/skills/vercel-composition-patterns` |
+
+### 2.4 Current gaps and open decisions
+
+- `next-themes` is **not installed yet**. It is part of the approved future theme approach, but no package is added in this phase.
+- No custom brand palette or brand-level tokens exist yet.
+- No display typeface is installed yet; Geist is currently used for everything.
 - `table` is not installed in `src/components/ui`. Table design is specified here, but adding the primitive requires approval.
 - No chart library is installed. Chart design is specified, but chart metrics remain open in `OQ-006`.
 - Featured-section content, Contact Us content, currency, and blood-group/district lists remain open product decisions.
 
-### 2.4 Product surfaces in scope
+### 2.5 Product surfaces in scope
 
 - Public: home, donor search, pending donation requests, request details, funding, login, registration.
 - Donor dashboard: home, profile, my requests, create request.
@@ -130,17 +156,27 @@ The working mark should be a simple wordmark plus a small **lifeline glyph** —
 - **Porcelain** is a rose-tinted off-white background, not a warm cream.
 - **Rosewash** and **Mist** provide quiet surface variation.
 
-### 4.2 Brand palette
+### 4.2 Primary palette
 
 | Token | Hex | Use |
 |---|---|---|
-| `--brand-hemoglobin-600` | `#A61B2B` | Primary brand and primary action |
 | `--brand-hemoglobin-700` | `#7E1220` | Primary hover/pressed |
+| `--brand-hemoglobin-600` | `#A61B2B` | Primary brand and primary action |
 | `--brand-hemoglobin-500` | `#C43A4A` | Dark-mode primary, accents |
-| `--brand-plasma-600` | `#0B6B6B` | Secondary action, verified, chatbot |
+
+### 4.3 Secondary palette
+
+| Token | Hex | Use |
+|---|---|---|
 | `--brand-plasma-700` | `#085454` | Secondary hover/pressed |
-| `--brand-platelet-600` | `#A16207` | Pending, warning |
+| `--brand-plasma-600` | `#0B6B6B` | Secondary action, verified, chatbot |
 | `--brand-oxygen-600` | `#1D5F8A` | In-progress, data series |
+
+### 4.4 Supporting and semantic palette
+
+| Token | Hex | Use |
+|---|---|---|
+| `--brand-platelet-600` | `#A16207` | Pending, warning |
 | `--brand-vital-600` | `#2F6B4F` | Done, success |
 | `--brand-ink-900` | `#241B1E` | Primary text |
 | `--brand-ink-700` | `#4A3D42` | Secondary text |
@@ -153,7 +189,7 @@ The working mark should be a simple wordmark plus a small **lifeline glyph** —
 
 Implementation note: convert these to OKLCH values when applying the system, to match the existing CSS convention. Hex values are provided for design review and contrast checking.
 
-### 4.3 Semantic tokens
+### 4.5 Light and dark semantic tokens
 
 These map onto the existing shadcn token names so components continue to use standard utilities such as `bg-background`, `text-foreground`, `bg-primary`, and `border-border`.
 
@@ -193,9 +229,11 @@ These map onto the existing shadcn token names so components continue to use sta
 | `--sidebar-ring` | Sidebar focus | `#A61B2B` | `#F06A75` |
 | `--radius` | Base radius | `0.75rem` | `0.75rem` |
 
-### 4.4 Status tokens
+### 4.6 Status tokens
 
 Status must never be communicated by color alone. Pair every status with a text label and, where useful, an icon or pattern.
+
+Light theme:
 
 | Status | Foreground | Background | Border |
 |---|---|---|---|
@@ -205,7 +243,7 @@ Status must never be communicated by color alone. Pair every status with a text 
 | Canceled | `#6F6467` | `#F2EFF0` | `#D9D2D4` |
 | Blocked | `#A61B2B` | `#FBE9EC` | `#F0B8C0` |
 
-Dark-theme status values:
+Dark theme:
 
 | Status | Foreground | Background | Border |
 |---|---|---|---|
@@ -235,7 +273,7 @@ Suggested token names:
 --status-blocked-border
 ```
 
-### 4.5 Color usage rules
+### 4.7 Color usage rules
 
 - Use `--primary` for the main action on a view: Donate, Create Request, Confirm Donation, Give Fund.
 - Use `--secondary` for Search Donors, secondary navigation, verified states, and chatbot accents.
@@ -246,7 +284,7 @@ Suggested token names:
 - Use `--foreground`, `--muted-foreground`, and `--border` for most hierarchy instead of adding new colors.
 - All components consume semantic tokens, never raw brand hex values.
 
-### 4.6 Contrast targets
+### 4.8 Contrast targets
 
 - Body text: at least 4.5:1.
 - Large text and UI boundaries: at least 3:1.
@@ -307,7 +345,7 @@ If Instrument Serif is not approved, use **Newsreader** as the fallback display 
 
 ---
 
-## 6. Spacing and Layout Rules
+## 6. Spacing and Layout Guidelines
 
 ### 6.1 Spacing scale
 
@@ -410,7 +448,7 @@ Dashboard shell:
 
 ---
 
-## 7. Border Radius and Shadow Rules
+## 7. Border Radius and Shadow Guidelines
 
 ### 7.1 Radius scale
 
@@ -454,7 +492,7 @@ Rules:
 
 ---
 
-## 8. Component Design Direction
+## 8. Component Design
 
 ### 8.1 Composition rules
 
@@ -516,7 +554,7 @@ Product cards:
 
 Avoid a page made only of identical cards. Use section bands, feature panels, and varied card widths to create hierarchy.
 
-### 8.4 Inputs and form controls
+### 8.4 Inputs
 
 - Height: `40px` default, `44px` on mobile.
 - Radius: `10px`.
@@ -539,7 +577,41 @@ Search filters:
 - Results remain hidden until Search is clicked, as required.
 - Announce the result count with `aria-live="polite"`.
 
-### 8.5 Dialogs and sheets
+### 8.5 Forms
+
+Use a consistent form system across authentication, profile, request creation, search, and funding.
+
+Layout:
+
+- Mobile: one column.
+- Desktop: two columns for related fields; one column for long text and auth forms.
+- Max form width: `640px` for auth and profile; request forms may use the dashboard content width.
+- Group related fields with a short section title and `24px` spacing.
+- Keep labels above fields and actions at the bottom left or bottom right consistently.
+
+Field behavior:
+
+- Required fields are marked with a visible label and an accessible indicator.
+- Errors appear inline below the field and in an error summary at the top of long forms.
+- Error text explains how to fix the problem.
+- `aria-invalid` is set on invalid controls.
+- The first invalid field receives focus after submit.
+- Do not disable submit before the user interacts; keep it enabled until the request starts.
+- Show a spinner and specific label during submission.
+- Preserve entered values after a recoverable error.
+- Warn before leaving with unsaved changes.
+
+Specific forms:
+
+- **Registration:** name, email, avatar, blood group, district, upazila, password, confirm password. Use a clear avatar upload preview and remove action.
+- **Login:** email and password; no unnecessary fields.
+- **Profile:** avatar, name/email display rules, blood group, district, upazila. Save and cancel actions are explicit.
+- **Donation request:** recipient, location, blood group, date, time, and any confirmed extra fields. Use a two-column desktop layout.
+- **Search:** blood group matrix, district, upazila, Search, Reset. Results stay hidden until submit.
+- **Donate confirmation:** read-only donor name and email, request summary, Confirm Donation, Cancel.
+- **Funding:** amount and payment action. Currency and limits remain open in `OQ-008`.
+
+### 8.6 Dialogs and sheets
 
 - Desktop dialog width: `480–560px`.
 - Radius: `20–24px`.
@@ -551,7 +623,7 @@ Search filters:
 - On mobile, use a `Sheet` for long filters and the chatbot; keep short confirmations as dialogs.
 - The Donate dialog shows the donor name and email as read-only values, a request summary, and a clear Confirm Donation action.
 
-### 8.6 Tables
+### 8.7 Tables
 
 `table` is not currently installed in `src/components/ui`; this is a design direction for a future approved addition.
 
@@ -574,7 +646,7 @@ Mobile:
 - If horizontal scrolling is unavoidable, keep the primary identifier column sticky and provide a visible scroll affordance.
 - Keep the primary action reachable without horizontal scrolling.
 
-### 8.7 Badges and status
+### 8.8 Badges and status
 
 - Badge: full radius, `12px` label, medium weight, optional dot or icon.
 - Status rail: `3px` left edge on request cards, using the status color.
@@ -584,9 +656,94 @@ Mobile:
 
 ---
 
-## 9. Public Website Design Direction
+## 9. Theme Technology: next-themes and CSS Variables
 
-### 9.1 Navbar
+### 9.1 Current state
+
+`next-themes` is **not installed** in the current `client/package.json`. This section describes the intended future theme architecture only.
+
+The current CSS already supports class-based dark mode through:
+
+```css
+@custom-variant dark (&:is(.dark *));
+```
+
+and the `.dark` token block in `globals.css`. That is the correct foundation for `next-themes`.
+
+### 9.2 Future provider setup
+
+When theme support is approved for implementation, add one client-side provider near the root of the App Router:
+
+- `ThemeProvider` from `next-themes`
+- `attribute="class"`
+- `defaultTheme="system"`
+- `enableSystem`
+- `disableTransitionOnChange`
+- `enableColorScheme` left at its default so native controls and scrollbars match the theme
+
+The provider should wrap the application once in the root layout. The `<html>` element needs `suppressHydrationWarning` because `next-themes` applies the theme class before hydration.
+
+### 9.3 Theme options
+
+The theme control must offer exactly three choices:
+
+1. **Light**
+2. **Dark**
+3. **System**
+
+Behavior:
+
+- Default to **System**.
+- Respect the operating-system preference on first visit.
+- Persist the user's explicit choice in browser storage.
+- Update when the system preference changes while System is selected.
+- Show the selected option with a check indicator or selected state, not color alone.
+- Use `Sun`, `Moon`, and `Monitor` icons from Lucide.
+- Give the trigger an accessible label such as “Change theme.”
+- Keep the trigger stable in size to avoid layout shift.
+- Use a small mounted guard for the selected icon or label to avoid hydration mismatch; keep the button shell stable.
+
+### 9.4 CSS variable architecture
+
+Use three token layers:
+
+1. **Primitive tokens** — raw brand values such as `--brand-hemoglobin-600`.
+2. **Semantic tokens** — `--background`, `--foreground`, `--primary`, `--card`, `--border`, `--status-pending-bg`.
+3. **Component tokens** — optional aliases such as `--button-height`, `--card-padding`, `--dialog-width`.
+
+Rules:
+
+- Components use semantic and component tokens only.
+- Light values live under `:root`.
+- Dark values live under `.dark`.
+- Map tokens through `@theme inline` so Tailwind utilities such as `bg-primary`, `text-muted-foreground`, and `border-border` work normally.
+- Use the `dark:` variant only for exceptions that cannot be expressed with a token.
+- Do not duplicate color values inside individual components.
+- Do not create a second theme system alongside shadcn tokens.
+
+### 9.5 Theme transition behavior
+
+- Let the theme change happen immediately to avoid a muddy color transition.
+- Use `disableTransitionOnChange` on the provider.
+- If a subtle transition is desired later, limit it to background, border, and text color on a few surfaces for `120–150ms`.
+- Never animate every token globally.
+- Respect `prefers-reduced-motion`.
+
+### 9.6 Accessibility and theme support
+
+- Do not rely on theme color to communicate status.
+- Keep focus rings visible in both themes.
+- Test native controls, scrollbars, selects, and dialogs in dark mode.
+- Set `color-scheme` through the theme provider or document styles.
+- Keep the theme toggle keyboard accessible.
+- Ensure the page does not flash the wrong theme on first load.
+- If a theme-color meta tag is used, keep it aligned with the current background; this is optional for the initial implementation.
+
+---
+
+## 10. Public Website Design Direction
+
+### 10.1 Navbar
 
 - Height: `72px` desktop, `64px` mobile.
 - Brand wordmark plus lifeline glyph.
@@ -596,7 +753,7 @@ Mobile:
 - Mobile: menu button opens a `Sheet`; keep the primary action visible.
 - Active link uses a short underline or tinted background, not a second red button.
 
-### 9.2 Home page
+### 10.2 Home page
 
 - Asymmetric hero: left editorial copy, right functional blood-group matrix or lifeline visual.
 - Working headline direction: “Blood moves. So do we.” — final copy to be approved.
@@ -606,7 +763,7 @@ Mobile:
 - Contact Us: simple, accessible contact block; content is open in `OQ-013`.
 - Footer: brand, navigation, medical disclaimer, contact, and emergency guidance. Keep it calm and uncluttered.
 
-### 9.3 Donation requests page
+### 10.3 Donation requests page
 
 - Page header explains that only Pending requests are shown.
 - Request board uses equal-height cards with a status rail and clear required fields.
@@ -615,7 +772,7 @@ Mobile:
 - Empty state: explain that there are no pending requests and offer a link to create one or search donors.
 - Do not expose private request details on the public listing.
 
-### 9.4 Donor search page
+### 10.4 Donor search page
 
 - Filter panel first: blood group matrix, district, upazila, Search.
 - Results area starts as an intentional empty state; no donors before Search is clicked.
@@ -624,7 +781,7 @@ Mobile:
 - Use `aria-live` for the result count and loading state.
 - Mobile: filters in a `Sheet`; keep the active filter summary visible.
 
-### 9.5 Request details page
+### 10.5 Request details page
 
 - Login-required page with a clear summary panel.
 - Show request status, blood group, recipient, location, date, time, and available details.
@@ -632,7 +789,7 @@ Mobile:
 - Donate opens the confirmation dialog with read-only donor name/email.
 - Do not show Done/Cancel controls unless the request is In Progress.
 
-### 9.6 Funding page
+### 10.6 Funding page
 
 - Treat funding as a transparent ledger, not a marketing page.
 - Show funder name, amount, date, and verified status.
@@ -640,7 +797,7 @@ Mobile:
 - Never present an unverified payment as completed.
 - Use tabular numerals and `Intl.NumberFormat`; currency remains open in `OQ-008`.
 
-### 9.7 Authentication pages
+### 10.7 Authentication pages
 
 - Desktop: split layout with a brand/lifeline panel on the left and the form on the right.
 - Mobile: single column with the brand panel reduced to a compact header.
@@ -648,7 +805,7 @@ Mobile:
 - Show password requirements and field errors clearly.
 - Registration includes avatar upload, blood group, district, and upazila.
 
-### 9.8 Chatbot
+### 10.8 Chatbot
 
 - Floating “Ask” button with a clear label or accessible tooltip.
 - Panel or sheet with a calm teal accent, not primary red.
@@ -659,9 +816,9 @@ Mobile:
 
 ---
 
-## 10. Dashboard Design Direction
+## 11. Dashboard Design Direction
 
-### 10.1 Shared dashboard shell
+### 11.1 Shared dashboard shell
 
 - Desktop sidebar: `264px`, persistent.
 - Tablet: collapsible icon rail with tooltips.
@@ -672,7 +829,7 @@ Mobile:
 - Page header pattern: title, short description, primary action on the right.
 - Keep the shell consistent across roles; vary only navigation, metrics, and content.
 
-### 10.2 Role accents
+### 11.2 Role accents
 
 Use role accents only in the role badge and active sidebar treatment:
 
@@ -682,7 +839,7 @@ Use role accents only in the role badge and active sidebar treatment:
 
 Primary actions remain hemoglobin red across all roles to preserve action semantics.
 
-### 10.3 Donor dashboard
+### 11.3 Donor dashboard
 
 Menu: Dashboard Home, Profile, My Donation Requests, Create Donation Request.
 
@@ -706,7 +863,7 @@ Profile:
 - Editable fields use the standard form layout.
 - Show save, cancel, and unsaved-change behavior clearly.
 
-### 10.4 Volunteer dashboard
+### 11.4 Volunteer dashboard
 
 Menu: Dashboard Home, Profile, All Blood Donation Requests.
 
@@ -725,7 +882,7 @@ All requests:
 - Clear status transitions and confirmation for destructive or irreversible actions.
 - Empty, loading, and error states are explicit.
 
-### 10.5 Admin dashboard
+### 11.5 Admin dashboard
 
 Menu: Dashboard Home, Profile, All Users, All Blood Donation Requests.
 
@@ -749,7 +906,7 @@ All requests:
 - Admin management actions are explicit and permission-aware.
 - Mobile becomes a card list.
 
-### 10.6 Charts
+### 11.6 Charts
 
 - Wait for confirmed metrics before implementing charts.
 - Use line charts for time series, horizontal bars for comparisons, and donuts only for 2–3 part composition.
@@ -761,7 +918,7 @@ All requests:
 
 ---
 
-## 11. Responsive Behavior
+## 12. Responsive Design Guidelines
 
 | Breakpoint | Layout behavior |
 |---|---|
@@ -783,11 +940,11 @@ Additional rules:
 
 ---
 
-## 12. Accessibility Considerations
+## 13. Accessibility Guidelines
 
 Target **WCAG 2.2 AA** as the baseline.
 
-### 12.1 Structure and semantics
+### 13.1 Structure and semantics
 
 - Use semantic HTML first: `button`, `a`, `label`, `table`, `nav`, `main`, `header`, `footer`.
 - One `h1` per page; headings must be hierarchical.
@@ -795,7 +952,7 @@ Target **WCAG 2.2 AA** as the baseline.
 - Use `scroll-margin-top` for heading anchors under sticky headers.
 - Use `aria-current="page"` for active navigation.
 
-### 12.2 Keyboard and focus
+### 13.2 Keyboard and focus
 
 - Every interactive element is keyboard reachable.
 - Visible `:focus-visible` ring using `--ring`; never remove focus without replacement.
@@ -804,7 +961,7 @@ Target **WCAG 2.2 AA** as the baseline.
 - Icon-only buttons require `aria-label`.
 - Do not use clickable `div` or `span` elements.
 
-### 12.3 Forms
+### 13.3 Forms
 
 - Every input has a visible label or accessible name.
 - Use `aria-describedby` for helper and error text.
@@ -815,7 +972,7 @@ Target **WCAG 2.2 AA** as the baseline.
 - Warn before navigation when there are unsaved changes.
 - Do not use `autoFocus` on mobile without a clear reason.
 
-### 12.4 Status and feedback
+### 13.4 Status and feedback
 
 - Status is conveyed by text, icon, or pattern, not color alone.
 - Async updates use `aria-live="polite"` for result counts, validation summaries, and toast messages.
@@ -823,7 +980,7 @@ Target **WCAG 2.2 AA** as the baseline.
 - Empty states explain what is missing and what to do next.
 - Error messages explain the problem and the fix.
 
-### 12.5 Media and data
+### 13.5 Media and data
 
 - Images need `alt`; decorative images use `alt=""`.
 - Images need explicit dimensions to prevent layout shift.
@@ -833,7 +990,7 @@ Target **WCAG 2.2 AA** as the baseline.
 - Use `Intl.DateTimeFormat` and `Intl.NumberFormat`; do not hardcode dates, times, or currency formats.
 - Blood group notation includes an accessible label such as “O negative.”
 
-### 12.6 Motion and theming
+### 13.6 Motion and theming
 
 - Honor `prefers-reduced-motion`; disable non-essential motion.
 - Animate only `transform` and `opacity`.
@@ -843,7 +1000,7 @@ Target **WCAG 2.2 AA** as the baseline.
 - Keep the theme-color meta tag aligned with the page background.
 - Do not disable zoom or use `user-scalable=no`.
 
-### 12.7 Touch and layout
+### 13.7 Touch and layout
 
 - Touch targets at least `44×44px` where practical.
 - Use `touch-action: manipulation` on interactive controls.
@@ -852,7 +1009,62 @@ Target **WCAG 2.2 AA** as the baseline.
 
 ---
 
-## 13. Implementation Guardrails
+## 14. Subtle Animations and Micro-interactions
+
+### 14.1 Motion principles
+
+- Motion should explain a change or confirm an action. It should not decorate the page.
+- Use one orchestrated moment on the public home page, not repeated section reveals.
+- Keep interactions fast: `120–240ms`.
+- Animate only `transform` and `opacity`.
+- Avoid `transition: all`.
+- Respect `prefers-reduced-motion`.
+- Do not animate layout properties such as width, height, top, or left.
+- Do not use scroll-triggered fade-ins on every section.
+- Do not use count-up animations for dashboard numbers.
+- Do not use confetti, bouncing icons, or looping decorative motion.
+
+### 14.2 Motion tokens
+
+```text
+--duration-fast: 120ms
+--duration-base: 180ms
+--duration-slow: 240ms
+--ease-standard: cubic-bezier(0.2, 0, 0, 1)
+--ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1)
+```
+
+### 14.3 Micro-interaction rules
+
+| Element | Interaction |
+|---|---|
+| Buttons | Hover tint, `translate-y-px` on active, visible focus ring, spinner while loading. No bounce. |
+| Cards | Only interactive cards lift `2px` with a slightly stronger shadow over `150ms`. Static cards do not animate. |
+| Inputs | Focus ring and label color transition over `120ms`. Errors appear inline; do not shake the field. |
+| Dialogs | Fade and scale from `0.98` to `1` over `160–200ms`; overlay fades in. |
+| Sheets | Slide from the edge over `180–220ms`; backdrop fades. |
+| Dropdowns and selects | Fade and slide `4px` over `120–160ms`. |
+| Sidebar | Active indicator moves over `150ms`; mobile sheet uses the standard sheet motion. |
+| Theme toggle | Theme change is immediate; do not animate every color token. |
+| Status change | A changed badge may fade or briefly highlight over `180ms`; announce the change with `aria-live`. |
+| Search results | Fade in results once after loading; do not stagger every card. |
+| Skeletons | Use a slow opacity pulse, not a bright shimmer. Disable under reduced motion. |
+| Chatbot | Panel slides/fades over `180ms`; new messages fade in over `120ms`. |
+| Toasts | Fade/slide over `160ms`; do not stack more than necessary. |
+| Charts | Animate once on first load over `300–400ms`; no continuous motion. Disable under reduced motion. |
+
+### 14.4 Interaction details
+
+- Use `@media (hover: hover)` for hover-only effects so touch devices do not retain hover states.
+- Keep focus rings visible above sticky headers and overlays.
+- Use `overscroll-behavior: contain` in dialogs, sheets, and chat panels.
+- Use `touch-action: manipulation` on buttons and links.
+- Ensure animations are interruptible by user input.
+- Use `aria-live` for async updates, not motion alone.
+
+---
+
+## 15. Implementation Guardrails
 
 These are future rules; none are applied yet.
 
@@ -862,7 +1074,7 @@ These are future rules; none are applied yet.
 4. Map custom tokens through `@theme inline` so Tailwind utilities remain the primary styling API.
 5. Keep `components.json` on `base-nova`, `cssVariables: true`, and the existing aliases.
 6. Use explicit component variants and compound components; avoid boolean prop sprawl.
-7. Do not add the `table` primitive or a chart library without approval.
+7. Do not add `next-themes`, the `table` primitive, or a chart library without approval.
 8. Do not invent chart metrics, funding currency, featured content, or contact details.
 9. Keep the current Geist setup as fallback until the display font is approved.
 10. Do not change application source or backend code as part of design-system planning.
@@ -879,7 +1091,7 @@ These are future rules; none are applied yet.
 
 ---
 
-## 14. Summary
+## 16. Summary
 
 **Circulation** gives the Blood Donation Platform a distinctive but practical identity:
 
@@ -890,6 +1102,7 @@ These are future rules; none are applied yet.
 - **Lifeline trace** and the **blood group matrix** as the signature visual devices.
 - **Border-first, shadow-light** surfaces with restrained motion.
 - **Explicit, composable components** built on the existing shadcn/ui foundation.
+- **Light, Dark, and System themes** through `next-themes` and CSS variables.
 - **Accessible, responsive behavior** designed in from the start.
 
-This proposal intentionally does not implement the system. It defines the direction, tokens, component rules, and page-level patterns to apply in a later approved implementation phase.
+This proposal intentionally does not implement the system. It defines the direction, tokens, component rules, theme approach, motion rules, and page-level patterns to apply in a later approved implementation phase.
