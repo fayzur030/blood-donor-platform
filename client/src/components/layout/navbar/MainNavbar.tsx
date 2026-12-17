@@ -36,7 +36,7 @@ export function MainNavbar({
   return (
     <div
       className={cn(
-        'border-b border-border/60 bg-background shadow-lg',
+        'border-b border-border/60 bg-background shadow-[0_2px_8px_rgba(0,0,0,0.04)]',
         className
       )}
     >

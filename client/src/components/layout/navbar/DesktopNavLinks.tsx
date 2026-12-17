@@ -23,15 +23,17 @@ export function DesktopNavLinks() {
             href={href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'group relative inline-flex items-center gap-2 px-3 py-2 font-heading text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-              active ? 'text-primary' : 'text-foreground/80 hover:text-primary'
+              'group relative inline-flex items-center gap-2 px-3 font-heading text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+              active
+                ? 'text-primary'
+                : 'text-[#111626] dark:text-foreground/80 hover:text-primary'
             )}
           >
             <span className='whitespace-nowrap'>{label}</span>
             <span
               aria-hidden='true'
               className={cn(
-                'absolute inset-x-3 -bottom-3.5 h-px bg-primary transition-all duration-200',
+                'absolute inset-x-3 -bottom-1 h-px bg-primary transition-all duration-200',
                 active
                   ? 'scale-x-100 opacity-100'
                   : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-60'
