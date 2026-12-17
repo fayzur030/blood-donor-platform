@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { TopBar } from './navbar/TopBar'
 import { MainNavbar } from './navbar/MainNavbar'
-import { MobileBottomNav } from './navbar/MobileBottomNav'
 import type { Language } from './navbar/nav-config'
 
 export type PublicNavbarProps = {
@@ -36,7 +35,6 @@ export function PublicNavbar({
         mobileOpen={mobileOpen}
         onMobileOpenChange={setMobileOpen}
       />
-      <MobileBottomNav isAuthenticated={isAuthenticated} onLogout={onLogout} />
     </header>
   )
 }

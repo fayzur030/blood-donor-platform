@@ -9,7 +9,7 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
   return (
     <>
       <PublicNavbar />
-      <main className='pb-20 md:pb-0'>{children}</main>
+      <main>{children}</main>
     </>
   )
 }
