@@ -1,23 +1,42 @@
 'use client'
 
 import Link from 'next/link'
-import { type FormEvent, useId, useState } from 'react'
-import { Eye, EyeOff, Key, Mail } from 'lucide-react'
+import { useId, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Key, Mail } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { AuthInput } from '@/features/auth/components/auth-input'
+import { FormFieldError } from '@/features/auth/components/form-field-error'
+import { PasswordInput } from '@/features/auth/components/password-input'
 import { RoktoBondhuBrand } from '@/features/auth/components/rokto-bondhu-brand'
+import {
+  loginSchema,
+  type LoginFormValues,
+} from '@/features/auth/schemas/login.schema'
 
 export function LoginForm() {
   const formId = useId()
-  const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-  }
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  })
+
+  const onSubmit = handleSubmit(() => {
+    // Authentication will be connected in a later phase.
+  })
 
   return (
     <div className='w-full rounded-2xl border border-border/70 bg-card p-6 shadow-[0_10px_40px_-18px_color-mix(in_oklab,var(--foreground)_22%,transparent)] sm:p-9'>
@@ -34,7 +53,7 @@ export function LoginForm() {
         </p>
       </div>
 
-      <form className='mt-6 space-y-4' onSubmit={handleSubmit} noValidate>
+      <form className='mt-6 space-y-4' onSubmit={onSubmit} noValidate>
         <div className='space-y-1.5'>
           <Label
             htmlFor={`${formId}-email`}
@@ -42,22 +61,24 @@ export function LoginForm() {
           >
             Email Address
           </Label>
-          <div className='relative'>
-            <Mail
-              className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground'
-              aria-hidden='true'
-            />
-            <Input
-              id={`${formId}-email`}
-              name='email'
-              type='email'
-              inputMode='email'
-              autoComplete='email'
-              spellCheck={false}
-              placeholder='Enter your email'
-              className='h-11 rounded-md pl-9 text-[0.95rem]'
-            />
-          </div>
+          <AuthInput
+            icon={Mail}
+            id={`${formId}-email`}
+            type='email'
+            inputMode='email'
+            autoComplete='email'
+            spellCheck={false}
+            placeholder='Enter your email'
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={
+              errors.email ? `${formId}-email-error` : undefined
+            }
+            {...register('email')}
+          />
+          <FormFieldError
+            id={`${formId}-email-error`}
+            message={errors.email?.message}
+          />
         </div>
 
         <div className='space-y-1.5'>
@@ -67,33 +88,21 @@ export function LoginForm() {
           >
             Password
           </Label>
-          <div className='relative'>
-            <Key
-              className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground'
-              aria-hidden='true'
-            />
-            <Input
-              id={`${formId}-password`}
-              name='password'
-              type={showPassword ? 'text' : 'password'}
-              autoComplete='current-password'
-              placeholder='Enter your password'
-              className='h-11 rounded-md pr-10 pl-9 text-[0.95rem]'
-            />
-            <button
-              type='button'
-              onClick={() => setShowPassword((current) => !current)}
-              className='absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              aria-pressed={showPassword}
-            >
-              {showPassword ? (
-                <Eye className='size-4' aria-hidden='true' />
-              ) : (
-                <EyeOff className='size-4' aria-hidden='true' />
-              )}
-            </button>
-          </div>
+          <PasswordInput
+            icon={Key}
+            id={`${formId}-password`}
+            autoComplete='current-password'
+            placeholder='Enter your password'
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={
+              errors.password ? `${formId}-password-error` : undefined
+            }
+            {...register('password')}
+          />
+          <FormFieldError
+            id={`${formId}-password-error`}
+            message={errors.password?.message}
+          />
         </div>
 
         <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>

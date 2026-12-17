@@ -5,17 +5,15 @@ import Link from 'next/link'
 import {
   type ChangeEvent,
   type DragEvent,
-  type FormEvent,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
 } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Droplet,
-  Eye,
-  EyeOff,
   ImagePlus,
   LoaderCircle,
   Lock,
@@ -26,7 +24,6 @@ import {
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -37,62 +34,55 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { RoktoBondhuLogo } from '@/components/shared/rokto-bondhu-logo'
+import { AuthInput } from '@/features/auth/components/auth-input'
+import { FormFieldError } from '@/features/auth/components/form-field-error'
+import { PasswordInput } from '@/features/auth/components/password-input'
 import {
   BANGLADESH_DISTRICTS,
   BLOOD_GROUPS,
 } from '@/features/auth/data/bangladesh-locations'
-
-const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024
-const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
-const ACCEPTED_IMAGE_EXTENSIONS = '.jpg,.jpeg,.png,.webp'
-
-type FormValues = {
-  name: string
-  email: string
-  bloodGroup: string
-  district: string
-  upazila: string
-  password: string
-  confirmPassword: string
-}
-
-type FormErrors = Partial<Record<keyof FormValues | 'avatar', string>>
-
-const INITIAL_VALUES: FormValues = {
-  name: '',
-  email: '',
-  bloodGroup: '',
-  district: '',
-  upazila: '',
-  password: '',
-  confirmPassword: '',
-}
-
-function formatBytes(bytes: number) {
-  return `${(bytes / (1024 * 1024)).toFixed(0)} MB`
-}
-
-function getPasswordMismatchMessage(password: string, confirmPassword: string) {
-  if (!confirmPassword) return ''
-  if (!password) return 'Enter a password first.'
-  if (password !== confirmPassword) return 'Passwords do not match.'
-  return ''
-}
+import {
+  ACCEPTED_AVATAR_EXTENSIONS,
+  avatarSchema,
+  registerSchema,
+  type RegisterFormValues,
+} from '@/features/auth/schemas/register.schema'
 
 export function RegisterForm() {
   const formId = useId()
   const avatarInputRef = useRef<HTMLInputElement>(null)
 
-  const [values, setValues] = useState<FormValues>(INITIAL_VALUES)
-  const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
-  const [avatarError, setAvatarError] = useState('')
-  const [errors, setErrors] = useState<FormErrors>({})
   const [isDragging, setIsDragging] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitMessage, setSubmitMessage] = useState('')
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      bloodGroup: '',
+      district: '',
+      upazila: '',
+      avatar: null,
+      password: '',
+      confirmPassword: '',
+    },
+  })
+
+  const district = useWatch({ control, name: 'district' })
+  const avatarFile = useWatch({ control, name: 'avatar' })
+  const upazilaOptions =
+    BANGLADESH_DISTRICTS.find((item) => item.name === district)?.upazilas ?? []
+  const avatarError = errors.avatar?.message
 
   useEffect(() => {
     return () => {
@@ -100,102 +90,26 @@ export function RegisterForm() {
     }
   }, [avatarPreview])
 
-  const upazilaOptions = useMemo(() => {
-    const selectedDistrict = BANGLADESH_DISTRICTS.find(
-      (district) => district.name === values.district
-    )
-    return selectedDistrict?.upazilas ?? []
-  }, [values.district])
-
-  const passwordMismatch = getPasswordMismatchMessage(
-    values.password,
-    values.confirmPassword
-  )
-
-  function setField<K extends keyof FormValues>(
-    field: K,
-    value: FormValues[K]
-  ) {
-    setValues((current) => ({ ...current, [field]: value }))
-    setErrors((current) => {
-      if (!current[field]) return current
-      const next = { ...current }
-      delete next[field]
-      return next
-    })
-    setSubmitMessage('')
-  }
-
-  function handleDistrictChange(value: string | null) {
-    const district = value ?? ''
-    setValues((current) => ({
-      ...current,
-      district,
-      upazila: '',
-    }))
-    setErrors((current) => {
-      if (!current.district && !current.upazila) return current
-      const next = { ...current }
-      delete next.district
-      delete next.upazila
-      return next
-    })
-    setSubmitMessage('')
-  }
-
-  function handleUpazilaChange(value: string | null) {
-    setField('upazila', value ?? '')
-  }
-
-  function handleBloodGroupChange(value: string | null) {
-    setField('bloodGroup', value ?? '')
-  }
-
-  function clearAvatar() {
-    if (avatarPreview) URL.revokeObjectURL(avatarPreview)
-    setAvatarFile(null)
-    setAvatarPreview(null)
-    setAvatarError('')
-    if (avatarInputRef.current) avatarInputRef.current.value = ''
-  }
-
   function handleAvatarFile(file: File | null) {
     if (!file) return
-
-    const isAcceptedType = ACCEPTED_IMAGE_TYPES.includes(
-      file.type as (typeof ACCEPTED_IMAGE_TYPES)[number]
-    )
-
-    if (!isAcceptedType) {
-      setAvatarFile(null)
-      setAvatarPreview(null)
-      setAvatarError('Please choose a JPG, PNG, or WEBP image.')
-      if (avatarInputRef.current) avatarInputRef.current.value = ''
-      return
-    }
-
-    if (file.size > MAX_AVATAR_SIZE_BYTES) {
-      setAvatarFile(null)
-      setAvatarPreview(null)
-      setAvatarError(
-        `Image size must be ${formatBytes(MAX_AVATAR_SIZE_BYTES)} or less.`
-      )
-      if (avatarInputRef.current) avatarInputRef.current.value = ''
-      return
-    }
-
-    if (avatarPreview) URL.revokeObjectURL(avatarPreview)
-    const nextPreview = URL.createObjectURL(file)
-    setAvatarFile(file)
-    setAvatarPreview(nextPreview)
-    setAvatarError('')
-    setErrors((current) => {
-      if (!current.avatar) return current
-      const next = { ...current }
-      delete next.avatar
-      return next
-    })
     setSubmitMessage('')
+
+    const result = avatarSchema.safeParse(file)
+
+    if (!result.success) {
+      setAvatarPreview(null)
+      setValue('avatar', file, { shouldValidate: false })
+      setError('avatar', {
+        type: 'manual',
+        message: result.error.issues[0]?.message,
+      })
+      if (avatarInputRef.current) avatarInputRef.current.value = ''
+      return
+    }
+
+    setAvatarPreview(URL.createObjectURL(file))
+    setValue('avatar', file, { shouldValidate: false })
+    clearErrors('avatar')
   }
 
   function handleAvatarInputChange(event: ChangeEvent<HTMLInputElement>) {
@@ -220,58 +134,21 @@ export function RegisterForm() {
     setIsDragging(false)
   }
 
-  function validate() {
-    const nextErrors: FormErrors = {}
-    const name = values.name.trim()
-    const email = values.email.trim()
-
-    if (!name) nextErrors.name = 'Full name is required.'
-    if (!email) nextErrors.email = 'Email address is required.'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      nextErrors.email = 'Enter a valid email address.'
-    }
-
-    if (!avatarFile) nextErrors.avatar = 'Please upload an avatar image.'
-    if (!values.bloodGroup) nextErrors.bloodGroup = 'Select your blood group.'
-    if (!values.district) nextErrors.district = 'Select your district.'
-    if (!values.upazila) nextErrors.upazila = 'Select your upazila.'
-    if (!values.password) nextErrors.password = 'Password is required.'
-    if (!values.confirmPassword) {
-      nextErrors.confirmPassword = 'Please confirm your password.'
-    } else if (values.password !== values.confirmPassword) {
-      nextErrors.confirmPassword = 'Passwords do not match.'
-    }
-
-    return nextErrors
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  function clearAvatar() {
     setSubmitMessage('')
-
-    const nextErrors = validate()
-    setErrors(nextErrors)
-
-    if (Object.keys(nextErrors).length > 0) {
-      return
-    }
-
-    setIsSubmitting(true)
-    window.setTimeout(() => {
-      setIsSubmitting(false)
-      setSubmitMessage(
-        'Registration form is ready. Account creation will be connected in a later phase.'
-      )
-    }, 700)
+    setAvatarPreview(null)
+    setValue('avatar', null, { shouldValidate: false })
+    clearErrors('avatar')
+    if (avatarInputRef.current) avatarInputRef.current.value = ''
   }
 
-  const nameError = errors.name
-  const emailError = errors.email
-  const bloodGroupError = errors.bloodGroup
-  const districtError = errors.district
-  const upazilaError = errors.upazila
-  const passwordError = errors.password
-  const confirmPasswordError = errors.confirmPassword ?? passwordMismatch
+  const onSubmit = handleSubmit(async () => {
+    setSubmitMessage('')
+    await new Promise((resolve) => window.setTimeout(resolve, 700))
+    setSubmitMessage(
+      'Registration form is ready. Account creation will be connected in a later phase.'
+    )
+  })
 
   return (
     <div>
@@ -288,7 +165,7 @@ export function RegisterForm() {
           </p>
         </div>
 
-        <form className='mt-6 space-y-4' onSubmit={handleSubmit} noValidate>
+        <form className='mt-6 space-y-4' onSubmit={onSubmit} noValidate>
           <div className='space-y-1.5'>
             <Label
               htmlFor={`${formId}-name`}
@@ -296,36 +173,25 @@ export function RegisterForm() {
             >
               Full Name <span className='text-primary'>*</span>
             </Label>
-            <div className='relative'>
-              <User
-                className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground'
-                aria-hidden='true'
-              />
-              <Input
-                id={`${formId}-name`}
-                name='name'
-                type='text'
-                autoComplete='name'
-                placeholder='Full Name'
-                value={values.name}
-                onChange={(event) => setField('name', event.target.value)}
-                aria-invalid={Boolean(nameError)}
-                aria-describedby={
-                  nameError ? `${formId}-name-error` : undefined
-                }
-                className='h-11 rounded-md pl-9 text-[0.95rem]'
-                required
-              />
-            </div>
-            {nameError ? (
-              <p
-                id={`${formId}-name-error`}
-                className='text-sm text-destructive'
-                role='alert'
-              >
-                {nameError}
-              </p>
-            ) : null}
+            <AuthInput
+              icon={User}
+              id={`${formId}-name`}
+              type='text'
+              autoComplete='name'
+              placeholder='Full Name'
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={
+                errors.name ? `${formId}-name-error` : undefined
+              }
+              required
+              {...register('name', {
+                onChange: () => setSubmitMessage(''),
+              })}
+            />
+            <FormFieldError
+              id={`${formId}-name-error`}
+              message={errors.name?.message}
+            />
           </div>
 
           <div className='space-y-1.5'>
@@ -335,38 +201,27 @@ export function RegisterForm() {
             >
               Email Address <span className='text-primary'>*</span>
             </Label>
-            <div className='relative'>
-              <Mail
-                className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground'
-                aria-hidden='true'
-              />
-              <Input
-                id={`${formId}-email`}
-                name='email'
-                type='email'
-                inputMode='email'
-                autoComplete='email'
-                spellCheck={false}
-                placeholder='Email Address'
-                value={values.email}
-                onChange={(event) => setField('email', event.target.value)}
-                aria-invalid={Boolean(emailError)}
-                aria-describedby={
-                  emailError ? `${formId}-email-error` : undefined
-                }
-                className='h-11 rounded-md pl-9 text-[0.95rem]'
-                required
-              />
-            </div>
-            {emailError ? (
-              <p
-                id={`${formId}-email-error`}
-                className='text-sm text-destructive'
-                role='alert'
-              >
-                {emailError}
-              </p>
-            ) : null}
+            <AuthInput
+              icon={Mail}
+              id={`${formId}-email`}
+              type='email'
+              inputMode='email'
+              autoComplete='email'
+              spellCheck={false}
+              placeholder='Email Address'
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={
+                errors.email ? `${formId}-email-error` : undefined
+              }
+              required
+              {...register('email', {
+                onChange: () => setSubmitMessage(''),
+              })}
+            />
+            <FormFieldError
+              id={`${formId}-email-error`}
+              message={errors.email?.message}
+            />
           </div>
 
           <div className='space-y-1.5'>
@@ -376,43 +231,51 @@ export function RegisterForm() {
             >
               Blood Group <span className='text-primary'>*</span>
             </Label>
-            <div className='relative'>
-              <Droplet
-                className='pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground'
-                aria-hidden='true'
-              />
-              <Select
-                value={values.bloodGroup}
-                onValueChange={handleBloodGroupChange}
-              >
-                <SelectTrigger
-                  id={`${formId}-blood-group`}
-                  aria-invalid={Boolean(bloodGroupError)}
-                  aria-describedby={
-                    bloodGroupError ? `${formId}-blood-group-error` : undefined
-                  }
-                  className='h-11 w-full rounded-md pl-9 text-[0.95rem] py-5'
-                >
-                  <SelectValue placeholder='Select Blood Group' />
-                </SelectTrigger>
-                <SelectContent>
-                  {BLOOD_GROUPS.map((group) => (
-                    <SelectItem key={group} value={group}>
-                      {group}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {bloodGroupError ? (
-              <p
-                id={`${formId}-blood-group-error`}
-                className='text-sm text-destructive'
-                role='alert'
-              >
-                {bloodGroupError}
-              </p>
-            ) : null}
+            <Controller
+              control={control}
+              name='bloodGroup'
+              render={({ field, fieldState }) => (
+                <>
+                  <div className='relative'>
+                    <Droplet
+                      className='pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground'
+                      aria-hidden='true'
+                    />
+                    <Select
+                      value={field.value}
+                      onValueChange={(value) => {
+                        field.onChange(value ?? '')
+                        setSubmitMessage('')
+                      }}
+                    >
+                      <SelectTrigger
+                        id={`${formId}-blood-group`}
+                        aria-invalid={Boolean(fieldState.error)}
+                        aria-describedby={
+                          fieldState.error
+                            ? `${formId}-blood-group-error`
+                            : undefined
+                        }
+                        className='h-11 w-full rounded-md pl-9 text-[0.95rem] py-5'
+                      >
+                        <SelectValue placeholder='Select Blood Group' />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {BLOOD_GROUPS.map((group) => (
+                          <SelectItem key={group} value={group}>
+                            {group}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <FormFieldError
+                    id={`${formId}-blood-group-error`}
+                    message={fieldState.error?.message}
+                  />
+                </>
+              )}
+            />
           </div>
 
           <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
@@ -423,37 +286,47 @@ export function RegisterForm() {
               >
                 District <span className='text-primary'>*</span>
               </Label>
-              <Select
-                value={values.district}
-                onValueChange={handleDistrictChange}
-              >
-                <SelectTrigger
-                  id={`${formId}-district`}
-                  aria-invalid={Boolean(districtError)}
-                  aria-describedby={
-                    districtError ? `${formId}-district-error` : undefined
-                  }
-                  className='h-11 w-full rounded-md text-[0.95rem] py-5'
-                >
-                  <SelectValue placeholder='Select District' />
-                </SelectTrigger>
-                <SelectContent>
-                  {BANGLADESH_DISTRICTS.map((district) => (
-                    <SelectItem key={district.name} value={district.name}>
-                      {district.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {districtError ? (
-                <p
-                  id={`${formId}-district-error`}
-                  className='text-sm text-destructive'
-                  role='alert'
-                >
-                  {districtError}
-                </p>
-              ) : null}
+              <Controller
+                control={control}
+                name='district'
+                render={({ field, fieldState }) => (
+                  <>
+                    <Select
+                      value={field.value}
+                      onValueChange={(value) => {
+                        field.onChange(value ?? '')
+                        setValue('upazila', '', { shouldValidate: false })
+                        clearErrors('upazila')
+                        setSubmitMessage('')
+                      }}
+                    >
+                      <SelectTrigger
+                        id={`${formId}-district`}
+                        aria-invalid={Boolean(fieldState.error)}
+                        aria-describedby={
+                          fieldState.error
+                            ? `${formId}-district-error`
+                            : undefined
+                        }
+                        className='h-11 w-full rounded-md text-[0.95rem] py-5'
+                      >
+                        <SelectValue placeholder='Select District' />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {BANGLADESH_DISTRICTS.map((item) => (
+                          <SelectItem key={item.name} value={item.name}>
+                            {item.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormFieldError
+                      id={`${formId}-district-error`}
+                      message={fieldState.error?.message}
+                    />
+                  </>
+                )}
+              />
             </div>
 
             <div className='space-y-1.5'>
@@ -463,46 +336,46 @@ export function RegisterForm() {
               >
                 Upazila <span className='text-primary'>*</span>
               </Label>
-              <Select
-                value={values.upazila}
-                onValueChange={handleUpazilaChange}
-                disabled={!values.district}
-              >
-                <SelectTrigger
-                  id={`${formId}-upazila`}
-                  aria-invalid={Boolean(upazilaError)}
-                  aria-describedby={
-                    upazilaError
-                      ? `${formId}-upazila-error`
-                      : !values.district
-                        ? `${formId}-upazila-help`
-                        : undefined
-                  }
-                  className='h-11 w-full rounded-md text-[0.95rem] py-5'
-                >
-                  <SelectValue
-                    placeholder={
-                      values.district ? 'Select Upazila' : 'Select Upazila'
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {upazilaOptions.map((upazila) => (
-                    <SelectItem key={upazila} value={upazila}>
-                      {upazila}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {upazilaError ? (
-                <p
-                  id={`${formId}-upazila-error`}
-                  className='text-sm text-destructive'
-                  role='alert'
-                >
-                  {upazilaError}
-                </p>
-              ) : null}
+              <Controller
+                control={control}
+                name='upazila'
+                render={({ field, fieldState }) => (
+                  <>
+                    <Select
+                      value={field.value}
+                      onValueChange={(value) => {
+                        field.onChange(value ?? '')
+                        setSubmitMessage('')
+                      }}
+                      disabled={!district}
+                    >
+                      <SelectTrigger
+                        id={`${formId}-upazila`}
+                        aria-invalid={Boolean(fieldState.error)}
+                        aria-describedby={
+                          fieldState.error
+                            ? `${formId}-upazila-error`
+                            : undefined
+                        }
+                        className='h-11 w-full rounded-md text-[0.95rem] py-5'
+                      >
+                        <SelectValue placeholder='Select Upazila' />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {upazilaOptions.map((upazila) => (
+                          <SelectItem key={upazila} value={upazila}>
+                            {upazila}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormFieldError
+                      id={`${formId}-upazila-error`}
+                      message={fieldState.error?.message}
+                    />
+                  </>
+                )}
+              />
             </div>
           </div>
 
@@ -537,7 +410,7 @@ export function RegisterForm() {
                     isDragging
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-muted/10 hover:border-primary/40 hover:bg-muted/30',
-                    (avatarError || errors.avatar) &&
+                    avatarError &&
                       'border-destructive/60 bg-destructive/5'
                   )}
                 >
@@ -546,14 +419,12 @@ export function RegisterForm() {
                     id={`${formId}-avatar`}
                     name='avatar'
                     type='file'
-                    accept={ACCEPTED_IMAGE_EXTENSIONS}
+                    accept={ACCEPTED_AVATAR_EXTENSIONS}
                     onChange={handleAvatarInputChange}
                     className='sr-only'
-                    aria-invalid={Boolean(avatarError || errors.avatar)}
+                    aria-invalid={Boolean(avatarError)}
                     aria-describedby={
-                      avatarError || errors.avatar
-                        ? `${formId}-avatar-error`
-                        : `${formId}-avatar-help`
+                      avatarError ? `${formId}-avatar-error` : undefined
                     }
                   />
                   <span className='flex size-9 items-center justify-center rounded-full border border-border bg-background text-muted-foreground group-hover:text-primary'>
@@ -567,16 +438,9 @@ export function RegisterForm() {
                       or drag and drop
                     </span>
                   </span>
-                  {/* <span
-                    id={`${formId}-avatar-help`}
-                    className='text-[0.7rem] leading-4 text-muted-foreground'
-                  >
-                    A clear profile photo helps build trust in the donor
-                    community.
-                  </span> */}
                 </label>
 
-                {avatarFile ? (
+                {avatarFile && avatarPreview ? (
                   <div className='flex items-center justify-between gap-2'>
                     <span className='min-w-0 truncate text-xs text-muted-foreground'>
                       {avatarFile.name}
@@ -596,15 +460,10 @@ export function RegisterForm() {
               </div>
             </div>
 
-            {avatarError || errors.avatar ? (
-              <p
-                id={`${formId}-avatar-error`}
-                className='text-sm text-destructive'
-                role='alert'
-              >
-                {avatarError || errors.avatar}
-              </p>
-            ) : null}
+            <FormFieldError
+              id={`${formId}-avatar-error`}
+              message={avatarError}
+            />
           </div>
 
           <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
@@ -615,49 +474,24 @@ export function RegisterForm() {
               >
                 Password <span className='text-primary'>*</span>
               </Label>
-              <div className='relative'>
-                <Lock
-                  className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground'
-                  aria-hidden='true'
-                />
-                <Input
-                  id={`${formId}-password`}
-                  name='password'
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete='new-password'
-                  placeholder='Password'
-                  value={values.password}
-                  onChange={(event) => setField('password', event.target.value)}
-                  aria-invalid={Boolean(passwordError)}
-                  aria-describedby={
-                    passwordError ? `${formId}-password-error` : undefined
-                  }
-                  className='h-11 rounded-md pr-10 pl-9 text-[0.95rem]'
-                  required
-                />
-                <button
-                  type='button'
-                  onClick={() => setShowPassword((current) => !current)}
-                  className='absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? (
-                    <Eye className='size-4' aria-hidden='true' />
-                  ) : (
-                    <EyeOff className='size-4' aria-hidden='true' />
-                  )}
-                </button>
-              </div>
-              {passwordError ? (
-                <p
-                  id={`${formId}-password-error`}
-                  className='text-sm text-destructive'
-                  role='alert'
-                >
-                  {passwordError}
-                </p>
-              ) : null}
+              <PasswordInput
+                icon={Lock}
+                id={`${formId}-password`}
+                autoComplete='new-password'
+                placeholder='Password'
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={
+                  errors.password ? `${formId}-password-error` : undefined
+                }
+                required
+                {...register('password', {
+                  onChange: () => setSubmitMessage(''),
+                })}
+              />
+              <FormFieldError
+                id={`${formId}-password-error`}
+                message={errors.password?.message}
+              />
             </div>
 
             <div className='space-y-1.5'>
@@ -667,57 +501,28 @@ export function RegisterForm() {
               >
                 Confirm Password <span className='text-primary'>*</span>
               </Label>
-              <div className='relative'>
-                <Lock
-                  className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground'
-                  aria-hidden='true'
-                />
-                <Input
-                  id={`${formId}-confirm-password`}
-                  name='confirmPassword'
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  autoComplete='new-password'
-                  placeholder='Confirm Password'
-                  value={values.confirmPassword}
-                  onChange={(event) =>
-                    setField('confirmPassword', event.target.value)
-                  }
-                  aria-invalid={Boolean(confirmPasswordError)}
-                  aria-describedby={
-                    confirmPasswordError
-                      ? `${formId}-confirm-password-error`
-                      : undefined
-                  }
-                  className='h-11 rounded-md pr-10 pl-9 text-[0.95rem]'
-                  required
-                />
-                <button
-                  type='button'
-                  onClick={() => setShowConfirmPassword((current) => !current)}
-                  className='absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-                  aria-label={
-                    showConfirmPassword
-                      ? 'Hide confirm password'
-                      : 'Show confirm password'
-                  }
-                  aria-pressed={showConfirmPassword}
-                >
-                  {showConfirmPassword ? (
-                    <Eye className='size-4' aria-hidden='true' />
-                  ) : (
-                    <EyeOff className='size-4' aria-hidden='true' />
-                  )}
-                </button>
-              </div>
-              {confirmPasswordError ? (
-                <p
-                  id={`${formId}-confirm-password-error`}
-                  className='text-sm text-destructive'
-                  role='alert'
-                >
-                  {confirmPasswordError}
-                </p>
-              ) : null}
+              <PasswordInput
+                icon={Lock}
+                id={`${formId}-confirm-password`}
+                toggleFieldLabel='confirm password'
+                autoComplete='new-password'
+                placeholder='Confirm Password'
+                aria-invalid={Boolean(errors.confirmPassword)}
+                aria-describedby={
+                  errors.confirmPassword
+                    ? `${formId}-confirm-password-error`
+                    : undefined
+                }
+                required
+                {...register('confirmPassword', {
+                  deps: ['password'],
+                  onChange: () => setSubmitMessage(''),
+                })}
+              />
+              <FormFieldError
+                id={`${formId}-confirm-password-error`}
+                message={errors.confirmPassword?.message}
+              />
             </div>
           </div>
 
