@@ -37,12 +37,9 @@ import {
 import { cn } from '@/lib/utils'
 import { AuthInput } from '@/features/auth/components/auth-input'
 import { FormFieldError } from '@/features/auth/components/form-field-error'
-import { authClient } from '@/lib/auth-client'
 import {
-  provisionRegistrationProfile,
-  RegistrationApiError,
+  registerAccount,
   uploadRegistrationAvatar,
-  type RegistrationProfileInput,
 } from '@/features/auth/services/registration'
 import { PasswordInput } from '@/features/auth/components/password-input'
 import {
@@ -57,42 +54,13 @@ import {
 } from '@/features/auth/schemas/register.schema'
 import { RoktoBondhuBrand } from './rokto-bondhu-brand'
 
-const PENDING_PROFILE_KEY = 'blood-donation:pending-profile-setup'
-
-interface PendingRegistrationProfile extends RegistrationProfileInput {
-  email: string
-}
-
-function isPendingRegistrationProfile(
-  value: unknown
-): value is PendingRegistrationProfile {
-  if (typeof value !== 'object' || value === null) return false
-
-  const profile = value as Record<string, unknown>
-
-  return (
-    typeof profile.email === 'string' &&
-    typeof profile.avatar === 'string' &&
-    typeof profile.bloodGroup === 'string' &&
-    typeof profile.district === 'string' &&
-    typeof profile.upazila === 'string'
-  )
-}
-
 export function RegisterForm() {
   const router = useRouter()
   const formId = useId()
   const avatarInputRef = useRef<HTMLInputElement>(null)
-  const pendingProfileRef = useRef<PendingRegistrationProfile | null>(null)
-  const accountCreatedRef = useRef(false)
-  const registrationOutcomeUnknownRef = useRef(false)
-  const recoveryStartedRef = useRef(false)
 
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
-  const [submitMessage, setSubmitMessage] = useState('')
-  const [needsProfileRetry, setNeedsProfileRetry] = useState(false)
-  const [isRecoveringProfile, setIsRecoveringProfile] = useState(false)
 
   const {
     register,
@@ -128,75 +96,8 @@ export function RegisterForm() {
     }
   }, [avatarPreview])
 
-  useEffect(() => {
-    let isCurrent = true
-    let savedProfile: PendingRegistrationProfile | null = null
-
-    try {
-      const storedProfile = window.sessionStorage.getItem(PENDING_PROFILE_KEY)
-      const parsedProfile = storedProfile ? JSON.parse(storedProfile) : null
-      if (isPendingRegistrationProfile(parsedProfile)) {
-        savedProfile = parsedProfile
-      } else if (storedProfile) {
-        window.sessionStorage.removeItem(PENDING_PROFILE_KEY)
-      }
-    } catch {
-      return
-    }
-
-    if (!savedProfile) return
-
-    pendingProfileRef.current = savedProfile
-    registrationOutcomeUnknownRef.current = true
-    setNeedsProfileRetry(true)
-
-    void authClient
-      .getSession()
-      .then(async ({ data }) => {
-        if (
-          !isCurrent ||
-          !data ||
-          data.user.email.toLowerCase() !== savedProfile?.email.toLowerCase() ||
-          recoveryStartedRef.current
-        ) {
-          return
-        }
-
-        recoveryStartedRef.current = true
-        accountCreatedRef.current = true
-        registrationOutcomeUnknownRef.current = false
-        setIsRecoveringProfile(true)
-
-        try {
-          await provisionRegistrationProfile(savedProfile)
-          window.sessionStorage.removeItem(PENDING_PROFILE_KEY)
-          pendingProfileRef.current = null
-          toast.success('Your account is ready.')
-          router.replace('/')
-        } catch {
-          if (isCurrent) {
-            setSubmitMessage(
-              'Your account was created, but profile setup is incomplete. Retry profile setup to finish.'
-            )
-            toast.error('Profile setup is incomplete. Please retry.')
-          }
-        } finally {
-          recoveryStartedRef.current = false
-          if (isCurrent) setIsRecoveringProfile(false)
-        }
-      })
-      .catch(() => {
-        // The saved profile stays available for a later retry.
-      })
-
-    return () => {
-      isCurrent = false
-    }
-  }, [router])
-
   function handleAvatarFile(file: File | null) {
     if (!file) return
-    setSubmitMessage('')
 
     const result = avatarSchema.safeParse(file)
 
@@ -239,196 +140,35 @@ export function RegisterForm() {
   }
 
   function clearAvatar() {
-    setSubmitMessage('')
     setAvatarPreview(null)
     setValue('avatar', null, { shouldValidate: false })
     clearErrors('avatar')
     if (avatarInputRef.current) avatarInputRef.current.value = ''
   }
 
-  async function finishProfileSetup(profile: PendingRegistrationProfile) {
-    await provisionRegistrationProfile({
-      avatar: profile.avatar,
-      bloodGroup: profile.bloodGroup,
-      district: profile.district,
-      upazila: profile.upazila,
-    })
-    window.sessionStorage.removeItem(PENDING_PROFILE_KEY)
-    pendingProfileRef.current = null
-    toast.success('Your account is ready.')
-    router.replace('/')
-  }
-
   const onSubmit = handleSubmit(async (values) => {
-    setSubmitMessage('')
-
     try {
-      if (pendingProfileRef.current && accountCreatedRef.current) {
-        await finishProfileSetup(pendingProfileRef.current)
-        return
-      }
-
-      if (registrationOutcomeUnknownRef.current) {
-        const pendingProfile = pendingProfileRef.current
-        let session: Awaited<ReturnType<typeof authClient.getSession>>['data']
-
-        try {
-          const sessionResult = await authClient.getSession()
-          session = sessionResult.data
-        } catch {
-          registrationOutcomeUnknownRef.current = true
-          setNeedsProfileRetry(true)
-          throw new Error(
-            'Your account may have been created, but sign-in could not be confirmed. Sign in with this email, then return here to finish profile setup.'
-          )
-        }
-
-        if (
-          !pendingProfile ||
-          !session ||
-          session.user.email.toLowerCase() !== pendingProfile.email.toLowerCase()
-        ) {
-          throw new Error(
-            'Registration could not be confirmed. Sign in with this email, then return here to finish profile setup.'
-          )
-        }
-
-        registrationOutcomeUnknownRef.current = false
-        accountCreatedRef.current = true
-        await finishProfileSetup(pendingProfile)
-        return
-      }
-
       const avatar = await uploadRegistrationAvatar(values.avatar as File)
-      const pendingProfile: PendingRegistrationProfile = {
-        email: values.email.trim().toLowerCase(),
+      await registerAccount({
+        name: values.name,
+        email: values.email,
+        password: values.password,
         avatar,
         bloodGroup: values.bloodGroup,
         district: values.district,
         upazila: values.upazila,
-      }
+      })
 
-      pendingProfileRef.current = pendingProfile
-      try {
-        window.sessionStorage.setItem(
-          PENDING_PROFILE_KEY,
-          JSON.stringify(pendingProfile)
-        )
-      } catch {
-        // In-memory recovery still works if browser storage is unavailable.
-      }
-
-      let signupRequestInFlight = true
-
-      try {
-        const result = await authClient.signUp.email({
-          name: values.name,
-          email: values.email,
-          password: values.password,
-        })
-        signupRequestInFlight = false
-
-        if (result.error) {
-          try {
-            const { data: session } = await authClient.getSession()
-            if (
-              session &&
-              session.user.email.toLowerCase() === pendingProfile.email
-            ) {
-              accountCreatedRef.current = true
-              setNeedsProfileRetry(true)
-            } else {
-              registrationOutcomeUnknownRef.current = true
-              setNeedsProfileRetry(true)
-            }
-          } catch {
-            registrationOutcomeUnknownRef.current = true
-            setNeedsProfileRetry(true)
-          }
-
-          throw new Error(result.error.message || 'Could not create your account.')
-        }
-
-        let session: Awaited<ReturnType<typeof authClient.getSession>>['data']
-
-        try {
-          const sessionResult = await authClient.getSession()
-          session = sessionResult.data
-        } catch {
-          registrationOutcomeUnknownRef.current = true
-          setNeedsProfileRetry(true)
-          throw new Error(
-            'Your account may have been created, but sign-in could not be confirmed. Sign in with this email, then return here to finish profile setup.'
-          )
-        }
-
-        if (!session || session.user.email.toLowerCase() !== pendingProfile.email) {
-          registrationOutcomeUnknownRef.current = true
-          setNeedsProfileRetry(true)
-          throw new Error(
-            'Your account may have been created, but sign-in could not be confirmed. Sign in with this email, then return here to finish profile setup.'
-          )
-        }
-
-        accountCreatedRef.current = true
-        setNeedsProfileRetry(true)
-      } catch (error) {
-        if (!signupRequestInFlight) throw error
-
-        registrationOutcomeUnknownRef.current = true
-        setNeedsProfileRetry(true)
-
-        try {
-          const { data: session } = await authClient.getSession()
-          if (
-            session &&
-            session.user.email.toLowerCase() === pendingProfile.email
-          ) {
-            registrationOutcomeUnknownRef.current = false
-            accountCreatedRef.current = true
-          }
-        } catch {
-          // Keep registration data so the account can be checked and recovered later.
-        }
-
-        if (!accountCreatedRef.current) {
-          throw new Error(
-            'Registration could not be confirmed. Sign in with this email, then return here to finish profile setup.'
-          )
-        }
-      }
-
-      await finishProfileSetup(pendingProfile)
+      toast.success('Account created successfully.')
+      router.replace('/')
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Registration could not be completed.'
-
-      if (
-        accountCreatedRef.current &&
-        error instanceof RegistrationApiError &&
-        (error.statusCode === 401 || error.statusCode === 503)
-      ) {
-        accountCreatedRef.current = false
-        registrationOutcomeUnknownRef.current = true
-        setSubmitMessage(
-          'Your account was created. Sign in with this email, then return here to finish profile setup.'
-        )
-        toast.error(message)
-        return
-      }
-
-      if (accountCreatedRef.current) {
-        const retryMessage =
-          'Your account was created, but profile setup is incomplete. Retry profile setup to finish.'
-        setSubmitMessage(retryMessage)
-        toast.error(retryMessage)
-      } else {
-        setSubmitMessage('')
-        toast.error(message)
-      }
+        error instanceof Error
+          ? error.message
+          : 'Registration could not be completed.'
+      toast.error(message)
     }
   })
-
   return (
     <div>
       <div className='w-full rounded-2xl border border-border/70 bg-card p-5 shadow-[0_10px_40px_-18px_color-mix(in_oklab,var(--foreground)_22%,transparent)] sm:p-9'>
@@ -463,9 +203,7 @@ export function RegisterForm() {
                 errors.name ? `${formId}-name-error` : undefined
               }
               required
-              {...register('name', {
-                onChange: () => setSubmitMessage(''),
-              })}
+              {...register('name')}
             />
             <FormFieldError
               id={`${formId}-name-error`}
@@ -493,9 +231,7 @@ export function RegisterForm() {
                 errors.email ? `${formId}-email-error` : undefined
               }
               required
-              {...register('email', {
-                onChange: () => setSubmitMessage(''),
-              })}
+              {...register('email')}
             />
             <FormFieldError
               id={`${formId}-email-error`}
@@ -524,7 +260,6 @@ export function RegisterForm() {
                       value={field.value}
                       onValueChange={(value) => {
                         field.onChange(value ?? '')
-                        setSubmitMessage('')
                       }}
                     >
                       <SelectTrigger
@@ -576,7 +311,6 @@ export function RegisterForm() {
                         field.onChange(value ?? '')
                         setValue('upazila', '', { shouldValidate: false })
                         clearErrors('upazila')
-                        setSubmitMessage('')
                       }}
                     >
                       <SelectTrigger
@@ -624,7 +358,6 @@ export function RegisterForm() {
                       value={field.value}
                       onValueChange={(value) => {
                         field.onChange(value ?? '')
-                        setSubmitMessage('')
                       }}
                       disabled={!district}
                     >
@@ -762,9 +495,7 @@ export function RegisterForm() {
                   errors.password ? `${formId}-password-error` : undefined
                 }
                 required
-                {...register('password', {
-                  onChange: () => setSubmitMessage(''),
-                })}
+                {...register('password')}
               />
               <FormFieldError
                 id={`${formId}-password-error`}
@@ -792,10 +523,7 @@ export function RegisterForm() {
                     : undefined
                 }
                 required
-                {...register('confirmPassword', {
-                  deps: ['password'],
-                  onChange: () => setSubmitMessage(''),
-                })}
+                {...register('confirmPassword', { deps: ['password'] })}
               />
               <FormFieldError
                 id={`${formId}-confirm-password-error`}
@@ -804,38 +532,22 @@ export function RegisterForm() {
             </div>
           </div>
 
-          {submitMessage ? (
-            <div
-              className='rounded-md border border-status-done-border bg-status-done-bg px-4 py-3 text-sm text-status-done-fg'
-              role='status'
-              aria-live='polite'
-            >
-              {submitMessage}
-            </div>
-          ) : null}
-
           <div className='pt-1'>
             <Button
               type='submit'
-              disabled={isSubmitting || isRecoveringProfile}
+              disabled={isSubmitting}
               className='h-12 w-full rounded-md text-base font-semibold shadow-none'
             >
-              {isSubmitting || isRecoveringProfile ? (
+              {isSubmitting ? (
                 <>
                   <LoaderCircle
                     className='size-4 animate-spin'
                     aria-hidden='true'
                   />
-                  {accountCreatedRef.current || isRecoveringProfile
-                    ? 'Completing profile...'
-                    : 'Registering...'}
+                  Registering...
                 </>
               ) : (
-                registrationOutcomeUnknownRef.current
-                  ? 'Check Registration Status'
-                  : needsProfileRetry
-                    ? 'Retry Profile Setup'
-                    : 'Register'
+                'Register'
               )}
             </Button>
 

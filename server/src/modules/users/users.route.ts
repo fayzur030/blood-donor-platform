@@ -11,7 +11,7 @@ import {
   MAX_AVATAR_SIZE_BYTES,
   uploadAvatarToImageBB,
 } from "./avatar.service.js";
-import { provisionCurrentProfile } from "./profile.controller.js";
+import { registerUser } from "./registration.controller.js";
 
 export const usersRouter = Router();
 
@@ -70,4 +70,4 @@ usersRouter.post(
   },
 );
 
-usersRouter.post("/profile", provisionCurrentProfile);
+usersRouter.post("/register", registerUser);

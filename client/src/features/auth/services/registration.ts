@@ -1,6 +1,9 @@
 import { API_BASE_URL } from "@/config/env";
 
-export interface RegistrationProfileInput {
+export interface RegisterAccountInput {
+  name: string;
+  email: string;
+  password: string;
   avatar: string;
   bloodGroup: string;
   district: string;
@@ -54,16 +57,16 @@ export async function uploadRegistrationAvatar(file: File): Promise<string> {
   return result.data.avatar;
 }
 
-export async function provisionRegistrationProfile(
-  profile: RegistrationProfileInput,
+export async function registerAccount(
+  registration: RegisterAccountInput,
 ): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/users/profile`, {
+  const response = await fetch(`${API_BASE_URL}/users/register`, {
     method: "POST",
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(profile),
+    body: JSON.stringify(registration),
   });
 
   await readResponse<unknown>(response);
