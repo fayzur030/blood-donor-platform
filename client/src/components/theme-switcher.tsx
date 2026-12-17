@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useSyncExternalStore } from 'react'
 import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react'
@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
 
 const THEME_OPTIONS = [
   { value: 'light', label: 'Light', icon: SunIcon },
@@ -30,7 +31,11 @@ function useHasHydrated() {
   return useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot)
 }
 
-export function ThemeSwitcher() {
+type ThemeSwitcherProps = {
+  className?: string
+}
+
+export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
   const mounted = useHasHydrated()
   const { theme, setTheme } = useTheme()
 
@@ -43,7 +48,12 @@ export function ThemeSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant='outline' size='icon' aria-label='Change theme' />
+          <Button
+            variant='outline'
+            size='icon'
+            aria-label='Change theme'
+            className={cn(className)}
+          />
         }
       >
         <SunIcon className='dark:hidden' aria-hidden='true' />

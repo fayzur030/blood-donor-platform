@@ -1,4 +1,4 @@
-import { PublicNavbar } from '@/components/layout/public-navbar'
+﻿import { PublicNavbar } from '@/components/layout/public-navbar'
 import type { ReactNode } from 'react'
 
 interface PublicLayoutProps {
@@ -9,7 +9,7 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
   return (
     <>
       <PublicNavbar />
-      <main>{children}</main>
+      <main className='pb-20 md:pb-0'>{children}</main>
     </>
   )
 }
