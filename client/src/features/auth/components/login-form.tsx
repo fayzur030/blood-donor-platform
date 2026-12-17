@@ -5,6 +5,7 @@ import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Key, Mail } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -17,10 +18,14 @@ import {
   loginSchema,
   type LoginFormValues,
 } from '@/features/auth/schemas/login.schema'
+import { authClient } from '@/lib/auth-client'
+import { useRouter } from 'next/navigation'
 
 export function LoginForm() {
   const formId = useId()
   const [rememberMe, setRememberMe] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const router = useRouter()
 
   const {
     register,
@@ -34,8 +39,28 @@ export function LoginForm() {
     },
   })
 
-  const onSubmit = handleSubmit(() => {
-    // Authentication will be connected in a later phase.
+  const onSubmit = handleSubmit(async (values) => {
+    setIsSubmitting(true)
+    try {
+      const result = await authClient.signIn.email({
+        email: values.email,
+        password: values.password,
+        rememberMe,
+      })
+
+      if (result.error) {
+        toast.error(result.error.message || 'Unable to sign in. Please try again.')
+        return
+      }
+
+      toast.success('You are now signed in.')
+      router.replace('/')
+      router.refresh()
+    } catch {
+      toast.error('Unable to sign in. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
   })
 
   return (
@@ -131,9 +156,10 @@ export function LoginForm() {
         <div className='pt-1'>
           <Button
             type='submit'
+            disabled={isSubmitting}
             className='h-12 w-full rounded-md text-base font-semibold shadow-none'
           >
-            Login
+            {isSubmitting ? 'Signing in...' : 'Login'}
           </Button>
 
           <p className='mt-5 text-center text-sm text-muted-foreground'>

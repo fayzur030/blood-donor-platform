@@ -1,6 +1,10 @@
-﻿'use client'
+'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { API_BASE_URL } from '@/config/env'
+import { authClient } from '@/lib/auth-client'
 import { cn } from '@/lib/utils'
 import { TopBar } from './navbar/TopBar'
 import { MainNavbar } from './navbar/MainNavbar'
@@ -8,30 +12,72 @@ import type { Language } from './navbar/nav-config'
 
 export type PublicNavbarProps = {
   className?: string
-  /** When true, shows the account menu instead of Login/Register. */
-  isAuthenticated?: boolean
-  /** Display name used for the account menu label. */
-  userName?: string
-  /** Called when the user selects Logout. Auth logic is owned by the caller. */
-  onLogout?: () => void
 }
 
-export function PublicNavbar({
-  className,
-  isAuthenticated = false,
-  userName = 'Account',
-  onLogout,
-}: PublicNavbarProps) {
+export function PublicNavbar({ className }: PublicNavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [language, setLanguage] = useState<Language>('en')
+  const router = useRouter()
+  const { data: session, isPending } = authClient.useSession()
+  const userId = session?.user?.id
+  const userName = session?.user?.name ?? 'Account'
+  const [profileAvatar, setProfileAvatar] = useState<{
+    userId: string
+    url?: string
+  }>()
+  const avatarUrl = profileAvatar?.userId === userId ? profileAvatar?.url : undefined
+
+  useEffect(() => {
+    if (!userId) {
+      return
+    }
+
+    const controller = new AbortController()
+    const apiBase = API_BASE_URL.replace(/\/$/, '')
+    fetch(`${apiBase}/users/profile`, {
+      credentials: 'include',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) return null
+        return (await response.json()) as { data?: { avatar?: string } }
+      })
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setProfileAvatar({ userId, url: result?.data?.avatar })
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setProfileAvatar({ userId })
+      })
+
+    return () => controller.abort()
+  }, [userId])
+
+  const handleLogout = async () => {
+    try {
+      const result = await authClient.signOut()
+      if (result.error) {
+        toast.error('Unable to log out. Please try again.')
+        return
+      }
+      toast.success('You have been logged out.')
+      router.replace('/')
+      router.refresh()
+    } catch {
+      toast.error('Unable to log out. Please try again.')
+    }
+  }
 
   return (
     <header className={cn('w-full', className)}>
       <TopBar language={language} onLanguageChange={setLanguage} />
       <MainNavbar
-        isAuthenticated={isAuthenticated}
+        isAuthenticated={Boolean(session)}
+        isLoading={isPending}
         userName={userName}
-        onLogout={onLogout}
+        avatarUrl={avatarUrl}
+        onLogout={handleLogout}
         mobileOpen={mobileOpen}
         onMobileOpenChange={setMobileOpen}
       />

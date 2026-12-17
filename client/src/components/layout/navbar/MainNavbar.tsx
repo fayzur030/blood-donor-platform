@@ -11,7 +11,10 @@ import { RoktoBondhuBrand } from '@/features/auth/components/rokto-bondhu-brand'
 
 type MainNavbarProps = {
   isAuthenticated: boolean
+
+  isLoading: boolean
   userName: string
+  avatarUrl?: string
   onLogout?: () => void
   mobileOpen: boolean
   onMobileOpenChange: (open: boolean) => void
@@ -20,7 +23,9 @@ type MainNavbarProps = {
 
 export function MainNavbar({
   isAuthenticated,
+  isLoading,
   userName,
+  avatarUrl,
   onLogout,
   mobileOpen,
   onMobileOpenChange,
@@ -42,7 +47,9 @@ export function MainNavbar({
         <div className='hidden items-center justify-self-end md:flex'>
           <AuthButtons
             isAuthenticated={isAuthenticated}
+            isLoading={isLoading}
             userName={userName}
+            avatarUrl={avatarUrl}
             onLogout={onLogout}
           />
         </div>
@@ -61,7 +68,9 @@ export function MainNavbar({
             open={mobileOpen}
             onOpenChange={onMobileOpenChange}
             isAuthenticated={isAuthenticated}
+            isLoading={isLoading}
             userName={userName}
+            avatarUrl={avatarUrl}
             onLogout={onLogout}
           />
         </div>

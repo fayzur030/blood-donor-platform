@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Droplet, House, LayoutDashboard, LogOut, User, UserPlus, Users } from 'lucide-react'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   Sheet,
   SheetContent,
@@ -24,7 +25,9 @@ type MobileMenuProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   isAuthenticated: boolean
+  isLoading: boolean
   userName: string
+  avatarUrl?: string
   onLogout?: () => void
 }
 
@@ -32,7 +35,9 @@ export function MobileMenu({
   open,
   onOpenChange,
   isAuthenticated,
+  isLoading,
   userName,
+  avatarUrl,
   onLogout,
 }: MobileMenuProps) {
   const pathname = usePathname()
@@ -76,19 +81,15 @@ export function MobileMenu({
           </nav>
 
           <div className='mt-auto border-t border-border/60 pt-4'>
-            {isAuthenticated ? (
+            {isLoading ? null : isAuthenticated ? (
               <div className='flex flex-col gap-1'>
-                <p className='px-1 pb-2 font-heading text-xs font-medium text-muted-foreground'>
-                  Signed in as {userName}
-                </p>
-                <Link
-                  href='/profile'
-                  onClick={() => onOpenChange(false)}
-                  className='flex items-center gap-3 rounded-md px-3 py-2.5 font-heading text-sm font-medium text-foreground/85 transition-colors hover:bg-muted hover:text-primary'
-                >
-                  <User className='size-[18px]' aria-hidden='true' />
-                  Profile
-                </Link>
+                <div className='flex items-center gap-3 px-1 pb-2'>
+                  <Avatar size='lg'>
+                    <AvatarImage src={avatarUrl} alt='' />
+                    <AvatarFallback><User className='size-5' aria-hidden='true' /></AvatarFallback>
+                  </Avatar>
+                  <span className='truncate font-heading text-sm font-medium text-foreground'>{userName}</span>
+                </div>
                 <Link
                   href='/dashboard'
                   onClick={() => onOpenChange(false)}

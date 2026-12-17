@@ -4,7 +4,10 @@ import express, {
   type Request,
   type Response,
 } from "express";
+import { fromNodeHeaders } from "better-auth/node";
 
+import { auth } from "../../config/better-auth.js";
+import { Profile } from "./profile.model.js";
 import {
   AVATAR_CONTENT_TYPES,
   AvatarUploadError,
@@ -71,3 +74,32 @@ usersRouter.post(
 );
 
 usersRouter.post("/register", registerUser);
+
+usersRouter.get("/profile", async (req: Request, res: Response) => {
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+
+    if (!session) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication is required.",
+      });
+    }
+
+    const profile = await Profile.findOne({
+      authUserId: session.user.id,
+    }).select("avatar -_id");
+
+    return res.status(200).json({
+      success: true,
+      data: { avatar: profile?.avatar ?? null },
+    });
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "Profile information could not be loaded.",
+    });
+  }
+});
