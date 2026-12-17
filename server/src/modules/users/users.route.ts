@@ -90,11 +90,18 @@ usersRouter.get("/profile", async (req: Request, res: Response) => {
 
     const profile = await Profile.findOne({
       authUserId: session.user.id,
-    }).select("avatar -_id");
+    }).select("avatar bloodGroup district upazila role status -_id");
 
     return res.status(200).json({
       success: true,
-      data: { avatar: profile?.avatar ?? null },
+      data: {
+        avatar: profile?.avatar ?? null,
+        bloodGroup: profile?.bloodGroup ?? null,
+        district: profile?.district ?? null,
+        upazila: profile?.upazila ?? null,
+        role: profile?.role ?? "donor",
+        status: profile?.status ?? "active",
+      },
     });
   } catch {
     return res.status(500).json({
