@@ -10,7 +10,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
-import { RoktoBondhuLogo } from '@/components/shared/rokto-bondhu-logo'
+import { RoktoBondhuBrand } from '@/features/auth/components/rokto-bondhu-brand'
 import { cn } from '@/lib/utils'
 import { NAV_LINKS, isActivePath } from './nav-config'
 
@@ -42,7 +42,7 @@ export function MobileMenu({
       <SheetContent side='right' className='w-[85vw] max-w-sm p-0'>
         <SheetHeader className='border-b border-border/60 px-5 py-4 pr-12'>
           <SheetTitle className='flex items-center'>
-            <RoktoBondhuLogo showTagline={false} iconSize={34} />
+            <RoktoBondhuBrand size='compact' />
           </SheetTitle>
         </SheetHeader>
 

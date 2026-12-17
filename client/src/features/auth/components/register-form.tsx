@@ -33,7 +33,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { RoktoBondhuLogo } from '@/components/shared/rokto-bondhu-logo'
 import { AuthInput } from '@/features/auth/components/auth-input'
 import { FormFieldError } from '@/features/auth/components/form-field-error'
 import { PasswordInput } from '@/features/auth/components/password-input'
@@ -47,6 +46,7 @@ import {
   registerSchema,
   type RegisterFormValues,
 } from '@/features/auth/schemas/register.schema'
+import { RoktoBondhuBrand } from './rokto-bondhu-brand'
 
 export function RegisterForm() {
   const formId = useId()
@@ -153,8 +153,8 @@ export function RegisterForm() {
   return (
     <div>
       <div className='w-full rounded-2xl border border-border/70 bg-card p-5 shadow-[0_10px_40px_-18px_color-mix(in_oklab,var(--foreground)_22%,transparent)] sm:p-9'>
-        <div className='mb-5 flex justify-start'>
-          <RoktoBondhuLogo showTagline={false} iconSize={40} />
+        <div className='mb-6 flex justify-start'>
+          <RoktoBondhuBrand />
         </div>
         <div>
           <h1 className='font-heading text-[1.9rem] leading-tight font-bold tracking-[-0.02em] text-foreground sm:text-[2.15rem]'>
@@ -410,8 +410,7 @@ export function RegisterForm() {
                     isDragging
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-muted/10 hover:border-primary/40 hover:bg-muted/30',
-                    avatarError &&
-                      'border-destructive/60 bg-destructive/5'
+                    avatarError && 'border-destructive/60 bg-destructive/5'
                   )}
                 >
                   <input

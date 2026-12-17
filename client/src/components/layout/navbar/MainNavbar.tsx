@@ -2,12 +2,12 @@
 
 import Link from 'next/link'
 import { Menu } from 'lucide-react'
-import { RoktoBondhuLogo } from '@/components/shared/rokto-bondhu-logo'
 import { Button } from '@/components/ui/button'
 import { DesktopNavLinks } from './DesktopNavLinks'
 import { MobileMenu } from './MobileMenu'
 import { AuthButtons } from './AuthButtons'
 import { cn } from '@/lib/utils'
+import { RoktoBondhuBrand } from '@/features/auth/components/rokto-bondhu-brand'
 
 type MainNavbarProps = {
   isAuthenticated: boolean
@@ -34,7 +34,7 @@ export function MainNavbar({
           className='flex min-w-0 items-center justify-self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
           aria-label='RoktoBondhu home'
         >
-          <RoktoBondhuLogo showTagline={false} iconSize={40} className='shrink-0' />
+          <RoktoBondhuBrand size='compact' />
         </Link>
 
         <DesktopNavLinks />

@@ -1,8 +1,14 @@
-export function RoktoBondhuBrand() {
+type RoktoBondhuBrandProps = {
+  size?: 'compact' | 'default'
+}
+
+export function RoktoBondhuBrand({ size = 'default' }: RoktoBondhuBrandProps) {
+  const compact = size === 'compact'
+
   return (
-    <div className="flex items-center gap-3.5">
-      <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--primary)_70%,transparent)]">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-8">
+    <div className={`flex items-center ${compact ? 'gap-2' : 'gap-3.5'}`}>
+      <span className={`flex shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--primary)_70%,transparent)] ${compact ? 'size-10 rounded-xl' : 'size-16'}`}>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={compact ? 'size-5' : 'size-8'}>
           <path
             d="M12 2.2C12 2.2 5 9.9 5 14.4a7 7 0 1 0 14 0C19 9.9 12 2.2 12 2.2Z"
             fill="currentColor"
@@ -14,10 +20,10 @@ export function RoktoBondhuBrand() {
         </svg>
       </span>
       <span className="min-w-0">
-        <span className="block font-heading text-[1.75rem] font-bold leading-none tracking-[-0.02em] text-foreground">
+        <span className={`block font-heading font-bold leading-none tracking-[-0.02em] text-foreground ${compact ? 'text-base' : 'text-[1.75rem]'}`}>
           Rokto<span className="text-primary">Bondhu</span>
         </span>
-        <span className="mt-1.5 block text-sm text-muted-foreground">
+        <span className={`block text-muted-foreground ${compact ? 'mt-1 text-[0.65rem]' : 'mt-1.5 text-sm'}`}>
           Give Blood. Save Lives.
         </span>
       </span>
