@@ -31,10 +31,10 @@ export function HeroBanner() {
             <br className='hidden sm:block' /> Save Lives.
           </h1>
 
-          <p className='mt-6 max-w-[52ch] text-lg leading-relaxed font-normal text-muted-foreground sm:text-xl'>
-            Your one donation can save someone&apos;s life. Join our blood
-            donation community, find blood donors and help people in emergency
-            situations.
+          <p className='mt-6 max-w-[52ch] text-lg leading-relaxed font-normal text-muted-foreground sm:text-lg'>
+            A single donation can make a world of difference. Join our blood
+            donation community and help those in need. Together, we can build a
+            healthier, kindler and more compassionate society.
           </p>
 
           {/* Hero Buttons */}
