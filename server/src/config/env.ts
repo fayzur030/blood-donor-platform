@@ -39,6 +39,7 @@ if (betterAuthSecret.length < 32) {
 }
 
 const mongodbUri = requiredEnv("MONGODB_URI");
+const imagebbApiKey = requiredEnv("IMAGEBB_API_KEY");
 let parsedMongoUri: URL;
 
 try {
@@ -62,6 +63,7 @@ export const env = {
     process.env.CLIENT_URL ?? "http://localhost:3000",
   ),
   mongodbUri,
+  imagebbApiKey,
   betterAuthSecret,
   betterAuthUrl: parseHttpUrl(
     "BETTER_AUTH_URL",

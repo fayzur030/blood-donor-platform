@@ -14,6 +14,7 @@ export const auth = betterAuth({
   database: mongodbAdapter(authDatabase),
   emailAndPassword: {
     enabled: true,
+    autoSignIn: true,
   },
   plugins: [jwt()],
 });

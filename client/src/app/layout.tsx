@@ -3,6 +3,7 @@ import { Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { API_BASE_URL } from "@/config/env";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const inter = Inter({
@@ -37,8 +38,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body data-api-url={API_BASE_URL} className="min-h-full flex flex-col">
         <ThemeProvider>
-       
           {children}
+          <Toaster position="top-right" />
         </ThemeProvider>
       </body>
     </html>
