@@ -14,6 +14,7 @@ type MainNavbarProps = {
 
   isLoading: boolean
   userName: string
+  userEmail: string
   avatarUrl?: string
   onLogout?: () => void
   mobileOpen: boolean
@@ -25,6 +26,7 @@ export function MainNavbar({
   isAuthenticated,
   isLoading,
   userName,
+  userEmail,
   avatarUrl,
   onLogout,
   mobileOpen,
@@ -49,6 +51,7 @@ export function MainNavbar({
             isAuthenticated={isAuthenticated}
             isLoading={isLoading}
             userName={userName}
+            userEmail={userEmail}
             avatarUrl={avatarUrl}
             onLogout={onLogout}
           />

@@ -49,11 +49,15 @@ export function LoginForm() {
       })
 
       if (result.error) {
-        toast.error(result.error.message || 'Unable to sign in. Please try again.')
+        toast.error(
+          result.error.message || 'Unable to sign in. Please try again.'
+        )
         return
       }
+      const session = await authClient.getSession()
+      const name = session.data?.user?.name
 
-      toast.success('You are now signed in.')
+      toast.success(`Welcome back${name ? `, ${name}` : ''}!`)
       router.replace('/')
       router.refresh()
     } catch {

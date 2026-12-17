@@ -21,6 +21,7 @@ export function PublicNavbar({ className }: PublicNavbarProps) {
   const { data: session, isPending } = authClient.useSession()
   const userId = session?.user?.id
   const userName = session?.user?.name ?? 'Account'
+  const userEmail = session?.user?.email ?? ''
   const [profileAvatar, setProfileAvatar] = useState<{
     userId: string
     url?: string
@@ -76,6 +77,7 @@ export function PublicNavbar({ className }: PublicNavbarProps) {
         isAuthenticated={Boolean(session)}
         isLoading={isPending}
         userName={userName}
+        userEmail={userEmail}
         avatarUrl={avatarUrl}
         onLogout={handleLogout}
         mobileOpen={mobileOpen}
