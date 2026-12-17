@@ -71,7 +71,7 @@ export function PublicNavbar({ className }: PublicNavbarProps) {
   }
 
   return (
-    <header className={cn('w-full', className)}>
+    <header className={cn('sticky top-0 z-50 w-full', className)}>
       <TopBar language={language} onLanguageChange={setLanguage} />
       <MainNavbar
         isAuthenticated={Boolean(session)}

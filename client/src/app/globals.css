@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-plus-jakarta-sans);
+  --font-sans: var(--font-barlow), Helvetica, Arial, Lucida, sans-serif;
+  --font-mono: var(--font-barlow), Helvetica, Arial, Lucida, sans-serif;
+  --font-heading: var(--font-barlow), Helvetica, Arial, Lucida, sans-serif;
 
   /* Type scale — docs/design-system.md §5.2 */
   --text-display-xl: clamp(3rem, 6vw, 5rem);
