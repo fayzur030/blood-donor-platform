@@ -34,7 +34,12 @@ export function MainNavbar({
   className,
 }: MainNavbarProps) {
   return (
-    <div className={cn('border-b border-border/60 bg-background', className)}>
+    <div
+      className={cn(
+        'border-b border-border/60 bg-background shadow-lg',
+        className
+      )}
+    >
       <div className='mx-auto max-w-350 grid min-h-18 w-full  grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-3 sm:px-6 lg:px-8'>
         <Link
           href='/'

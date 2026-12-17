@@ -71,18 +71,20 @@ export function PublicNavbar({ className }: PublicNavbarProps) {
   }
 
   return (
-    <header className={cn('sticky top-0 z-50 w-full', className)}>
+    <>
       <TopBar language={language} onLanguageChange={setLanguage} />
-      <MainNavbar
-        isAuthenticated={Boolean(session)}
-        isLoading={isPending}
-        userName={userName}
-        userEmail={userEmail}
-        avatarUrl={avatarUrl}
-        onLogout={handleLogout}
-        mobileOpen={mobileOpen}
-        onMobileOpenChange={setMobileOpen}
-      />
-    </header>
+      <header className={cn('sticky top-0 z-50 w-full', className)}>
+        <MainNavbar
+          isAuthenticated={Boolean(session)}
+          isLoading={isPending}
+          userName={userName}
+          userEmail={userEmail}
+          avatarUrl={avatarUrl}
+          onLogout={handleLogout}
+          mobileOpen={mobileOpen}
+          onMobileOpenChange={setMobileOpen}
+        />
+      </header>
+    </>
   )
 }

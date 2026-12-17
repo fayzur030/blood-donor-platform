@@ -2,15 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Droplet, House, Users } from 'lucide-react'
+
 import { cn } from '@/lib/utils'
 import { NAV_LINKS, isActivePath } from './nav-config'
-
-const ICONS = {
-  '/': House,
-  '/donation-requests': Droplet,
-  '/search': Users,
-} as const
 
 export function DesktopNavLinks() {
   const pathname = usePathname()
@@ -22,7 +16,7 @@ export function DesktopNavLinks() {
     >
       {NAV_LINKS.map(({ href, label }) => {
         const active = isActivePath(pathname, href)
-        const Icon = ICONS[href]
+
         return (
           <Link
             key={href}
@@ -33,20 +27,14 @@ export function DesktopNavLinks() {
               active ? 'text-primary' : 'text-foreground/80 hover:text-primary'
             )}
           >
-            <Icon
-              className={cn(
-                'size-[18px] shrink-0 transition-colors duration-200',
-                active ? 'text-primary' : 'text-muted-foreground group-hover:text-primary'
-              )}
-              aria-hidden='true'
-              strokeWidth={1.8}
-            />
             <span className='whitespace-nowrap'>{label}</span>
             <span
               aria-hidden='true'
               className={cn(
                 'absolute inset-x-3 -bottom-3.5 h-px bg-primary transition-all duration-200',
-                active ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-60'
+                active
+                  ? 'scale-x-100 opacity-100'
+                  : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-60'
               )}
             />
           </Link>
