@@ -10,14 +10,13 @@ export function HeroBanner() {
   return (
     <section
       aria-labelledby='hero-heading'
-      className={cn(
-        barlow.className,
-        'relative overflow-hidden bg-background'
-      )}
+      className={cn(barlow.className, 'relative overflow-hidden bg-background')}
     >
-      <div className='pointer-events-none absolute inset-y-0 right-0 hidden w-[48%] bg-accent/35 lg:block' />
+      {/* Right Background Gradient */}
+      <div className='pointer-events-none absolute inset-y-0 right-0 hidden w-[48%] bg-linear-to-l from-primary/10 via-primary/5 to-transparent lg:block' />
 
-      <div className='relative mx-auto grid min-h-[620px] max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14 lg:px-8 lg:py-20'>
+      <div className='relative mx-auto grid max-w-350 items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14 lg:px-8 lg:py-20'>
+        {/* Hero Content */}
         <div className='max-w-xl text-left'>
           <p className='mb-5 inline-flex items-center gap-2 text-sm font-semibold text-primary sm:text-base'>
             <span aria-hidden='true' className='h-px w-8 bg-primary' />
@@ -33,10 +32,12 @@ export function HeroBanner() {
           </h1>
 
           <p className='mt-6 max-w-[52ch] text-lg leading-relaxed font-normal text-muted-foreground sm:text-xl'>
-            Your one donation can save someone&apos;s life. Join our blood donation
-            community, find blood donors and help people in emergency situations.
+            Your one donation can save someone&apos;s life. Join our blood
+            donation community, find blood donors and help people in emergency
+            situations.
           </p>
 
+          {/* Hero Buttons */}
           <div className='mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-4'>
             <Link
               href='/search'
@@ -45,9 +46,10 @@ export function HeroBanner() {
                 'h-12 justify-center gap-2 rounded-lg px-6 text-base font-semibold shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
               )}
             >
-              <Search className='size-[18px]' aria-hidden='true' />
+              <Search className='size-4.5' aria-hidden='true' />
               Find Blood Donors
             </Link>
+
             <Link
               href='/register'
               className={cn(
@@ -55,15 +57,18 @@ export function HeroBanner() {
                 'h-12 justify-center gap-2 rounded-lg border-primary/40 bg-background px-6 text-base font-semibold text-primary shadow-none hover:bg-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
               )}
             >
-              <UserRoundPlus className='size-[18px]' aria-hidden='true' />
+              <UserRoundPlus className='size-4.5' aria-hidden='true' />
               Become a Donor
             </Link>
           </div>
         </div>
 
-        <div className='relative mx-auto w-full max-w-[620px] lg:ml-auto'>
-          <div className='absolute -inset-3 -z-10 rounded-[2rem] bg-accent/60 sm:-inset-5' />
-          <div className='relative aspect-[5/4] overflow-hidden rounded-[1.5rem] border border-border/70 bg-muted shadow-sm sm:aspect-[1.12/1] sm:rounded-[2rem]'>
+        {/* Hero Image */}
+        <div className='relative mx-auto w-full max-w-155 lg:ml-auto'>
+          {/* Soft Image Glow */}
+          <div className='absolute -inset-3 -z-10 rounded-[2rem] bg-primary/10 blur-xl sm:-inset-5' />
+
+          <div className='relative aspect-5/4 overflow-hidden rounded-[1.5rem] border border-border/70 bg-muted shadow-sm sm:aspect-[1.12/1] sm:rounded-[2rem]'>
             <Image
               src='/images/blood-donation-photo.jpg'
               alt='A donor gives blood as collection tubing carries blood into a donation bag.'
