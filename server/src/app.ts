@@ -1,5 +1,8 @@
 import cors from "cors";
 import express, { type Application, type Request, type Response } from "express";
+import { toNodeHandler } from "better-auth/node";
+
+import { auth } from "./config/better-auth.js";
 import { env } from "./config/env.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import { healthRouter } from "./modules/health/health.route.js";
@@ -13,6 +16,9 @@ export const createApp = (): Application => {
       credentials: true,
     }),
   );
+
+  app.all(`${env.authBasePath}/*splat`, toNodeHandler(auth));
+
   app.use(express.json());
 
   app.get("/", (_req: Request, res: Response) => {
