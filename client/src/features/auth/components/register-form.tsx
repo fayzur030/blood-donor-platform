@@ -313,7 +313,7 @@ export function RegisterForm() {
                 aria-describedby={
                   nameError ? `${formId}-name-error` : undefined
                 }
-                className='h-11 rounded-lg pl-9 text-[0.95rem]'
+                className='h-11 rounded-md pl-9 text-[0.95rem]'
                 required
               />
             </div>
@@ -354,7 +354,7 @@ export function RegisterForm() {
                 aria-describedby={
                   emailError ? `${formId}-email-error` : undefined
                 }
-                className='h-11 rounded-lg pl-9 text-[0.95rem]'
+                className='h-11 rounded-md pl-9 text-[0.95rem]'
                 required
               />
             </div>
@@ -391,7 +391,7 @@ export function RegisterForm() {
                   aria-describedby={
                     bloodGroupError ? `${formId}-blood-group-error` : undefined
                   }
-                  className='h-11 w-full rounded-lg pl-9 text-[0.95rem]'
+                  className='h-11 w-full rounded-md pl-9 text-[0.95rem] py-5'
                 >
                   <SelectValue placeholder='Select Blood Group' />
                 </SelectTrigger>
@@ -433,7 +433,7 @@ export function RegisterForm() {
                   aria-describedby={
                     districtError ? `${formId}-district-error` : undefined
                   }
-                  className='h-11 w-full rounded-lg text-[0.95rem]'
+                  className='h-11 w-full rounded-md text-[0.95rem] py-5'
                 >
                   <SelectValue placeholder='Select District' />
                 </SelectTrigger>
@@ -478,7 +478,7 @@ export function RegisterForm() {
                         ? `${formId}-upazila-help`
                         : undefined
                   }
-                  className='h-11 w-full rounded-lg text-[0.95rem]'
+                  className='h-11 w-full rounded-md text-[0.95rem] py-5'
                 >
                   <SelectValue
                     placeholder={
@@ -507,18 +507,6 @@ export function RegisterForm() {
           </div>
 
           <div className='space-y-1.5'>
-            <div className='flex flex-wrap items-center justify-between gap-1'>
-              <Label
-                htmlFor={`${formId}-avatar`}
-                className='text-sm font-semibold text-foreground'
-              >
-                Avatar photo <span className='text-primary'>*</span>
-              </Label>
-              <span className='text-[0.7rem] text-muted-foreground'>
-                JPG, PNG or WEBP, up to 2 MB
-              </span>
-            </div>
-
             <div className='flex items-stretch gap-3'>
               <div className='relative flex size-24 shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/30'>
                 {avatarPreview ? (
@@ -579,13 +567,13 @@ export function RegisterForm() {
                       or drag and drop
                     </span>
                   </span>
-                  <span
+                  {/* <span
                     id={`${formId}-avatar-help`}
                     className='text-[0.7rem] leading-4 text-muted-foreground'
                   >
                     A clear profile photo helps build trust in the donor
                     community.
-                  </span>
+                  </span> */}
                 </label>
 
                 {avatarFile ? (
@@ -644,7 +632,7 @@ export function RegisterForm() {
                   aria-describedby={
                     passwordError ? `${formId}-password-error` : undefined
                   }
-                  className='h-11 rounded-lg pr-10 pl-9 text-[0.95rem]'
+                  className='h-11 rounded-md pr-10 pl-9 text-[0.95rem]'
                   required
                 />
                 <button
@@ -700,7 +688,7 @@ export function RegisterForm() {
                       ? `${formId}-confirm-password-error`
                       : undefined
                   }
-                  className='h-11 rounded-lg pr-10 pl-9 text-[0.95rem]'
+                  className='h-11 rounded-md pr-10 pl-9 text-[0.95rem]'
                   required
                 />
                 <button
@@ -735,7 +723,7 @@ export function RegisterForm() {
 
           {submitMessage ? (
             <div
-              className='rounded-lg border border-status-done-border bg-status-done-bg px-4 py-3 text-sm text-status-done-fg'
+              className='rounded-md border border-status-done-border bg-status-done-bg px-4 py-3 text-sm text-status-done-fg'
               role='status'
               aria-live='polite'
             >
@@ -747,7 +735,7 @@ export function RegisterForm() {
             <Button
               type='submit'
               disabled={isSubmitting}
-              className='h-12 w-full rounded-lg text-base font-semibold shadow-none'
+              className='h-12 w-full rounded-md text-base font-semibold shadow-none'
             >
               {isSubmitting ? (
                 <>
