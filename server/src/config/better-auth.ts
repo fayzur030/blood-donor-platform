@@ -1,12 +1,12 @@
-import { mongodbAdapter } from "@better-auth/mongo-adapter";
-import { betterAuth } from "better-auth";
-import { jwt } from "better-auth/plugins";
+import { mongodbAdapter } from '@better-auth/mongo-adapter'
+import { betterAuth } from 'better-auth'
+import { jwt } from 'better-auth/plugins'
 
-import { authDatabase } from "./database.js";
-import { env } from "./env.js";
+import { authDatabase } from './database.js'
+import { env } from './env.js'
 
 export const auth = betterAuth({
-  appName: "Blood Donation Platform",
+  appName: 'Blood Donation Platform',
   baseURL: env.betterAuthUrl,
   basePath: env.authBasePath,
   secret: env.betterAuthSecret,
@@ -14,7 +14,7 @@ export const auth = betterAuth({
   database: mongodbAdapter(authDatabase),
   emailAndPassword: {
     enabled: true,
-    autoSignIn: true,
+    autoSignIn: false,
   },
   plugins: [jwt()],
-});
+})
