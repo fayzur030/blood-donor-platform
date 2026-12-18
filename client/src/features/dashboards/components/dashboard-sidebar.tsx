@@ -115,7 +115,7 @@ export function DashboardSidebar({
       {/* Desktop & Tablet Collapsible Sidebar */}
       <aside
         className={cn(
-          'hidden shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-in-out md:flex',
+          'hidden shrink-0  flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-in-out md:flex',
           collapsed ? 'w-[76px]' : 'w-[264px]'
         )}
       >
@@ -181,7 +181,10 @@ export function DashboardSidebar({
                 </span>
                 <Badge
                   variant='outline'
-                  className={cn('rounded-full px-2.5 py-0.5 text-xs', roleMeta.badgeClassName)}
+                  className={cn(
+                    'rounded-full px-2.5 py-0.5 text-xs',
+                    roleMeta.badgeClassName
+                  )}
                 >
                   {roleMeta.label}
                 </Badge>
@@ -201,7 +204,10 @@ export function DashboardSidebar({
                   collapsed && 'justify-center px-0'
                 )}
               >
-                <Home className='size-[18px] shrink-0 text-muted-foreground' aria-hidden='true' />
+                <Home
+                  className='size-[18px] shrink-0 text-muted-foreground'
+                  aria-hidden='true'
+                />
                 {!collapsed && <span>Back to Website</span>}
               </Link>
               {collapsed && (
@@ -241,7 +247,10 @@ export function DashboardSidebar({
                 </span>
                 <Badge
                   variant='outline'
-                  className={cn('rounded-full px-2.5 py-0.5 text-xs', roleMeta.badgeClassName)}
+                  className={cn(
+                    'rounded-full px-2.5 py-0.5 text-xs',
+                    roleMeta.badgeClassName
+                  )}
                 >
                   {roleMeta.label}
                 </Badge>
@@ -261,7 +270,10 @@ export function DashboardSidebar({
                 onClick={() => onMobileOpenChange(false)}
                 className='flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground'
               >
-                <Home className='size-[18px] shrink-0 text-muted-foreground' aria-hidden='true' />
+                <Home
+                  className='size-[18px] shrink-0 text-muted-foreground'
+                  aria-hidden='true'
+                />
                 <span>Back to Website</span>
               </Link>
             </div>
