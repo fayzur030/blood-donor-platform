@@ -13,7 +13,7 @@ export interface DashboardProfile {
   bloodGroup?: string | null
   district?: string | null
   upazila?: string | null
-  role: DashboardRole
+  role: DashboardRole | null
   status: AccountStatus
 }
 

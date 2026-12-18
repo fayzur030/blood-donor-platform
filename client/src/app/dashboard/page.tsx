@@ -8,16 +8,18 @@ import { VolunteerDashboardHome } from '@/features/dashboards/components/roles/v
 
 export default function DashboardPage() {
   const { role } = useDashboard()
+  const dashboardHome =
+    role === 'admin' ? (
+      <AdminDashboardHome />
+    ) : role === 'volunteer' ? (
+      <VolunteerDashboardHome />
+    ) : role === 'donor' ? (
+      <DonorDashboardHome />
+    ) : null
 
   return (
     <RoleGuard allowedRoles={['admin', 'donor', 'volunteer']}>
-      {role === 'admin' ? (
-        <AdminDashboardHome />
-      ) : role === 'volunteer' ? (
-        <VolunteerDashboardHome />
-      ) : (
-        <DonorDashboardHome />
-      )}
+      {dashboardHome}
     </RoleGuard>
   )
 }

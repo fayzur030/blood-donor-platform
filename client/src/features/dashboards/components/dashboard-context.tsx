@@ -21,7 +21,7 @@ import type {
 interface DashboardContextValue {
   user: DashboardUser | null
   profile: DashboardProfile
-  role: DashboardRole
+  role: DashboardRole | null
   isAuthenticated: boolean
   isLoading: boolean
   handleLogout: () => Promise<void>
@@ -32,7 +32,7 @@ const DEFAULT_PROFILE: DashboardProfile = {
   bloodGroup: null,
   district: null,
   upazila: null,
-  role: 'donor',
+  role: null,
   status: 'active',
 }
 
@@ -68,12 +68,12 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       .then((result) => {
         if (controller.signal.aborted) return
         const data = result?.data
-        const resolvedRole: DashboardRole =
+        const resolvedRole: DashboardRole | null =
           data?.role === 'admin' ||
           data?.role === 'volunteer' ||
           data?.role === 'donor'
             ? data.role
-            : 'donor'
+            : null
 
         setLoadedProfile({
           userId,

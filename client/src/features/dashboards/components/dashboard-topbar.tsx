@@ -42,6 +42,8 @@ export function DashboardTopbar({
   const pathname = usePathname()
   const { user, profile, role, isAuthenticated, handleLogout } = useDashboard()
 
+  if (role === null) return null
+
   const roleMeta = ROLE_META[role]
   const currentTitle = BREADCRUMB_LABELS[pathname] ?? 'Dashboard'
   const dashboardHomePath = '/dashboard'

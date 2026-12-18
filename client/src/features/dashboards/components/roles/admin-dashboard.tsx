@@ -160,7 +160,7 @@ export function AdminDashboardHome({
             </Link>
 
             <Link
-              href='/dashboard/all-blood-donation-request'
+              href='/dashboard/all-blood-donation-requests'
               className='flex items-center justify-between rounded-xl border border-border/80 bg-background/60 p-4 transition-colors hover:border-border hover:bg-muted/40'
             >
               <div className='flex items-center gap-3'>

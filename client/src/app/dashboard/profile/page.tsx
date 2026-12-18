@@ -40,6 +40,8 @@ function DashboardProfileContent() {
   const [district, setDistrict] = useState(profile.district ?? '')
   const [upazila, setUpazila] = useState(profile.upazila ?? '')
 
+  if (role === null) return null
+
   const roleMeta = ROLE_META[role]
   const availableUpazilas =
     BANGLADESH_DISTRICTS.find((d) => d.name === district)?.upazilas ?? []

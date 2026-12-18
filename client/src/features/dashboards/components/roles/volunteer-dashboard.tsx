@@ -76,7 +76,7 @@ export function VolunteerDashboardHome({
         profile={profile}
         action={
           <Link
-            href='/dashboard/all-blood-donation-request'
+            href='/dashboard/all-blood-donation-requests'
             className={cn(
               buttonVariants({ variant: 'default', size: 'lg' }),
               'h-11 gap-2 rounded-lg px-5 font-medium'
@@ -166,7 +166,7 @@ export function VolunteerDashboardHome({
               }
               action={
                 <Link
-                  href='/dashboard/all-blood-donation-request'
+                  href='/dashboard/all-blood-donation-requests'
                   className={cn(
                     buttonVariants({ variant: 'outline', size: 'sm' }),
                     'gap-1.5'
