@@ -2,7 +2,11 @@ import { ObjectId } from "mongodb";
 
 import { authDatabase } from "../../config/database.js";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
-import { DonationRequest } from "../donations/donation.model.js";
+import {
+  DONATION_REQUEST_STATUSES,
+  DonationRequest,
+  type DonationRequestStatus,
+} from "../donations/donation.model.js";
 import {
   Profile,
   PROFILE_ROLES,
@@ -50,6 +54,15 @@ export type AdminUserRecord = {
 export type AdminDashboardStats = {
   totalUsers: number;
   totalDonationRequests: number;
+  requestStatusDistribution: Array<{
+    status: DonationRequestStatus;
+    count: number;
+  }>;
+  requestCreationByMonth: Array<{
+    year: number;
+    month: number;
+    count: number;
+  }>;
   totalFunding: null;
 };
 
@@ -345,14 +358,51 @@ export async function getAdminDashboardStats(
 ): Promise<AdminDashboardStats> {
   await assertActiveAdmin(viewer.authUserId);
 
-  const [totalUsers, totalDonationRequests] = await Promise.all([
+  const [
+    totalUsers,
+    totalDonationRequests,
+    groupedStatuses,
+    groupedCreationMonths,
+  ] = await Promise.all([
     authDatabase.collection("user").countDocuments(),
     DonationRequest.countDocuments(),
+    DonationRequest.aggregate<{
+      _id: DonationRequestStatus;
+      count: number;
+    }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+    DonationRequest.aggregate<{
+      _id: { year: number; month: number };
+      count: number;
+    }>([
+      {
+        $group: {
+          _id: {
+            year: { $year: "$createdAt" },
+            month: { $month: "$createdAt" },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } },
+    ]),
   ]);
+
+  const statusCounts = new Map(
+    groupedStatuses.map(({ _id, count }) => [_id, count]),
+  );
 
   return {
     totalUsers,
     totalDonationRequests,
+    requestStatusDistribution: DONATION_REQUEST_STATUSES.flatMap((status) => {
+      const count = statusCounts.get(status) ?? 0;
+      return count > 0 ? [{ status, count }] : [];
+    }),
+    requestCreationByMonth: groupedCreationMonths.map(({ _id, count }) => ({
+      year: _id.year,
+      month: _id.month,
+      count,
+    })),
     totalFunding: null,
   };
 }

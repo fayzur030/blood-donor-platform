@@ -5,6 +5,15 @@ const ADMIN_DASHBOARD_STATS_URL = `${API_BASE_URL.replace(/\/$/, '')}/admin/dash
 export interface AdminDashboardStats {
   totalUsers: number
   totalDonationRequests: number
+  requestStatusDistribution: Array<{
+    status: 'pending' | 'inprogress' | 'done' | 'canceled'
+    count: number
+  }>
+  requestCreationByMonth: Array<{
+    year: number
+    month: number
+    count: number
+  }>
   totalFunding: number | null
 }
 
