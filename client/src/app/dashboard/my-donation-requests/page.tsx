@@ -7,8 +7,10 @@ import {
   Calendar,
   CheckCircle2,
   ClipboardList,
+  Eye,
   LoaderCircle,
   MapPin,
+  MoreHorizontal,
   Pencil,
   PlusCircle,
   RefreshCw,
@@ -34,7 +36,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import type { DonationRequestStatus } from '@/features/dashboards/types'
 import {
@@ -72,6 +89,119 @@ interface StatusUpdateState {
   status: 'done' | 'canceled'
 }
 
+function DonationRequestsTableHeader() {
+  return (
+    <TableHeader>
+      <TableRow className='hover:bg-transparent'>
+        <TableHead className='pl-0'>Recipient</TableHead>
+        <TableHead>Blood Group</TableHead>
+        <TableHead>Hospital Name</TableHead>
+        <TableHead>Location</TableHead>
+        <TableHead>Full Address</TableHead>
+        <TableHead>Donation Date</TableHead>
+        <TableHead>Donation Time</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead className='pr-0 text-right'>Actions</TableHead>
+      </TableRow>
+    </TableHeader>
+  )
+}
+
+function ViewDonationRequestDialog({
+  request,
+  onClose,
+}: {
+  request: DonationRequestRecord
+  onClose: () => void
+}) {
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-lg'>
+        <DialogHeader>
+          <DialogTitle className='font-heading text-lg font-semibold'>
+            Donation Request Details
+          </DialogTitle>
+          <DialogDescription>
+            Full details for the request for {request.recipientName}.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+          <div className='space-y-1'>
+            <p className='text-xs font-medium text-muted-foreground'>
+              Recipient
+            </p>
+            <p className='text-sm font-semibold text-foreground'>
+              {request.recipientName}
+            </p>
+          </div>
+
+          <div className='space-y-1'>
+            <p className='text-xs font-medium text-muted-foreground'>
+              Blood Group
+            </p>
+            <span className='inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-heading text-xs font-bold text-primary'>
+              {request.bloodGroup}
+            </span>
+          </div>
+
+          <div className='space-y-1'>
+            <p className='text-xs font-medium text-muted-foreground'>Status</p>
+            <RequestStatusBadge
+              status={API_TO_DISPLAY_STATUS[request.status]}
+            />
+          </div>
+
+          <div className='space-y-1'>
+            <p className='text-xs font-medium text-muted-foreground'>
+              Date &amp; Time
+            </p>
+            <p className='text-sm text-foreground tabular-nums'>
+              {request.donationDate} at {request.donationTime}
+            </p>
+          </div>
+
+          <div className='space-y-1 sm:col-span-2'>
+            <p className='text-xs font-medium text-muted-foreground'>
+              Hospital
+            </p>
+            <p className='text-sm text-foreground'>{request.hospitalName}</p>
+          </div>
+
+          <div className='space-y-1 sm:col-span-2'>
+            <p className='text-xs font-medium text-muted-foreground'>
+              Location
+            </p>
+            <p className='text-sm text-foreground'>
+              {request.fullAddress}, {request.upazila}, {request.district}
+            </p>
+          </div>
+
+          <div className='space-y-1 sm:col-span-2'>
+            <p className='text-xs font-medium text-muted-foreground'>
+              Request Message
+            </p>
+            <p className='whitespace-pre-line text-sm text-muted-foreground'>
+              {request.requestMessage}
+            </p>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button type='button' variant='outline' onClick={onClose}>
+            Close
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function MyDonationRequestsContent() {
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter>('All')
   const [page, setPage] = useState(1)
@@ -85,6 +215,8 @@ function MyDonationRequestsContent() {
   })
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [viewingRequest, setViewingRequest] =
+    useState<DonationRequestRecord | null>(null)
   const [editingRequest, setEditingRequest] =
     useState<DonationRequestRecord | null>(null)
   const [deletingRequest, setDeletingRequest] =
@@ -275,33 +407,51 @@ function MyDonationRequestsContent() {
         <CardContent className='pt-6' aria-busy={isLoading}>
           {isLoading && requests.length === 0 ? (
             <div
-              className='space-y-3'
               role='status'
               aria-live='polite'
               aria-label='Loading donation requests'
             >
-              {[0, 1, 2].map((item) => (
-                <div
-                  key={item}
-                  className='rounded-xl border border-border/80 bg-background/60 p-4'
-                >
-                  <div className='flex flex-col justify-between gap-4 sm:flex-row'>
-                    <div className='min-w-0 flex-1 space-y-2.5'>
-                      <div className='flex items-center gap-2'>
+              <Table>
+                <DonationRequestsTableHeader />
+                <TableBody>
+                  {[0, 1, 2, 3, 4].map((item) => (
+                    <TableRow key={item} className='hover:bg-transparent'>
+                      <TableCell className='pl-0'>
+                        <Skeleton className='h-4 w-28' />
+                      </TableCell>
+                      <TableCell>
                         <Skeleton className='h-5 w-10 rounded-md' />
-                        <Skeleton className='h-5 w-44' />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-4 w-40' />
+                      </TableCell>
+                      <TableCell>
+                        <div className='space-y-1.5'>
+                          <Skeleton className='h-3 w-24' />
+                          <Skeleton className='h-3 w-20' />
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-4 w-32' />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-4 w-24' />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-4 w-16' />
+                      </TableCell>
+                      <TableCell>
                         <Skeleton className='h-5 w-20 rounded-full' />
-                      </div>
-                      <Skeleton className='h-4 w-3/4' />
-                      <Skeleton className='h-4 w-full max-w-md' />
-                    </div>
-                    <div className='flex gap-2 sm:flex-col'>
-                      <Skeleton className='h-7 w-20' />
-                      <Skeleton className='h-7 w-20' />
-                    </div>
-                  </div>
-                </div>
-              ))}
+                      </TableCell>
+                      <TableCell className='pr-0'>
+                        <div className='flex justify-end'>
+                          <Skeleton className='size-7 rounded-md' />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           ) : error ? (
             <div
@@ -357,141 +507,159 @@ function MyDonationRequestsContent() {
             <>
               <div
                 className={cn(
-                  'space-y-3 transition-opacity',
+                  'transition-opacity',
                   isFiltering && 'opacity-60'
                 )}
               >
-                {requests.map((request) => {
-                  const isUpdatingStatus = updatingStatus?.id === request.id
-                  const isActionDisabled =
-                    isLoading ||
-                    isUpdatingStatus ||
-                    isDeleting ||
-                    Boolean(editingRequest)
+                <Table>
+                  <DonationRequestsTableHeader />
+                  <TableBody>
+                    {requests.map((request) => {
+                      const isUpdatingStatus = updatingStatus?.id === request.id
+                      const isActionDisabled =
+                        isLoading ||
+                        isUpdatingStatus ||
+                        isDeleting ||
+                        Boolean(editingRequest)
 
-                  return (
-                    <div
-                      key={request.id}
-                      className='flex flex-col justify-between gap-4 rounded-xl border border-border/80 bg-background/60 p-4 sm:flex-row sm:items-start'
-                    >
-                      <div className='min-w-0 space-y-2'>
-                        <div className='flex flex-wrap items-center gap-2'>
-                          <span className='inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-heading text-xs font-bold text-primary'>
-                            {request.bloodGroup}
-                          </span>
-                          <span className='truncate font-heading text-base font-semibold text-foreground'>
-                            {request.recipientName}
-                          </span>
-                          <RequestStatusBadge
-                            status={API_TO_DISPLAY_STATUS[request.status]}
-                          />
-                        </div>
+                      return (
+                        <TableRow key={request.id}>
+                          <TableCell className='pl-0 align-top'>
+                            <span className='font-heading text-sm font-semibold text-foreground'>
+                              {request.recipientName}
+                            </span>
+                          </TableCell>
 
-                        <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground'>
-                          <span className='inline-flex items-center gap-1'>
-                            <MapPin
-                              className='size-3.5 shrink-0'
-                              aria-hidden='true'
+                          <TableCell className='align-top'>
+                            <span className='inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-heading text-xs font-bold text-primary'>
+                              {request.bloodGroup}
+                            </span>
+                          </TableCell>
+
+                          <TableCell className='whitespace-normal align-top'>
+                            <p className='font-medium text-foreground'>
+                              {request.hospitalName}
+                            </p>
+                          </TableCell>
+
+                          <TableCell className='whitespace-normal align-top'>
+                            <p className='inline-flex items-start gap-1 text-xs text-muted-foreground'>
+                              <MapPin
+                                className='mt-0.5 size-3.5 shrink-0'
+                                aria-hidden='true'
+                              />
+                              <span>
+                                {request.district}, {request.upazila}
+                              </span>
+                            </p>
+                          </TableCell>
+
+                          <TableCell className='whitespace-normal align-top'>
+                            <p className='text-xs text-muted-foreground'>
+                              {request.fullAddress}
+                            </p>
+                          </TableCell>
+
+                          <TableCell className='align-top'>
+                            <span className='inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums'>
+                              <Calendar
+                                className='size-3.5 shrink-0'
+                                aria-hidden='true'
+                              />
+                              {request.donationDate}
+                            </span>
+                          </TableCell>
+
+                          <TableCell className='align-top'>
+                            <span className='text-xs text-muted-foreground tabular-nums'>
+                              {request.donationTime}
+                            </span>
+                          </TableCell>
+
+                          <TableCell className='align-top'>
+                            <RequestStatusBadge
+                              status={API_TO_DISPLAY_STATUS[request.status]}
                             />
-                            {request.hospitalName}, {request.upazila},{' '}
-                            {request.district}
-                          </span>
-                          <span className='inline-flex items-center gap-1 tabular-nums'>
-                            <Calendar
-                              className='size-3.5 shrink-0'
-                              aria-hidden='true'
-                            />
-                            {request.donationDate} at {request.donationTime}
-                          </span>
-                        </div>
+                          </TableCell>
 
-                        <p className='text-xs text-muted-foreground'>
-                          {request.fullAddress}
-                        </p>
-                        <p className='whitespace-pre-line text-sm text-muted-foreground'>
-                          {request.requestMessage}
-                        </p>
-                      </div>
-
-                      <div className='flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-stretch'>
-                        {request.status === 'in_progress' && (
-                          <>
-                            <Button
-                              type='button'
-                              size='sm'
-                              className='gap-1.5'
-                              disabled={isActionDisabled}
-                              onClick={() =>
-                                handleStatusChange(request, 'done')
-                              }
-                            >
-                              {isUpdatingStatus &&
-                              updatingStatus?.status === 'done' ? (
-                                <LoaderCircle
-                                  className='size-3.5 animate-spin'
-                                  aria-hidden='true'
-                                />
-                              ) : (
-                                <CheckCircle2
-                                  className='size-3.5'
-                                  aria-hidden='true'
-                                />
-                              )}
-                              Done
-                            </Button>
-                            <Button
-                              type='button'
-                              size='sm'
-                              variant='outline'
-                              className='gap-1.5'
-                              disabled={isActionDisabled}
-                              onClick={() =>
-                                handleStatusChange(request, 'canceled')
-                              }
-                            >
-                              {isUpdatingStatus &&
-                              updatingStatus?.status === 'canceled' ? (
-                                <LoaderCircle
-                                  className='size-3.5 animate-spin'
-                                  aria-hidden='true'
-                                />
-                              ) : (
-                                <XCircle
-                                  className='size-3.5'
-                                  aria-hidden='true'
-                                />
-                              )}
-                              Cancel
-                            </Button>
-                          </>
-                        )}
-
-                        <Button
-                          type='button'
-                          size='sm'
-                          variant='outline'
-                          className='gap-1.5'
-                          disabled={isActionDisabled}
-                          onClick={() => setEditingRequest(request)}
-                        >
-                          <Pencil className='size-3.5' aria-hidden='true' />
-                          Edit
-                        </Button>
-                        <Button
-                          type='button'
-                          size='sm'
-                          variant='destructive'
-                          className='gap-1.5'
-                          disabled={isActionDisabled}
-                          onClick={() => setDeletingRequest(request)}
-                        >
-                          <Trash2 className='size-3.5' aria-hidden='true' />
-                          Delete
-                        </Button>
-                      </div>
-                    </div>
-                  )
-                })}
+                          <TableCell className='pr-0 align-top'>
+                            <div className='flex justify-end'>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger
+                                  render={
+                                    <Button
+                                      type='button'
+                                      variant='ghost'
+                                      size='icon-sm'
+                                      className='text-muted-foreground hover:text-foreground'
+                                      aria-label={`Open actions for ${request.recipientName}`}
+                                      disabled={isActionDisabled}
+                                    />
+                                  }
+                                >
+                                  {isUpdatingStatus ? (
+                                    <LoaderCircle
+                                      className='size-4 animate-spin'
+                                      aria-hidden='true'
+                                    />
+                                  ) : (
+                                    <MoreHorizontal
+                                      className='size-4'
+                                      aria-hidden='true'
+                                    />
+                                  )}
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                  align='end'
+                                  className='w-40'
+                                >
+                                  <DropdownMenuItem
+                                    onClick={() => setViewingRequest(request)}
+                                  >
+                                    <Eye aria-hidden='true' />
+                                    View
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => setEditingRequest(request)}
+                                  >
+                                    <Pencil aria-hidden='true' />
+                                    Edit
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    variant='destructive'
+                                    onClick={() => setDeletingRequest(request)}
+                                  >
+                                    <Trash2 aria-hidden='true' />
+                                    Delete
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    disabled={request.status !== 'in_progress'}
+                                    onClick={() =>
+                                      handleStatusChange(request, 'done')
+                                    }
+                                  >
+                                    <CheckCircle2 aria-hidden='true' />
+                                    Done
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    disabled={request.status !== 'in_progress'}
+                                    onClick={() =>
+                                      handleStatusChange(request, 'canceled')
+                                    }
+                                  >
+                                    <XCircle aria-hidden='true' />
+                                    Cancel
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
               </div>
 
               {pagination.total > 0 && (
@@ -530,6 +698,14 @@ function MyDonationRequestsContent() {
           )}
         </CardContent>
       </Card>
+
+      {viewingRequest && (
+        <ViewDonationRequestDialog
+          key={viewingRequest.id}
+          request={viewingRequest}
+          onClose={() => setViewingRequest(null)}
+        />
+      )}
 
       {editingRequest && (
         <EditDonationRequestDialog
