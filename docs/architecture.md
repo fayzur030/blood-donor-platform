@@ -306,7 +306,7 @@ Dashboard paths are proposals because the product defines menus and roles, not U
 
 **Proposed shared layout:** responsive dashboard shell with role-appropriate navigation, page title, profile entry, and content region. On small screens use compact navigation; on wider screens use a persistent sidebar. These are visual proposals.
 
-- **Donor:** Dashboard Home, Profile, My Donation Requests, Create Donation Request. Home includes latest three requests. Done/Cancel appear only for In Progress.
+- **Donor:** Dashboard Home, Profile, My Donation Requests, Create Donation Request. Home includes latest three requests. Done/Cancel appear only for inprogress.
 - **Volunteer:** Dashboard Home, Profile, All Blood Donation Requests. Can view all requests and change statuses only. Show total funding. No user/role management or admin-only features.
 - **Admin:** Dashboard Home, Profile, All Users, All Blood Donation Requests. Show total users, total funding, and total requests. Includes specified user and request management.
 
@@ -342,7 +342,7 @@ Use shadcn/ui primitives for accessible dialogs, buttons, inputs, selects, navig
 
 **Confirmed:** Zod is selected. **Proposed:** validate request/response shapes at the API boundary and share compatible validation/types only if repository organization supports it safely. Validate route parameters, query filters, JSON bodies, and webhook payloads/signatures as appropriate. Return field-level errors consistently.
 
-Current product constraints: registration collects specified fields including password confirmation; search accepts blood group/district/upazila and results stay hidden until explicit submission; Donate confirmation shows read-only donor name/email; status controls appear only for In Progress. Do not invent field lengths, password rules, date constraints, blood-group options, or optionality. Resolve product questions OQ-001–OQ-005 before final validation schemas.
+Current product constraints: registration collects specified fields including password confirmation; search accepts blood group/district/upazila and results stay hidden until explicit submission; Donate confirmation shows read-only donor name/email; status controls appear only for inprogress. Do not invent field lengths, password rules, date constraints, blood-group options, or optionality. Resolve product questions OQ-001–OQ-005 before final validation schemas.
 
 ## 19. Stripe Payment Flow
 

@@ -69,9 +69,9 @@ All permissions must be enforced by the backend. The application has three roles
 | FR-013 | The system must provide donor search at `/search`, using blood group, district, and upazila filters. |
 | FR-014 | The search page must not display donors before the Search button is clicked; after searching, it must display matching donors. |
 | FR-015 | When a donor selects Donate on a request, the system must open a confirmation modal showing the donor's name and email as read-only values and a Confirm button. |
-| FR-016 | After confirmation, the request status must become In Progress and the donor's information must be saved in that request. |
-| FR-017 | Donation request statuses must include Pending, In Progress, Done, and Canceled. |
-| FR-018 | Done and Cancel buttons must appear only when a request status is In Progress. |
+| FR-016 | After confirmation, the request status must become inprogress and the donor's information must be saved in that request. |
+| FR-017 | Donation request statuses must include Pending, inprogress, Done, and Canceled. |
+| FR-018 | Done and Cancel buttons must appear only when a request status is inprogress. |
 | FR-019 | The funding page must display user name, fund amount, funding date, and a Give Fund button. |
 | FR-020 | The application must use Stripe Test Mode. |
 | FR-021 | Payment completion must include server-side payment verification and payment gateway webhooks. |
@@ -140,10 +140,10 @@ All permissions must be enforced by the backend. The application has three roles
 | DR-002 | Donors must be able to view other Pending donation requests. |
 | DR-003 | Admins must be able to manage all donation requests. |
 | DR-004 | Volunteers must be able to view all donation requests and change their statuses only. |
-| DR-005 | Supported statuses must be Pending, In Progress, Done, and Canceled. |
-| DR-006 | Done and Cancel controls must be shown only for requests in In Progress status. |
+| DR-005 | Supported statuses must be Pending, inprogress, Done, and Canceled. |
+| DR-006 | Done and Cancel controls must be shown only for requests in inprogress status. |
 | DR-007 | Selecting Donate must open a confirmation modal with the donor's name and email read-only and a Confirm button. |
-| DR-008 | On confirmation, the request must change to In Progress and store the donor's information in the request. |
+| DR-008 | On confirmation, the request must change to inprogress and store the donor's information in the request. |
 | DR-009 | The public donation request list must show only Pending requests and the fields specified in PUB-003. |
 | DR-010 | The latest three donation requests must appear on the donor dashboard home. |
 
@@ -210,7 +210,7 @@ The project defines fields and some interaction constraints, but does not define
 | VAL-001 | Registration must collect all fields listed in AUTH-002, including both password and password confirmation. |
 | VAL-002 | Search must use the blood group, district, and upazila filters and must not show donors before Search is clicked. |
 | VAL-003 | The Donate confirmation modal must show donor name and email as read-only values. |
-| VAL-004 | Done and Cancel controls must only be available when the request status is In Progress. |
+| VAL-004 | Done and Cancel controls must only be available when the request status is inprogress. |
 | VAL-005 | Private donation request details must require login. |
 | VAL-006 | The backend must validate authentication, roles, and permissions for protected actions as described in SEC-001 through SEC-005. |
 | VAL-007 | Specific formats, length limits, required/optional field rules, password policy, error messages, and validation timing are unspecified (see OQ-001 through OQ-005). |
@@ -252,8 +252,8 @@ The initial project release is complete when its mandatory criteria below are me
 | AC-001 | Registration and login use the specified fields and Better Auth; new accounts default to active donors. |
 | AC-002 | Admin, donor, and volunteer access matches the role permissions, and protected permissions are enforced by the backend. |
 | AC-003 | Donors can manage their own requests; admins can manage all requests; volunteers can view all requests and update statuses only. |
-| AC-004 | Donation requests use the four specified statuses; Done and Cancel controls only appear for In Progress requests. |
-| AC-005 | Donating opens the specified confirmation modal and, after confirmation, stores donor information and changes the request to In Progress. |
+| AC-004 | Donation requests use the four specified statuses; Done and Cancel controls only appear for inprogress requests. |
+| AC-005 | Donating opens the specified confirmation modal and, after confirmation, stores donor information and changes the request to inprogress. |
 | AC-006 | The home, donation request list, request details, and donor search follow their specified routes, content, and access rules. |
 | AC-007 | Search results do not appear until Search is clicked and then match the selected blood group and location filters. |
 | AC-008 | Funding displays the specified information, uses Stripe Test Mode, and includes server-side verification and webhooks. |

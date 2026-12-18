@@ -150,7 +150,7 @@ The working mark should be a simple wordmark plus a small **lifeline glyph** —
 - **Hemoglobin red** is the primary action and brand color.
 - **Plasma teal** is the secondary action, verified-state, and chatbot color.
 - **Platelet amber** is for pending states and cautious emphasis.
-- **Oxygen blue** is for in-progress states and selected data series.
+- **Oxygen blue** is for inprogress states and selected data series.
 - **Vital green** is for completed or verified outcomes.
 - **Ink** is a deep plum-black for text, not pure black.
 - **Porcelain** is a rose-tinted off-white background, not a warm cream.
@@ -170,7 +170,7 @@ The working mark should be a simple wordmark plus a small **lifeline glyph** —
 |---|---|---|
 | `--brand-plasma-700` | `#085454` | Secondary hover/pressed |
 | `--brand-plasma-600` | `#0B6B6B` | Secondary action, verified, chatbot |
-| `--brand-oxygen-600` | `#1D5F8A` | In-progress, data series |
+| `--brand-oxygen-600` | `#1D5F8A` | inprogress, data series |
 
 ### 4.4 Supporting and semantic palette
 
@@ -238,7 +238,7 @@ Light theme:
 | Status | Foreground | Background | Border |
 |---|---|---|---|
 | Pending | `#8A5A00` | `#FFF4D6` | `#F0D48A` |
-| In Progress | `#1D5F8A` | `#E8F2F8` | `#B7D4E7` |
+| inprogress | `#1D5F8A` | `#E8F2F8` | `#B7D4E7` |
 | Done | `#2F6B4F` | `#E8F3EC` | `#B9DCC6` |
 | Canceled | `#6F6467` | `#F2EFF0` | `#D9D2D4` |
 | Blocked | `#A61B2B` | `#FBE9EC` | `#F0B8C0` |
@@ -248,7 +248,7 @@ Dark theme:
 | Status | Foreground | Background | Border |
 |---|---|---|---|
 | Pending | `#F5C451` | `#3A2A10` | `#6B4E1C` |
-| In Progress | `#8CC7F0` | `#102A3A` | `#2B5875` |
+| inprogress | `#8CC7F0` | `#102A3A` | `#2B5875` |
 | Done | `#8ED3A8` | `#10291C` | `#2E5A40` |
 | Canceled | `#C9BEC2` | `#2A2024` | `#4A3D42` |
 | Blocked | `#FF9AA5` | `#3A1218` | `#6E2630` |
@@ -259,9 +259,9 @@ Suggested token names:
 --status-pending-fg
 --status-pending-bg
 --status-pending-border
---status-in-progress-fg
---status-in-progress-bg
---status-in-progress-border
+--status-inprogress-fg
+--status-inprogress-bg
+--status-inprogress-border
 --status-done-fg
 --status-done-bg
 --status-done-border
@@ -787,7 +787,7 @@ Rules:
 - Show request status, blood group, recipient, location, date, time, and available details.
 - Logged-in donor sees a primary Donate action.
 - Donate opens the confirmation dialog with read-only donor name/email.
-- Do not show Done/Cancel controls unless the request is In Progress.
+- Do not show Done/Cancel controls unless the request is inprogress.
 
 ### 10.6 Funding page
 
@@ -854,7 +854,7 @@ Home:
 My requests:
 
 - Equal-height request cards or a compact list with status, date, and actions.
-- Done/Cancel controls appear only for In Progress requests.
+- Done/Cancel controls appear only for inprogress requests.
 - Delete requires confirmation.
 
 Profile:
