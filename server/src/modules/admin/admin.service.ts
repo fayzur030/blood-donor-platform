@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 
 import { authDatabase } from "../../config/database.js";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
+import { DonationRequest } from "../donations/donation.model.js";
 import {
   Profile,
   PROFILE_ROLES,
@@ -44,6 +45,12 @@ export type AdminUserRecord = {
   bloodGroup: string | null;
   role: ProfileRole;
   status: ProfileStatus;
+};
+
+export type AdminDashboardStats = {
+  totalUsers: number;
+  totalDonationRequests: number;
+  totalFunding: null;
 };
 
 export class AdminUserServiceError extends Error {
@@ -330,6 +337,23 @@ export async function listUsers(
     page,
     limit,
     totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
+}
+
+export async function getAdminDashboardStats(
+  viewer: AuthenticatedUser,
+): Promise<AdminDashboardStats> {
+  await assertActiveAdmin(viewer.authUserId);
+
+  const [totalUsers, totalDonationRequests] = await Promise.all([
+    authDatabase.collection("user").countDocuments(),
+    DonationRequest.countDocuments(),
+  ]);
+
+  return {
+    totalUsers,
+    totalDonationRequests,
+    totalFunding: null,
   };
 }
 

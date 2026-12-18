@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
 import {
   AdminUserServiceError,
+  getAdminDashboardStats,
   listUsers,
   updateUserRole,
   updateUserStatus,
@@ -26,6 +27,24 @@ function sendAdminUserError(
     success: false,
     message: fallbackMessage,
   });
+}
+
+export async function handleGetDashboardStats(req: Request, res: Response) {
+  try {
+    const viewer = res.locals.authUser as AuthenticatedUser;
+    const stats = await getAdminDashboardStats(viewer);
+
+    return res.status(200).json({
+      success: true,
+      data: stats,
+    });
+  } catch (error) {
+    return sendAdminUserError(
+      res,
+      error,
+      "Dashboard statistics could not be loaded. Please try again.",
+    );
+  }
 }
 
 export async function handleListUsers(req: Request, res: Response) {
