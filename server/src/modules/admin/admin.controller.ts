@@ -6,6 +6,7 @@ import {
   listUsers,
   updateUserRole,
   updateUserStatus,
+  type AdminUsersQuery,
 } from "./admin.service.js";
 
 function sendAdminUserError(
@@ -30,11 +31,11 @@ function sendAdminUserError(
 export async function handleListUsers(req: Request, res: Response) {
   try {
     const viewer = res.locals.authUser as AuthenticatedUser;
-    const users = await listUsers(viewer);
+    const usersPage = await listUsers(viewer, req.query as AdminUsersQuery);
 
     return res.status(200).json({
       success: true,
-      data: { users },
+      data: usersPage,
     });
   } catch (error) {
     return sendAdminUserError(

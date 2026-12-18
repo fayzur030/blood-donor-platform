@@ -13,9 +13,27 @@ import {
 
 type FieldErrors = Record<string, string>;
 
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 50;
+
+export type AdminUsersQuery = {
+  status?: unknown;
+  page?: unknown;
+  limit?: unknown;
+};
+
 type AuthUserSummary = {
   name: string;
   email: string;
+};
+
+export type AdminUsersPage = {
+  users: AdminUserRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 };
 
 export type AdminUserRecord = {
@@ -69,14 +87,25 @@ function getObjectId(value: string): ObjectId | null {
   return ObjectId.isValid(value) ? new ObjectId(value) : null;
 }
 
-async function loadAuthUserSummaries(): Promise<
-  Map<string, AuthUserSummary>
-> {
+async function loadAuthUserSummaries(
+  authUserIds: string[],
+): Promise<Map<string, AuthUserSummary>> {
+  const objectIds = authUserIds
+    .map(getObjectId)
+    .filter((objectId): objectId is ObjectId => objectId !== null);
+
+  if (objectIds.length === 0) {
+    return new Map();
+  }
+
   // Better Auth owns its user collection; this is a read-only lookup for
   // Better Auth-owned name and email fields.
   const authUsers = await authDatabase
     .collection("user")
-    .find({}, { projection: { _id: 1, name: 1, email: 1 } })
+    .find(
+      { _id: { $in: objectIds } },
+      { projection: { _id: 1, name: 1, email: 1 } },
+    )
     .toArray();
 
   return new Map(
@@ -197,25 +226,111 @@ async function findTargetProfile(
   return profile;
 }
 
+function parsePositiveInteger(
+  value: unknown,
+  field: string,
+  fallback: number,
+  max?: number,
+): number {
+  if (value === undefined) return fallback;
+
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+    throw new AdminUserServiceError(
+      "Please correct the highlighted fields.",
+      400,
+      { [field]: `Enter a valid ${field}.` },
+    );
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || (max && parsed > max)) {
+    throw new AdminUserServiceError(
+      "Please correct the highlighted fields.",
+      400,
+      {
+        [field]: max
+          ? `${field} must be between 1 and ${max}.`
+          : `${field} must be a positive number.`,
+      },
+    );
+  }
+
+  return parsed;
+}
+
+function parseAdminUsersQuery(query: AdminUsersQuery) {
+  const statusValue = query.status;
+  let status: ProfileStatus | undefined;
+
+  if (statusValue !== undefined && statusValue !== "" && statusValue !== "all") {
+    if (
+      typeof statusValue !== "string" ||
+      !PROFILE_STATUSES.includes(statusValue as ProfileStatus)
+    ) {
+      throw new AdminUserServiceError(
+        "Please correct the highlighted fields.",
+        400,
+        { status: "Select a valid account status." },
+      );
+    }
+
+    status = statusValue as ProfileStatus;
+  }
+
+  const page = parsePositiveInteger(query.page, "page", DEFAULT_PAGE);
+  const limit = parsePositiveInteger(
+    query.limit,
+    "limit",
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+  );
+
+  return { status, page, limit };
+}
+
 export async function listUsers(
   viewer: AuthenticatedUser,
-): Promise<AdminUserRecord[]> {
+  query: AdminUsersQuery = {},
+): Promise<AdminUsersPage> {
   await assertActiveAdmin(viewer.authUserId);
 
-  const [profiles, authUserSummaries] = await Promise.all([
-    Profile.find({}).sort({ createdAt: -1, _id: -1 }),
-    loadAuthUserSummaries(),
+  const { status, page, limit } = parseAdminUsersQuery(query);
+  const filter: Record<string, unknown> = {};
+
+  if (status) {
+    filter.status = status;
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [profiles, total] = await Promise.all([
+    Profile.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit),
+    Profile.countDocuments(filter),
   ]);
 
-  return profiles.map((profile) =>
-    formatAdminUser(
-      profile,
-      authUserSummaries.get(profile.authUserId) ?? {
-        name: "",
-        email: "",
-      },
-    ),
+  const authUserSummaries = await loadAuthUserSummaries(
+    profiles.map((profile) => profile.authUserId),
   );
+
+  return {
+    users: profiles.map((profile) =>
+      formatAdminUser(
+        profile,
+        authUserSummaries.get(profile.authUserId) ?? {
+          name: "",
+          email: "",
+        },
+      ),
+    ),
+    total,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  };
 }
 
 export async function updateUserStatus(

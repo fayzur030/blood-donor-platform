@@ -7,6 +7,23 @@ import type {
 
 const ADMIN_USERS_API_URL = `${API_BASE_URL.replace(/\/$/, '')}/admin/users`
 
+export interface AdminUsersPagination {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+export interface AdminUsersPage extends AdminUsersPagination {
+  users: ManagedUserItem[]
+}
+
+export interface GetAllUsersParams {
+  status?: AccountStatus
+  page?: number
+  limit?: number
+}
+
 interface ApiResponse<T> {
   success: boolean
   message?: string
@@ -47,10 +64,18 @@ async function requestData<T>(
 }
 
 export async function getAllUsers(
+  params: GetAllUsersParams = {},
   signal?: AbortSignal
-): Promise<ManagedUserItem[]> {
-  const data = await requestData<{ users: ManagedUserItem[] }>(
-    ADMIN_USERS_API_URL,
+): Promise<AdminUsersPage> {
+  const searchParams = new URLSearchParams()
+
+  if (params.status) searchParams.set('status', params.status)
+  if (params.page) searchParams.set('page', String(params.page))
+  if (params.limit) searchParams.set('limit', String(params.limit))
+
+  const query = searchParams.toString()
+  const data = await requestData<AdminUsersPage>(
+    `${ADMIN_USERS_API_URL}${query ? `?${query}` : ''}`,
     {
       method: 'GET',
       credentials: 'include',
@@ -59,7 +84,15 @@ export async function getAllUsers(
     'Users could not be loaded. Please try again.'
   )
 
-  return data?.users ?? []
+  return (
+    data ?? {
+      users: [],
+      total: 0,
+      page: 1,
+      limit: 10,
+      totalPages: 1,
+    }
+  )
 }
 
 export async function updateUserStatus(

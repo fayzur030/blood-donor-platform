@@ -42,6 +42,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
   Table,
   TableBody,
   TableCell,
@@ -64,6 +71,7 @@ import {
   getAllUsers,
   updateUserRole,
   updateUserStatus,
+  type AdminUsersPagination,
 } from '@/features/admin/services/admin-users'
 
 const STATUS_FILTERS: Array<'all' | AccountStatus> = [
@@ -71,6 +79,15 @@ const STATUS_FILTERS: Array<'all' | AccountStatus> = [
   'active',
   'blocked',
 ]
+
+const PAGE_SIZE_OPTIONS = [
+  { value: 5, label: '5 per page' },
+  { value: 10, label: '10 per page' },
+  { value: 20, label: '20 per page' },
+  { value: 50, label: '50 per page' },
+] as const
+
+const DEFAULT_PAGE_SIZE = 10
 
 const ROLE_LABELS: Record<DashboardRole, string> = {
   donor: 'Donor',
@@ -157,6 +174,14 @@ function UserAvatar({
 
 function AllUsersContent() {
   const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>('all')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  const [pagination, setPagination] = useState<AdminUsersPagination>({
+    page: 1,
+    limit: DEFAULT_PAGE_SIZE,
+    total: 0,
+    totalPages: 1,
+  })
   const [users, setUsers] = useState<ManagedUserItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -172,11 +197,28 @@ function AllUsersContent() {
     const controller = new AbortController()
     let isActive = true
 
-    getAllUsers(controller.signal)
+    getAllUsers(
+      {
+        status: statusFilter === 'all' ? undefined : statusFilter,
+        page,
+        limit: pageSize,
+      },
+      controller.signal
+    )
       .then((result) => {
         if (!isActive) return
 
-        setUsers(result)
+        setUsers(result.users)
+        setPagination({
+          page: result.page,
+          limit: result.limit,
+          total: result.total,
+          totalPages: result.totalPages,
+        })
+
+        if (page > result.totalPages) {
+          setPage(result.totalPages)
+        }
       })
       .catch((requestError: unknown) => {
         if (
@@ -201,12 +243,36 @@ function AllUsersContent() {
       isActive = false
       controller.abort()
     }
-  }, [reloadKey])
+  }, [statusFilter, page, pageSize, reloadKey])
 
   function reloadUsers() {
     setIsLoading(true)
     setError(null)
     setReloadKey((key) => key + 1)
+  }
+
+  function handleFilterChange(status: 'all' | AccountStatus) {
+    if (status === statusFilter) return
+
+    setIsLoading(true)
+    setError(null)
+    setStatusFilter(status)
+    setPage(1)
+  }
+
+  function handlePageChange(nextPage: number) {
+    setIsLoading(true)
+    setError(null)
+    setPage(nextPage)
+  }
+
+  function handlePageSizeChange(nextPageSize: number) {
+    if (nextPageSize === pageSize) return
+
+    setIsLoading(true)
+    setError(null)
+    setPageSize(nextPageSize)
+    setPage(1)
   }
 
   async function handleStatusConfirm() {
@@ -267,13 +333,14 @@ function AllUsersContent() {
     setSelectedRole(allowedRoles[0] ?? null)
   }
 
-  const filteredUsers =
-    statusFilter === 'all'
-      ? users
-      : users.filter((user) => user.status === statusFilter)
-
   const isUpdating = Boolean(updatingUserId)
   const isRefreshing = isLoading && users.length > 0
+  const startItem =
+    pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1
+  const endItem = Math.min(
+    pagination.page * pagination.limit,
+    pagination.total
+  )
 
   return (
     <div className='space-y-6'>
@@ -302,7 +369,7 @@ function AllUsersContent() {
               <button
                 key={status}
                 type='button'
-                onClick={() => setStatusFilter(status)}
+                onClick={() => handleFilterChange(status)}
                 aria-pressed={statusFilter === status}
                 className={cn(
                   'rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors',
@@ -382,11 +449,11 @@ function AllUsersContent() {
                 Try Again
               </Button>
             </div>
-          ) : filteredUsers.length === 0 ? (
+          ) : users.length === 0 ? (
             <EmptyState
               icon={Users}
               title={
-                users.length === 0 ? 'No users found' : 'No matching users'
+                statusFilter === 'all' ? 'No users found' : 'No matching users'
               }
               description={
                 statusFilter === 'all'
@@ -395,16 +462,17 @@ function AllUsersContent() {
               }
             />
           ) : (
-            <div
-              className={cn(
-                'overflow-x-auto transition-opacity',
-                isRefreshing && 'opacity-60'
-              )}
-            >
+            <>
+              <div
+                className={cn(
+                  'overflow-x-auto transition-opacity',
+                  isRefreshing && 'opacity-60'
+                )}
+              >
               <Table>
                 <UsersTableHeader />
                 <TableBody>
-                  {filteredUsers.map((user) => {
+                  {users.map((user) => {
                     const isUpdatingThisUser = updatingUserId === user.id
                     const displayName = user.name || 'Unnamed user'
                     const allowedRoles = ALLOWED_ROLE_CHANGES[user.role]
@@ -507,6 +575,64 @@ function AllUsersContent() {
                 </TableBody>
               </Table>
             </div>
+
+            {pagination.total > 0 && (
+              <div className='mt-5 flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between'>
+                <p className='text-xs text-muted-foreground tabular-nums'>
+                  Showing {startItem}-{endItem} of {pagination.total}{' '}
+                  {pagination.total === 1 ? 'user' : 'users'}
+                </p>
+
+                <div className='flex flex-wrap items-center gap-2'>
+                  <Select
+                    items={PAGE_SIZE_OPTIONS}
+                    value={pageSize}
+                    onValueChange={(value) => {
+                      if (typeof value === 'number') {
+                        handlePageSizeChange(value)
+                      }
+                    }}
+                    disabled={isLoading}
+                  >
+                    <SelectTrigger size='sm' aria-label='Users per page'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PAGE_SIZE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <div className='flex items-center gap-2'>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      disabled={page <= 1 || isLoading}
+                      onClick={() => handlePageChange(page - 1)}
+                    >
+                      Previous
+                    </Button>
+                    <span className='min-w-20 text-center text-xs font-medium text-muted-foreground tabular-nums'>
+                      Page {pagination.page} of {pagination.totalPages}
+                    </span>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      disabled={page >= pagination.totalPages || isLoading}
+                      onClick={() => handlePageChange(page + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+            </>
           )}
         </CardContent>
       </Card>
