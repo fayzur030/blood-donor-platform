@@ -104,6 +104,7 @@ export async function registerUser(req: Request, res: ExpressResponse) {
   try {
     await createProfile({
       authUserId: userId,
+      name: name.trim(),
       avatar: avatar.trim(),
       bloodGroup: bloodGroup.trim(),
       district: district.trim(),

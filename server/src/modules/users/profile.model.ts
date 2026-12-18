@@ -8,6 +8,7 @@ export type ProfileStatus = (typeof PROFILE_STATUSES)[number];
 
 export interface IProfile {
   authUserId: string;
+  name?: string;
   avatar?: string;
   bloodGroup?: string;
   district?: string;
@@ -26,9 +27,15 @@ const profileSchema = new Schema<IProfile>(
       unique: true,
       trim: true,
     },
+    name: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+    },
     avatar: {
       type: String,
       trim: true,
+      maxlength: 2048,
     },
     bloodGroup: {
       type: String,
