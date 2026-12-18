@@ -1,10 +1,10 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight,
   BarChart3,
-  Clock,
   DollarSign,
   Droplets,
   UserCircle,
@@ -20,31 +20,36 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import type { DonationRequestItem, ManagedUserItem } from '../../types'
 import { useDashboard } from '../dashboard-context'
 import { EmptyState, StatCard } from '../dashboard-shared'
 import { DashboardWelcome } from '../dashboard-welcome'
+import {
+  AdminDashboardApiError,
+  getAdminDashboardStats,
+  type AdminDashboardStats,
+} from '../../services/admin-dashboard'
 
-interface AdminDashboardHomeProps {
-  totalUsers?: number
-  totalFunding?: number
-  totalRequests?: number
-  recentRequests?: DonationRequestItem[]
-  recentUsers?: ManagedUserItem[]
-}
-
-export function AdminDashboardHome({
-  totalUsers = 0,
-  totalFunding = 0,
-  totalRequests = 0,
-  recentRequests = [],
-  recentUsers = [],
-}: AdminDashboardHomeProps) {
+export function AdminDashboardHome() {
   const { user, profile } = useDashboard()
+  const [stats, setStats] = useState<AdminDashboardStats | null>(null)
+  const [statsError, setStatsError] = useState<string | null>(null)
 
-  const pendingRequestsCount = recentRequests.filter(
-    (r) => r.status === 'Pending'
-  ).length
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getAdminDashboardStats(controller.signal)
+      .then(setStats)
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return
+        setStatsError(
+          error instanceof AdminDashboardApiError
+            ? error.message
+            : 'Dashboard statistics could not be loaded.'
+        )
+      })
+
+    return () => controller.abort()
+  }, [])
 
   return (
     <div className='space-y-6'>
@@ -67,37 +72,42 @@ export function AdminDashboardHome({
       />
 
       {/* Admin Statistics Row (Total Users, Total Funding, Total Requests) */}
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
         <StatCard
           title='Total Users'
-          value={totalUsers.toLocaleString()}
+          value={stats?.totalUsers.toLocaleString() ?? (statsError ? 'Unavailable' : 'Loading…')}
           description='Registered donors, volunteers & admins'
           icon={Users}
           tone='primary'
         />
         <StatCard
           title='Total Funding'
-          value={`$${totalFunding.toLocaleString('en-US', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}`}
-          description='Verified Stripe contributions'
+          value={
+            stats?.totalFunding === null
+              ? 'Unavailable'
+              : stats?.totalFunding !== undefined
+                ? `$${stats.totalFunding.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}`
+                : statsError
+                  ? 'Unavailable'
+                  : 'Loading…'
+          }
+          description={
+            stats?.totalFunding === null
+              ? 'Funding records are not implemented yet.'
+              : statsError ?? 'Verified platform contributions'
+          }
           icon={DollarSign}
           tone='secondary'
         />
         <StatCard
           title='Total Donation Requests'
-          value={totalRequests.toLocaleString()}
+          value={stats?.totalDonationRequests.toLocaleString() ?? (statsError ? 'Unavailable' : 'Loading…')}
           description='All blood requests across platform'
           icon={Droplets}
           tone='amber'
-        />
-        <StatCard
-          title='Pending Requests'
-          value={pendingRequestsCount.toLocaleString()}
-          description='Awaiting donor confirmation'
-          icon={Clock}
-          tone='neutral'
         />
       </div>
 
@@ -146,7 +156,7 @@ export function AdminDashboardHome({
                 </span>
                 <div>
                   <p className='font-heading text-sm font-semibold text-foreground'>
-                    All Users ({recentUsers.length})
+                    All Users
                   </p>
                   <p className='text-xs text-muted-foreground'>
                     View users, block/unblock accounts, and assign roles
@@ -160,7 +170,7 @@ export function AdminDashboardHome({
             </Link>
 
             <Link
-              href='/dashboard/all-blood-donation-requests'
+              href='/dashboard/all-blood-donation-request'
               className='flex items-center justify-between rounded-xl border border-border/80 bg-background/60 p-4 transition-colors hover:border-border hover:bg-muted/40'
             >
               <div className='flex items-center gap-3'>
@@ -169,7 +179,7 @@ export function AdminDashboardHome({
                 </span>
                 <div>
                   <p className='font-heading text-sm font-semibold text-foreground'>
-                    All Blood Donation Requests ({recentRequests.length})
+                    All Blood Donation Requests
                   </p>
                   <p className='text-xs text-muted-foreground'>
                     Review, update, or manage all platform requests

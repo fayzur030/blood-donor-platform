@@ -1,0 +1,43 @@
+import { API_BASE_URL } from '@/config/env'
+
+const ADMIN_DASHBOARD_STATS_URL = `${API_BASE_URL.replace(/\/$/, '')}/admin/dashboard-stats`
+
+export interface AdminDashboardStats {
+  totalUsers: number
+  totalDonationRequests: number
+  totalFunding: number | null
+}
+
+interface ApiResponse<T> {
+  success: boolean
+  message?: string
+  data?: T
+}
+
+export class AdminDashboardApiError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'AdminDashboardApiError'
+  }
+}
+
+export async function getAdminDashboardStats(
+  signal?: AbortSignal
+): Promise<AdminDashboardStats> {
+  const response = await fetch(ADMIN_DASHBOARD_STATS_URL, {
+    method: 'GET',
+    credentials: 'include',
+    signal,
+  })
+  const result = (await response.json().catch(() => null)) as
+    | ApiResponse<AdminDashboardStats>
+    | null
+
+  if (!response.ok || !result?.success || !result.data) {
+    throw new AdminDashboardApiError(
+      result?.message ?? 'Dashboard statistics could not be loaded.'
+    )
+  }
+
+  return result.data
+}
