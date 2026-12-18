@@ -1,8 +1,12 @@
+import { isValidObjectId } from 'mongoose'
+
 import type { AuthenticatedUser } from '../../middlewares/authenticate.js'
 import { Profile } from '../users/profile.model.js'
 import {
+  DONATION_REQUEST_STATUSES,
   DonationRequest,
   type DonationRequestDocument,
+  type DonationRequestStatus,
 } from './donation.model.js'
 
 const ALLOWED_BLOOD_GROUPS = [
@@ -15,6 +19,12 @@ const ALLOWED_BLOOD_GROUPS = [
   'O+',
   'O-',
 ] as const
+
+const STATUS_UPDATE_TARGETS = ['done', 'canceled'] as const
+
+const DEFAULT_PAGE = 1
+const DEFAULT_LIMIT = 10
+const MAX_LIMIT = 50
 
 type DonationRequestInput = {
   recipientName: string
@@ -29,6 +39,12 @@ type DonationRequestInput = {
 }
 
 type FieldErrors = Record<string, string>
+
+export type MyDonationRequestsQuery = {
+  status?: unknown
+  page?: unknown
+  limit?: unknown
+}
 
 export class DonationRequestServiceError extends Error {
   constructor(
@@ -179,12 +195,12 @@ function validateDonationRequestInput(body: unknown): DonationRequestInput {
   }
 }
 
-export async function createDonationRequest(
-  donor: AuthenticatedUser,
-  body: unknown
-): Promise<DonationRequestDocument> {
+async function assertActiveDonor(
+  authUserId: string,
+  action: 'create' | 'manage' = 'manage'
+) {
   const profile = await Profile.findOne({
-    authUserId: donor.authUserId,
+    authUserId,
   })
 
   if (!profile) {
@@ -196,20 +212,121 @@ export async function createDonationRequest(
 
   if (profile.status !== 'active') {
     throw new DonationRequestServiceError(
-      'Your account is blocked and cannot create donation requests.',
+      action === 'create'
+        ? 'Your account is blocked and cannot create donation requests.'
+        : 'Your account is blocked and cannot manage donation requests.',
       403
     )
   }
 
   if (profile.role !== 'donor') {
     throw new DonationRequestServiceError(
-      'Only donors can create donation requests.',
+      action === 'create'
+        ? 'Only donors can create donation requests.'
+        : 'Only donors can manage donation requests.',
       403
     )
   }
 
+  return profile
+}
+
+function parseDonationRequestId(donationId: unknown): string {
+  if (typeof donationId !== 'string' || !isValidObjectId(donationId)) {
+    throw new DonationRequestServiceError('Donation request not found.', 404)
+  }
+
+  return donationId
+}
+
+function parsePositiveInteger(
+  value: unknown,
+  field: string,
+  fallback: number,
+  max?: number
+): number {
+  if (value === undefined) return fallback
+
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
+    throw new DonationRequestServiceError(
+      'Please correct the highlighted fields.',
+      400,
+      { [field]: `Enter a valid ${field}.` }
+    )
+  }
+
+  const parsed = Number(value)
+
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || (max && parsed > max)) {
+    throw new DonationRequestServiceError(
+      'Please correct the highlighted fields.',
+      400,
+      {
+        [field]: max
+          ? `${field} must be between 1 and ${max}.`
+          : `${field} must be a positive number.`,
+      }
+    )
+  }
+
+  return parsed
+}
+
+function parseMyDonationRequestsQuery(query: MyDonationRequestsQuery) {
+  const statusValue = query.status
+  let status: DonationRequestStatus | undefined
+
+  if (statusValue !== undefined && statusValue !== '' && statusValue !== 'all') {
+    if (
+      typeof statusValue !== 'string' ||
+      !DONATION_REQUEST_STATUSES.includes(
+        statusValue as DonationRequestStatus
+      )
+    ) {
+      throw new DonationRequestServiceError(
+        'Please correct the highlighted fields.',
+        400,
+        { status: 'Select a valid request status.' }
+      )
+    }
+
+    status = statusValue as DonationRequestStatus
+  }
+
+  const page = parsePositiveInteger(query.page, 'page', DEFAULT_PAGE)
+  const limit = parsePositiveInteger(query.limit, 'limit', DEFAULT_LIMIT, MAX_LIMIT)
+
+  return { status, page, limit }
+}
+
+function parseStatusUpdateBody(body: unknown): (typeof STATUS_UPDATE_TARGETS)[number] {
+  const status =
+    typeof body === 'object' && body !== null && !Array.isArray(body)
+      ? (body as Record<string, unknown>).status
+      : undefined
+
+  if (
+    typeof status !== 'string' ||
+    !STATUS_UPDATE_TARGETS.includes(
+      status as (typeof STATUS_UPDATE_TARGETS)[number]
+    )
+  ) {
+    throw new DonationRequestServiceError(
+      'Please correct the highlighted fields.',
+      400,
+      { status: 'Select a valid status update.' }
+    )
+  }
+
+  return status as (typeof STATUS_UPDATE_TARGETS)[number]
+}
+
+export async function createDonationRequest(
+  donor: AuthenticatedUser,
+  body: unknown
+): Promise<DonationRequestDocument> {
+  await assertActiveDonor(donor.authUserId, 'create')
   const input = validateDonationRequestInput(body)
-  // console.log(input)
 
   return DonationRequest.create({
     requesterAuthUserId: donor.authUserId,
@@ -218,4 +335,122 @@ export async function createDonationRequest(
     ...input,
     status: 'pending',
   })
+}
+
+export async function listMyDonationRequests(
+  donor: AuthenticatedUser,
+  query: MyDonationRequestsQuery
+): Promise<{
+  requests: DonationRequestDocument[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
+}> {
+  await assertActiveDonor(donor.authUserId)
+
+  const { status, page, limit } = parseMyDonationRequestsQuery(query)
+  const filter: Record<string, unknown> = {
+    requesterAuthUserId: donor.authUserId,
+  }
+
+  if (status) {
+    filter.status = status
+  }
+
+  const skip = (page - 1) * limit
+
+  const [requests, total] = await Promise.all([
+    DonationRequest.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit),
+    DonationRequest.countDocuments(filter),
+  ])
+
+  return {
+    requests,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  }
+}
+
+//todo: update Donation request
+
+export async function updateDonationRequest(
+  donor: AuthenticatedUser,
+  donationId: unknown,
+  body: unknown
+): Promise<DonationRequestDocument> {
+  await assertActiveDonor(donor.authUserId)
+
+  const id = parseDonationRequestId(donationId)
+  const request = await DonationRequest.findOne({
+    _id: id,
+    requesterAuthUserId: donor.authUserId,
+  })
+
+  if (!request) {
+    throw new DonationRequestServiceError('Donation request not found.', 404)
+  }
+
+  const input = validateDonationRequestInput(body)
+  request.set(input)
+
+  return request.save()
+}
+
+//todo: update Donation request
+export async function deleteDonationRequest(
+  donor: AuthenticatedUser,
+  donationId: unknown
+): Promise<void> {
+  await assertActiveDonor(donor.authUserId)
+
+  const id = parseDonationRequestId(donationId)
+  const deleted = await DonationRequest.findOneAndDelete({
+    _id: id,
+    requesterAuthUserId: donor.authUserId,
+  })
+
+  if (!deleted) {
+    throw new DonationRequestServiceError('Donation request not found.', 404)
+  }
+}
+
+export async function updateDonationRequestStatus(
+  donor: AuthenticatedUser,
+  donationId: unknown,
+  body: unknown
+): Promise<DonationRequestDocument> {
+  await assertActiveDonor(donor.authUserId)
+
+  const id = parseDonationRequestId(donationId)
+  const request = await DonationRequest.findOne({
+    _id: id,
+    requesterAuthUserId: donor.authUserId,
+  })
+
+  if (!request) {
+    throw new DonationRequestServiceError('Donation request not found.', 404)
+  }
+
+  const targetStatus = parseStatusUpdateBody(body)
+
+  if (request.status !== 'in_progress') {
+    throw new DonationRequestServiceError(
+      'Only in-progress donation requests can be marked as done or canceled.',
+      400
+    )
+  }
+
+  request.status = targetStatus
+
+  return request.save()
 }
