@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Droplets } from 'lucide-react'
+import { Users } from 'lucide-react'
 
 import {
   Card,
@@ -10,35 +10,24 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { useDashboard } from '@/features/dashboards/components/dashboard-context'
+import RoleGuard from '@/components/auth/RoleGuard'
 import { EmptyState } from '@/features/dashboards/components/dashboard-shared'
-import type { DonationRequestStatus } from '@/features/dashboards/types'
+import type { AccountStatus } from '@/features/dashboards/types'
 import { cn } from '@/lib/utils'
 
-const STATUS_FILTERS: Array<'All' | DonationRequestStatus> = [
-  'All',
-  'Pending',
-  'In Progress',
-  'Done',
-  'Canceled',
-]
+const STATUS_FILTERS: Array<'all' | AccountStatus> = ['all', 'active', 'blocked']
 
-export default function AllBloodDonationRequestsPage() {
-  const { role } = useDashboard()
-  const [selectedStatus, setSelectedStatus] = useState<
-    'All' | DonationRequestStatus
-  >('All')
+function AllUsersContent() {
+  const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>('all')
 
   return (
     <div className='space-y-6'>
       <div>
         <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
-          All Blood Donation Requests
+          All Users
         </h1>
         <p className='mt-1 text-body-sm text-muted-foreground'>
-          {role === 'admin'
-            ? 'View and manage all blood donation requests across the platform.'
-            : 'View all blood donation requests and update their statuses.'}
+          Manage registered donors, volunteers, and administrators.
         </p>
       </div>
 
@@ -46,10 +35,10 @@ export default function AllBloodDonationRequestsPage() {
         <CardHeader className='flex flex-col justify-between gap-4 border-b border-border/60 pb-4 sm:flex-row sm:items-center'>
           <div>
             <CardTitle className='font-heading text-lg font-semibold'>
-              Platform Requests
+              User Directory
             </CardTitle>
             <CardDescription>
-              Filter requests by status to coordinate donations efficiently.
+              Filter accounts by status or update user roles and access.
             </CardDescription>
           </div>
 
@@ -58,10 +47,10 @@ export default function AllBloodDonationRequestsPage() {
               <button
                 key={status}
                 type='button'
-                onClick={() => setSelectedStatus(status)}
+                onClick={() => setStatusFilter(status)}
                 className={cn(
-                  'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                  selectedStatus === status
+                  'rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors',
+                  statusFilter === status
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
@@ -74,16 +63,24 @@ export default function AllBloodDonationRequestsPage() {
 
         <CardContent className='pt-6'>
           <EmptyState
-            icon={Droplets}
-            title='No blood donation requests yet'
+            icon={Users}
+            title='No user records loaded'
             description={
-              selectedStatus === 'All'
-                ? 'All platform blood donation requests will be listed here once backend request endpoints are connected.'
-                : `No blood donation requests currently match the "${selectedStatus}" filter.`
+              statusFilter === 'all'
+                ? 'Registered users and their roles will appear here once the admin users API is connected.'
+                : `No users currently match the "${statusFilter}" status filter.`
             }
           />
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+export default function AllUsersPage() {
+  return (
+    <RoleGuard allowedRoles={['admin']}>
+      <AllUsersContent />
+    </RoleGuard>
   )
 }

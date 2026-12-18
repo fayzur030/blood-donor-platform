@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ShieldAlert, Users } from 'lucide-react'
+import { Droplets } from 'lucide-react'
 
 import {
   Card,
@@ -10,39 +10,36 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import RoleGuard from '@/components/auth/RoleGuard'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import { EmptyState } from '@/features/dashboards/components/dashboard-shared'
-import type { AccountStatus } from '@/features/dashboards/types'
+import type { DonationRequestStatus } from '@/features/dashboards/types'
 import { cn } from '@/lib/utils'
 
-const STATUS_FILTERS: Array<'all' | AccountStatus> = ['all', 'active', 'blocked']
+const STATUS_FILTERS: Array<'All' | DonationRequestStatus> = [
+  'All',
+  'Pending',
+  'In Progress',
+  'Done',
+  'Canceled',
+]
 
-export default function AllUsersPage() {
+function AllBloodDonationRequestsContent() {
   const { role } = useDashboard()
-  const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>('all')
-
-  if (role !== 'admin') {
-    return (
-      <Card className='border-border/80 bg-card shadow-none'>
-        <CardContent className='pt-6'>
-          <EmptyState
-            icon={ShieldAlert}
-            title='Administrator access required'
-            description='User management is restricted to administrator accounts. Use the sidebar to return to your dashboard.'
-          />
-        </CardContent>
-      </Card>
-    )
-  }
+  const [selectedStatus, setSelectedStatus] = useState<
+    'All' | DonationRequestStatus
+  >('All')
 
   return (
     <div className='space-y-6'>
       <div>
         <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
-          All Users
+          All Blood Donation Requests
         </h1>
         <p className='mt-1 text-body-sm text-muted-foreground'>
-          Manage registered donors, volunteers, and administrators.
+          {role === 'admin'
+            ? 'View and manage all blood donation requests across the platform.'
+            : 'View all blood donation requests and update their statuses.'}
         </p>
       </div>
 
@@ -50,10 +47,10 @@ export default function AllUsersPage() {
         <CardHeader className='flex flex-col justify-between gap-4 border-b border-border/60 pb-4 sm:flex-row sm:items-center'>
           <div>
             <CardTitle className='font-heading text-lg font-semibold'>
-              User Directory
+              Platform Requests
             </CardTitle>
             <CardDescription>
-              Filter accounts by status or update user roles and access.
+              Filter requests by status to coordinate donations efficiently.
             </CardDescription>
           </div>
 
@@ -62,10 +59,10 @@ export default function AllUsersPage() {
               <button
                 key={status}
                 type='button'
-                onClick={() => setStatusFilter(status)}
+                onClick={() => setSelectedStatus(status)}
                 className={cn(
-                  'rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors',
-                  statusFilter === status
+                  'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                  selectedStatus === status
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
@@ -78,16 +75,24 @@ export default function AllUsersPage() {
 
         <CardContent className='pt-6'>
           <EmptyState
-            icon={Users}
-            title='No user records loaded'
+            icon={Droplets}
+            title='No blood donation requests yet'
             description={
-              statusFilter === 'all'
-                ? 'Registered users and their roles will appear here once the admin users API is connected.'
-                : `No users currently match the "${statusFilter}" status filter.`
+              selectedStatus === 'All'
+                ? 'All platform blood donation requests will be listed here once backend request endpoints are connected.'
+                : `No blood donation requests currently match the "${selectedStatus}" filter.`
             }
           />
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+export default function AllBloodDonationRequestsPage() {
+  return (
+    <RoleGuard allowedRoles={['admin', 'volunteer']}>
+      <AllBloodDonationRequestsContent />
+    </RoleGuard>
   )
 }

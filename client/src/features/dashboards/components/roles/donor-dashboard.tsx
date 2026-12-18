@@ -61,7 +61,7 @@ export function DonorDashboardHome({
         profile={profile}
         action={
           <Link
-            href='/dashboard/donor/create-donation-request'
+            href='/dashboard/create-donation-request'
             className={cn(
               buttonVariants({ variant: 'default', size: 'lg' }),
               'h-11 gap-2 rounded-lg px-5 font-medium'
@@ -118,7 +118,7 @@ export function DonorDashboardHome({
               </CardDescription>
             </div>
             <Link
-              href='/dashboard/donor/my-donation-requests'
+              href='/dashboard/my-donation-requests'
               className={cn(
                 buttonVariants({ variant: 'ghost', size: 'sm' }),
                 'gap-1.5 text-primary hover:text-primary'
@@ -137,7 +137,7 @@ export function DonorDashboardHome({
                 description='When you create a blood donation request, your latest three requests and their live statuses will appear here.'
                 action={
                   <Link
-                    href='/dashboard/donor/create-donation-request'
+                    href='/dashboard/create-donation-request'
                     className={cn(
                       buttonVariants({ variant: 'default', size: 'sm' }),
                       'gap-2'
@@ -253,7 +253,7 @@ function DonorProfileCard({
 
         <div className='flex flex-col gap-2 pt-2'>
           <Link
-            href='/dashboard/donor/profile'
+            href='/dashboard/profile'
             className={cn(
               buttonVariants({ variant: 'outline', size: 'default' }),
               'w-full justify-center gap-2'

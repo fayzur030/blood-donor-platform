@@ -5,6 +5,7 @@ import { PlusCircle } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import RoleGuard from '@/components/auth/RoleGuard'
 import {
   Card,
   CardContent,
@@ -27,7 +28,7 @@ import {
 } from '@/features/auth/data/bangladesh-locations'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 
-export default function CreateDonationRequestPage() {
+function CreateDonationRequestContent() {
   const { user } = useDashboard()
   const [district, setDistrict] = useState('')
   const [upazila, setUpazila] = useState('')
@@ -206,5 +207,13 @@ export default function CreateDonationRequestPage() {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+export default function CreateDonationRequestPage() {
+  return (
+    <RoleGuard allowedRoles={['donor']}>
+      <CreateDonationRequestContent />
+    </RoleGuard>
   )
 }

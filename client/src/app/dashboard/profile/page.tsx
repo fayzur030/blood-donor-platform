@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import RoleGuard from '@/components/auth/RoleGuard'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import { AccountStatusBadge } from '@/features/dashboards/components/dashboard-shared'
 import { ROLE_META } from '@/features/dashboards/nav-config'
@@ -31,7 +32,7 @@ import {
   BLOOD_GROUPS,
 } from '@/features/auth/data/bangladesh-locations'
 
-export default function DashboardProfilePage() {
+function DashboardProfileContent() {
   const { user, profile, role } = useDashboard()
   const [isEditing, setIsEditing] = useState(false)
   const [name, setName] = useState(user?.name ?? '')
@@ -267,5 +268,13 @@ export default function DashboardProfilePage() {
         </Card>
       </div>
     </div>
+  )
+}
+
+export default function DashboardProfilePage() {
+  return (
+    <RoleGuard allowedRoles={['admin', 'donor', 'volunteer']}>
+      <DashboardProfileContent />
+    </RoleGuard>
   )
 }

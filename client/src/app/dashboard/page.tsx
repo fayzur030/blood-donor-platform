@@ -1,30 +1,23 @@
 'use client'
 
-import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-
+import RoleGuard from '@/components/auth/RoleGuard'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import { AdminDashboardHome } from '@/features/dashboards/components/roles/admin-dashboard'
 import { DonorDashboardHome } from '@/features/dashboards/components/roles/donor-dashboard'
 import { VolunteerDashboardHome } from '@/features/dashboards/components/roles/volunteer-dashboard'
 
 export default function DashboardPage() {
-  const router = useRouter()
-  const { role, isAuthenticated, isLoading } = useDashboard()
+  const { role } = useDashboard()
 
-  useEffect(() => {
-    if (!isLoading && isAuthenticated) {
-      router.replace(`/dashboard/${role}`)
-    }
-  }, [isAuthenticated, isLoading, role, router])
-
-  if (role === 'admin') {
-    return <AdminDashboardHome />
-  }
-
-  if (role === 'volunteer') {
-    return <VolunteerDashboardHome />
-  }
-
-  return <DonorDashboardHome />
+  return (
+    <RoleGuard allowedRoles={['admin', 'donor', 'volunteer']}>
+      {role === 'admin' ? (
+        <AdminDashboardHome />
+      ) : role === 'volunteer' ? (
+        <VolunteerDashboardHome />
+      ) : (
+        <DonorDashboardHome />
+      )}
+    </RoleGuard>
+  )
 }

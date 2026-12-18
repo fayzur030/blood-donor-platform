@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ClipboardList, PlusCircle } from 'lucide-react'
 
 import { buttonVariants } from '@/components/ui/button'
+import RoleGuard from '@/components/auth/RoleGuard'
 import {
   Card,
   CardContent,
@@ -24,7 +25,7 @@ const STATUS_FILTERS: Array<'All' | DonationRequestStatus> = [
   'Canceled',
 ]
 
-export default function MyDonationRequestsPage() {
+function MyDonationRequestsContent() {
   const [selectedStatus, setSelectedStatus] = useState<
     'All' | DonationRequestStatus
   >('All')
@@ -42,7 +43,7 @@ export default function MyDonationRequestsPage() {
         </div>
 
         <Link
-          href='/dashboard/donor/create-donation-request'
+          href='/dashboard/create-donation-request'
           className={cn(
             buttonVariants({ variant: 'default', size: 'default' }),
             'gap-2 self-start sm:self-auto'
@@ -94,7 +95,7 @@ export default function MyDonationRequestsPage() {
             }
             action={
               <Link
-                href='/dashboard/donor/create-donation-request'
+                href='/dashboard/create-donation-request'
                 className={cn(
                   buttonVariants({ variant: 'default', size: 'sm' }),
                   'gap-2'
@@ -108,5 +109,13 @@ export default function MyDonationRequestsPage() {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+export default function MyDonationRequestsPage() {
+  return (
+    <RoleGuard allowedRoles={['donor']}>
+      <MyDonationRequestsContent />
+    </RoleGuard>
   )
 }

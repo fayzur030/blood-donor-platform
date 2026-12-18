@@ -25,7 +25,7 @@ export default function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
     }
 
     if (!allowedRoles.includes(role)) {
-      router.replace(`/dashboard/${role}`)
+      router.replace('/dashboard')
     }
   }, [allowedRoles, isAuthenticated, isLoading, role, router])
 

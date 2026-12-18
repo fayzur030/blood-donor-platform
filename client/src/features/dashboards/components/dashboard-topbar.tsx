@@ -44,8 +44,8 @@ export function DashboardTopbar({
 
   const roleMeta = ROLE_META[role]
   const currentTitle = BREADCRUMB_LABELS[pathname] ?? 'Dashboard'
-  const dashboardHomePath = `/dashboard/${role}`
-  const isSubPage = pathname !== dashboardHomePath && pathname !== '/dashboard'
+  const dashboardHomePath = '/dashboard'
+  const isSubPage = pathname !== dashboardHomePath
   const displayName = user?.name ?? 'Guest User'
   const displayEmail = user?.email ?? 'Sign in to sync your profile'
 
@@ -197,7 +197,7 @@ export function DashboardTopbar({
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem render={<Link href={`/dashboard/${role}/profile`} />}>
+            <DropdownMenuItem render={<Link href='/dashboard/profile' />}>
               <UserCircle aria-hidden='true' />
               Profile
             </DropdownMenuItem>
