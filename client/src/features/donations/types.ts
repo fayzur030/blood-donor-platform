@@ -2,7 +2,7 @@ import type { DonationRequestStatus } from '@/features/dashboards/types'
 
 export type DonationRequestApiStatus =
   | 'pending'
-  | 'in_progress'
+  | 'inprogress'
   | 'done'
   | 'canceled'
 
@@ -36,7 +36,7 @@ export const DISPLAY_TO_API_STATUS: Record<
   DonationRequestApiStatus
 > = {
   Pending: 'pending',
-  'In Progress': 'in_progress',
+  inprogress: 'inprogress',
   Done: 'done',
   Canceled: 'canceled',
 }
@@ -46,7 +46,7 @@ export const API_TO_DISPLAY_STATUS: Record<
   DonationRequestStatus
 > = {
   pending: 'Pending',
-  in_progress: 'In Progress',
+  inprogress: 'inprogress',
   done: 'Done',
   canceled: 'Canceled',
 }

@@ -73,9 +73,9 @@
   --color-status-pending-fg: var(--status-pending-fg);
   --color-status-pending-bg: var(--status-pending-bg);
   --color-status-pending-border: var(--status-pending-border);
-  --color-status-in-progress-fg: var(--status-in-progress-fg);
-  --color-status-in-progress-bg: var(--status-in-progress-bg);
-  --color-status-in-progress-border: var(--status-in-progress-border);
+  --color-status-inprogress-fg: var(--status-inprogress-fg);
+  --color-status-inprogress-bg: var(--status-inprogress-bg);
+  --color-status-inprogress-border: var(--status-inprogress-border);
   --color-status-done-fg: var(--status-done-fg);
   --color-status-done-bg: var(--status-done-bg);
   --color-status-done-border: var(--status-done-border);
@@ -155,9 +155,9 @@
   --status-pending-fg: oklch(0.5078 0.108 73.3);
   --status-pending-bg: oklch(0.9681 0.0409 90.24);
   --status-pending-border: oklch(0.877 0.098 89.54);
-  --status-in-progress-fg: oklch(0.4658 0.0951 242.01);
-  --status-in-progress-bg: oklch(0.9554 0.0134 233.74);
-  --status-in-progress-border: oklch(0.8547 0.0408 236.7);
+  --status-inprogress-fg: oklch(0.4658 0.0951 242.01);
+  --status-inprogress-bg: oklch(0.9554 0.0134 233.74);
+  --status-inprogress-border: oklch(0.8547 0.0408 236.7);
   --status-done-fg: oklch(0.4794 0.078 161.08);
   --status-done-bg: oklch(0.954 0.0149 158.25);
   --status-done-border: oklch(0.863 0.0477 157.66);
@@ -230,9 +230,9 @@
   --status-pending-fg: oklch(0.8432 0.1412 85.52);
   --status-pending-bg: oklch(0.2974 0.0462 77.47);
   --status-pending-border: oklch(0.4449 0.0764 77.91);
-  --status-in-progress-fg: oklch(0.8041 0.0842 239.47);
-  --status-in-progress-bg: oklch(0.2729 0.0436 238.26);
-  --status-in-progress-border: oklch(0.4417 0.0689 239.21);
+  --status-inprogress-fg: oklch(0.8041 0.0842 239.47);
+  --status-inprogress-bg: oklch(0.2729 0.0436 238.26);
+  --status-inprogress-border: oklch(0.4417 0.0689 239.21);
   --status-done-fg: oklch(0.8091 0.0927 156.31);
   --status-done-bg: oklch(0.2563 0.0401 159.04);
   --status-done-border: oklch(0.4278 0.0659 156.28);

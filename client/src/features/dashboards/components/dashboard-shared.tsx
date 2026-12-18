@@ -23,10 +23,7 @@ interface StatCardProps {
   className?: string
 }
 
-const TONE_CLASSES: Record<
-  NonNullable<StatCardProps['tone']>,
-  string
-> = {
+const TONE_CLASSES: Record<NonNullable<StatCardProps['tone']>, string> = {
   primary: 'bg-accent text-accent-foreground',
   secondary: 'bg-secondary/12 text-secondary dark:text-chart-2',
   amber: 'bg-status-pending-bg text-status-pending-fg',
@@ -88,9 +85,9 @@ const REQUEST_STATUS_STYLES: Record<
       'border-status-pending-border bg-status-pending-bg text-status-pending-fg',
     icon: Clock,
   },
-  'In Progress': {
+  inprogress: {
     className:
-      'border-status-in-progress-border bg-status-in-progress-bg text-status-in-progress-fg',
+      'border-status-inprogress-border bg-status-inprogress-bg text-status-inprogress-fg',
     icon: RefreshCw,
   },
   Done: {
@@ -116,7 +113,10 @@ export function RequestStatusBadge({
   return (
     <Badge
       variant='outline'
-      className={cn('gap-1.5 rounded-full px-2.5 py-0.5 font-medium', config.className)}
+      className={cn(
+        'gap-1.5 rounded-full px-2.5 py-0.5 font-medium',
+        config.className
+      )}
     >
       <Icon className='size-3' aria-hidden='true' />
       <span>{status}</span>

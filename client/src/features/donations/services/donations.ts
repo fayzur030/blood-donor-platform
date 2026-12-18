@@ -118,6 +118,35 @@ export async function getMyDonationRequests(
   )
 }
 
+export async function getAllDonationRequests(
+  params: ListMyDonationRequestsParams = {},
+  signal?: AbortSignal,
+): Promise<MyDonationRequestsResponse> {
+  const searchParams = new URLSearchParams()
+
+  if (params.status) searchParams.set('status', params.status)
+  if (params.page) searchParams.set('page', String(params.page))
+  if (params.limit) searchParams.set('limit', String(params.limit))
+
+  const query = searchParams.toString()
+  const data = await requestData<MyDonationRequestsResponse>(
+    `${DONATIONS_API_URL}${query ? `?${query}` : ''}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      signal,
+    },
+    'Donation requests could not be loaded.',
+  )
+
+  return (
+    data ?? {
+      requests: [],
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    }
+  )
+}
+
 export async function updateDonationRequest(
   donationId: string,
   input: UpdateDonationRequestInput,

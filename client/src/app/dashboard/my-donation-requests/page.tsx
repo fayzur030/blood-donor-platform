@@ -77,7 +77,7 @@ type StatusFilter = 'All' | DonationRequestStatus
 const STATUS_FILTERS: StatusFilter[] = [
   'All',
   'Pending',
-  'In Progress',
+  'inprogress',
   'Done',
   'Canceled',
 ]
@@ -632,25 +632,30 @@ function MyDonationRequestsContent() {
                                     <Trash2 aria-hidden='true' />
                                     Delete
                                   </DropdownMenuItem>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem
-                                    disabled={request.status !== 'in_progress'}
-                                    onClick={() =>
-                                      handleStatusChange(request, 'done')
-                                    }
-                                  >
-                                    <CheckCircle2 aria-hidden='true' />
-                                    Done
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    disabled={request.status !== 'in_progress'}
-                                    onClick={() =>
-                                      handleStatusChange(request, 'canceled')
-                                    }
-                                  >
-                                    <XCircle aria-hidden='true' />
-                                    Cancel
-                                  </DropdownMenuItem>
+                                  {request.status === 'inprogress' && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem
+                                        onClick={() =>
+                                          handleStatusChange(request, 'done')
+                                        }
+                                      >
+                                        <CheckCircle2 aria-hidden='true' />
+                                        Done
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem
+                                        onClick={() =>
+                                          handleStatusChange(
+                                            request,
+                                            'canceled'
+                                          )
+                                        }
+                                      >
+                                        <XCircle aria-hidden='true' />
+                                        Cancel
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             </div>

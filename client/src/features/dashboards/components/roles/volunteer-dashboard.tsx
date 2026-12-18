@@ -44,7 +44,7 @@ interface VolunteerDashboardHomeProps {
 const STATUS_FILTERS: Array<'All' | DonationRequestStatus> = [
   'All',
   'Pending',
-  'In Progress',
+  'inprogress',
   'Done',
   'Canceled',
 ]
@@ -64,8 +64,8 @@ export function VolunteerDashboardHome({
       : requests.filter((r) => r.status === selectedStatus)
 
   const pendingCount = requests.filter((r) => r.status === 'Pending').length
-  const inProgressCount = requests.filter(
-    (r) => r.status === 'In Progress'
+  const inprogressCount = requests.filter(
+    (r) => r.status === 'inprogress'
   ).length
 
   return (
@@ -115,8 +115,8 @@ export function VolunteerDashboardHome({
           tone='amber'
         />
         <StatCard
-          title='In Progress'
-          value={inProgressCount}
+          title='inprogress'
+          value={inprogressCount}
           description='Active donor coordination'
           icon={RefreshCw}
           tone='neutral'

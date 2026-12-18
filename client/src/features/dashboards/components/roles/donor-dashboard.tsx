@@ -48,8 +48,8 @@ export function DonorDashboardHome({
 
   const latestThree = requests.slice(0, 3)
   const pendingCount = requests.filter((r) => r.status === 'Pending').length
-  const inProgressCount = requests.filter(
-    (r) => r.status === 'In Progress'
+  const inprogressCount = requests.filter(
+    (r) => r.status === 'inprogress'
   ).length
   const doneCount = requests.filter((r) => r.status === 'Done').length
 
@@ -90,8 +90,8 @@ export function DonorDashboardHome({
           tone='amber'
         />
         <StatCard
-          title='In Progress'
-          value={inProgressCount}
+          title='inprogress'
+          value={inprogressCount}
           description='Donor confirmed & active'
           icon={RefreshCw}
           tone='secondary'
@@ -178,7 +178,7 @@ export function DonorDashboardHome({
                       </div>
                     </div>
 
-                    {req.status === 'In Progress' && (
+                    {req.status === 'inprogress' && (
                       <div className='flex shrink-0 items-center gap-2'>
                         <Button size='sm' variant='default'>
                           Done

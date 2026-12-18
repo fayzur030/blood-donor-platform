@@ -4,7 +4,7 @@ export type DashboardRole = 'donor' | 'volunteer' | 'admin'
 export type AccountStatus = 'active' | 'blocked'
 export type DonationRequestStatus =
   | 'Pending'
-  | 'In Progress'
+  | 'inprogress'
   | 'Done'
   | 'Canceled'
 
