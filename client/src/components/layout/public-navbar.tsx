@@ -71,9 +71,9 @@ export function PublicNavbar({ className }: PublicNavbarProps) {
   }
 
   return (
-    <>
+    <div className={cn('sticky top-0 z-50 w-full', className)}>
       <TopBar language={language} onLanguageChange={setLanguage} />
-      <header className={cn('sticky top-0 z-50 w-full', className)}>
+      <header className='w-full'>
         <MainNavbar
           isAuthenticated={Boolean(session)}
           isLoading={isPending}
@@ -85,6 +85,6 @@ export function PublicNavbar({ className }: PublicNavbarProps) {
           onMobileOpenChange={setMobileOpen}
         />
       </header>
-    </>
+    </div>
   )
 }
