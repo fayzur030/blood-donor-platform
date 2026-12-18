@@ -18,12 +18,6 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         icon: LayoutDashboard,
       },
       {
-        id: 'profile',
-        label: 'Profile',
-        href: '/dashboard/profile',
-        icon: UserCircle,
-      },
-      {
         id: 'my-donation-requests',
         label: 'My Donation Requests',
         href: '/dashboard/my-donation-requests',
@@ -34,6 +28,12 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         label: 'Create Donation Request',
         href: '/dashboard/create-donation-request',
         icon: PlusCircle,
+      },
+      {
+        id: 'profile',
+        label: 'Profile',
+        href: '/dashboard/profile',
+        icon: UserCircle,
       },
     ],
     volunteer: [
@@ -97,8 +97,7 @@ export const ROLE_META: Record<
     label: 'Donor',
     welcomeSubtitle:
       "Here's what's happening with your blood donation activities today.",
-    badgeClassName:
-      'border-primary/20 bg-accent text-accent-foreground',
+    badgeClassName: 'border-primary/20 bg-accent text-accent-foreground',
     railAccentClassName: 'bg-primary',
   },
   volunteer: {
