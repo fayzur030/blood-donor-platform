@@ -42,7 +42,7 @@ export default function MyDonationRequestsPage() {
         </div>
 
         <Link
-          href='/dashboard/create-donation-request'
+          href='/dashboard/donor/create-donation-request'
           className={cn(
             buttonVariants({ variant: 'default', size: 'default' }),
             'gap-2 self-start sm:self-auto'
@@ -94,7 +94,7 @@ export default function MyDonationRequestsPage() {
             }
             action={
               <Link
-                href='/dashboard/create-donation-request'
+                href='/dashboard/donor/create-donation-request'
                 className={cn(
                   buttonVariants({ variant: 'default', size: 'sm' }),
                   'gap-2'

@@ -44,7 +44,8 @@ export function DashboardTopbar({
 
   const roleMeta = ROLE_META[role]
   const currentTitle = BREADCRUMB_LABELS[pathname] ?? 'Dashboard'
-  const isSubPage = pathname !== '/dashboard'
+  const dashboardHomePath = `/dashboard/${role}`
+  const isSubPage = pathname !== dashboardHomePath && pathname !== '/dashboard'
   const displayName = user?.name ?? 'Guest User'
   const displayEmail = user?.email ?? 'Sign in to sync your profile'
 
@@ -76,7 +77,7 @@ export function DashboardTopbar({
 
         <nav aria-label='Breadcrumb' className='flex min-w-0 items-center gap-1.5 text-sm'>
           <Link
-            href='/dashboard'
+            href={dashboardHomePath}
             className='truncate font-medium text-muted-foreground transition-colors hover:text-foreground'
           >
             Dashboard
@@ -196,7 +197,7 @@ export function DashboardTopbar({
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem render={<Link href='/dashboard/profile' />}>
+            <DropdownMenuItem render={<Link href={`/dashboard/${role}/profile`} />}>
               <UserCircle aria-hidden='true' />
               Profile
             </DropdownMenuItem>

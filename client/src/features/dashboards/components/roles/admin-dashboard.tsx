@@ -54,7 +54,7 @@ export function AdminDashboardHome({
         profile={profile}
         action={
           <Link
-            href='/dashboard/all-users'
+            href='/dashboard/admin/all-users'
             className={cn(
               buttonVariants({ variant: 'default', size: 'lg' }),
               'h-11 gap-2 rounded-lg px-5 font-medium'
@@ -137,7 +137,7 @@ export function AdminDashboardHome({
 
           <CardContent className='space-y-3 pt-5'>
             <Link
-              href='/dashboard/all-users'
+              href='/dashboard/admin/all-users'
               className='flex items-center justify-between rounded-xl border border-border/80 bg-background/60 p-4 transition-colors hover:border-border hover:bg-muted/40'
             >
               <div className='flex items-center gap-3'>
@@ -160,7 +160,7 @@ export function AdminDashboardHome({
             </Link>
 
             <Link
-              href='/dashboard/all-blood-donation-request'
+              href='/dashboard/admin/all-blood-donation-request'
               className='flex items-center justify-between rounded-xl border border-border/80 bg-background/60 p-4 transition-colors hover:border-border hover:bg-muted/40'
             >
               <div className='flex items-center gap-3'>
@@ -183,7 +183,7 @@ export function AdminDashboardHome({
             </Link>
 
             <Link
-              href='/dashboard/profile'
+              href='/dashboard/admin/profile'
               className='flex items-center justify-between rounded-xl border border-border/80 bg-background/60 p-4 transition-colors hover:border-border hover:bg-muted/40'
             >
               <div className='flex items-center gap-3'>
