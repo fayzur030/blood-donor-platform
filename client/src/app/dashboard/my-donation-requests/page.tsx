@@ -1,10 +1,23 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ClipboardList, PlusCircle } from 'lucide-react'
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  ClipboardList,
+  LoaderCircle,
+  MapPin,
+  Pencil,
+  PlusCircle,
+  RefreshCw,
+  Trash2,
+  XCircle,
+} from 'lucide-react'
+import { toast } from 'sonner'
 
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import RoleGuard from '@/components/auth/RoleGuard'
 import {
   Card,
@@ -13,11 +26,38 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { EmptyState } from '@/features/dashboards/components/dashboard-shared'
-import type { DonationRequestStatus } from '@/features/dashboards/types'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import type { DonationRequestStatus } from '@/features/dashboards/types'
+import {
+  EmptyState,
+  RequestStatusBadge,
+} from '@/features/dashboards/components/dashboard-shared'
+import { EditDonationRequestDialog } from '@/features/donations/components/edit-donation-request-dialog'
+import {
+  deleteDonationRequest,
+  DonationRequestApiError,
+  getMyDonationRequests,
+  updateDonationRequestStatus,
+} from '@/features/donations/services/donations'
+import {
+  API_TO_DISPLAY_STATUS,
+  DISPLAY_TO_API_STATUS,
+  type DonationRequestPagination,
+  type DonationRequestRecord,
+} from '@/features/donations/types'
 
-const STATUS_FILTERS: Array<'All' | DonationRequestStatus> = [
+type StatusFilter = 'All' | DonationRequestStatus
+
+const STATUS_FILTERS: StatusFilter[] = [
   'All',
   'Pending',
   'In Progress',
@@ -25,10 +65,157 @@ const STATUS_FILTERS: Array<'All' | DonationRequestStatus> = [
   'Canceled',
 ]
 
+const PAGE_LIMIT = 5
+
+interface StatusUpdateState {
+  id: string
+  status: 'done' | 'canceled'
+}
+
 function MyDonationRequestsContent() {
-  const [selectedStatus, setSelectedStatus] = useState<
-    'All' | DonationRequestStatus
-  >('All')
+  const [selectedStatus, setSelectedStatus] = useState<StatusFilter>('All')
+  const [page, setPage] = useState(1)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [requests, setRequests] = useState<DonationRequestRecord[]>([])
+  const [pagination, setPagination] = useState<DonationRequestPagination>({
+    page: 1,
+    limit: PAGE_LIMIT,
+    total: 0,
+    totalPages: 1,
+  })
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [editingRequest, setEditingRequest] =
+    useState<DonationRequestRecord | null>(null)
+  const [deletingRequest, setDeletingRequest] =
+    useState<DonationRequestRecord | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [updatingStatus, setUpdatingStatus] =
+    useState<StatusUpdateState | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let isActive = true
+
+    getMyDonationRequests(
+      {
+        status:
+          selectedStatus === 'All'
+            ? undefined
+            : DISPLAY_TO_API_STATUS[selectedStatus],
+        page,
+        limit: PAGE_LIMIT,
+      },
+      controller.signal
+    )
+      .then((result) => {
+        if (!isActive) return
+
+        setRequests(result.requests)
+        setPagination(result.pagination)
+      })
+      .catch((requestError: unknown) => {
+        if (
+          !isActive ||
+          (requestError instanceof DOMException &&
+            requestError.name === 'AbortError')
+        ) {
+          return
+        }
+
+        setError(
+          requestError instanceof DonationRequestApiError
+            ? requestError.message
+            : 'Unable to load your donation requests. Please try again.'
+        )
+      })
+      .finally(() => {
+        if (isActive) setIsLoading(false)
+      })
+
+    return () => {
+      isActive = false
+      controller.abort()
+    }
+  }, [selectedStatus, page, reloadKey])
+
+  function reloadCurrentPage() {
+    setIsLoading(true)
+    setError(null)
+    setReloadKey((key) => key + 1)
+  }
+
+  function handleFilterChange(status: StatusFilter) {
+    if (status === selectedStatus) return
+    setIsLoading(true)
+    setError(null)
+    setSelectedStatus(status)
+    setPage(1)
+  }
+
+  function handlePageChange(nextPage: number) {
+    setIsLoading(true)
+    setError(null)
+    setPage(nextPage)
+  }
+
+  async function handleStatusChange(
+    request: DonationRequestRecord,
+    status: 'done' | 'canceled'
+  ) {
+    setUpdatingStatus({ id: request.id, status })
+
+    try {
+      await updateDonationRequestStatus(request.id, status)
+      toast.success(
+        status === 'done'
+          ? 'Donation request marked as done.'
+          : 'Donation request canceled.'
+      )
+      reloadCurrentPage()
+    } catch (requestError) {
+      toast.error(
+        requestError instanceof DonationRequestApiError
+          ? requestError.message
+          : 'Unable to update donation request status. Please try again.'
+      )
+    } finally {
+      setUpdatingStatus(null)
+    }
+  }
+
+  async function handleDeleteConfirm() {
+    if (!deletingRequest) return
+
+    setIsDeleting(true)
+
+    try {
+      await deleteDonationRequest(deletingRequest.id)
+      toast.success('Donation request deleted successfully.')
+      setDeletingRequest(null)
+
+      if (requests.length === 1 && page > 1) {
+        setIsLoading(true)
+        setError(null)
+        setPage((current) => current - 1)
+      } else {
+        reloadCurrentPage()
+      }
+    } catch (requestError) {
+      toast.error(
+        requestError instanceof DonationRequestApiError
+          ? requestError.message
+          : 'Unable to delete donation request. Please try again.'
+      )
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
+  const startItem =
+    pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1
+  const endItem = Math.min(pagination.page * pagination.limit, pagination.total)
+  const isFiltering = isLoading && requests.length > 0
 
   return (
     <div className='space-y-6'>
@@ -70,7 +257,8 @@ function MyDonationRequestsContent() {
               <button
                 key={status}
                 type='button'
-                onClick={() => setSelectedStatus(status)}
+                onClick={() => handleFilterChange(status)}
+                aria-pressed={selectedStatus === status}
                 className={cn(
                   'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                   selectedStatus === status
@@ -84,30 +272,325 @@ function MyDonationRequestsContent() {
           </div>
         </CardHeader>
 
-        <CardContent className='pt-6'>
-          <EmptyState
-            icon={ClipboardList}
-            title='No donation requests found'
-            description={
-              selectedStatus === 'All'
-                ? "You haven't created any blood donation requests yet. Create your first request to connect with nearby donors."
-                : `You don't have any donation requests with "${selectedStatus}" status.`
-            }
-            action={
-              <Link
-                href='/dashboard/create-donation-request'
+        <CardContent className='pt-6' aria-busy={isLoading}>
+          {isLoading && requests.length === 0 ? (
+            <div
+              className='space-y-3'
+              role='status'
+              aria-live='polite'
+              aria-label='Loading donation requests'
+            >
+              {[0, 1, 2].map((item) => (
+                <div
+                  key={item}
+                  className='rounded-xl border border-border/80 bg-background/60 p-4'
+                >
+                  <div className='flex flex-col justify-between gap-4 sm:flex-row'>
+                    <div className='min-w-0 flex-1 space-y-2.5'>
+                      <div className='flex items-center gap-2'>
+                        <Skeleton className='h-5 w-10 rounded-md' />
+                        <Skeleton className='h-5 w-44' />
+                        <Skeleton className='h-5 w-20 rounded-full' />
+                      </div>
+                      <Skeleton className='h-4 w-3/4' />
+                      <Skeleton className='h-4 w-full max-w-md' />
+                    </div>
+                    <div className='flex gap-2 sm:flex-col'>
+                      <Skeleton className='h-7 w-20' />
+                      <Skeleton className='h-7 w-20' />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : error ? (
+            <div
+              role='alert'
+              className='flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-6 py-10 text-center'
+            >
+              <span
+                className='flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive'
+                aria-hidden='true'
+              >
+                <AlertCircle className='size-5' strokeWidth={1.75} />
+              </span>
+              <h3 className='mt-4 font-heading text-base font-semibold text-foreground'>
+                Could not load your donation requests
+              </h3>
+              <p className='mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground'>
+                {error}
+              </p>
+              <Button
+                type='button'
+                variant='outline'
+                size='sm'
+                onClick={reloadCurrentPage}
+                className='mt-5 gap-2'
+              >
+                <RefreshCw className='size-3.5' aria-hidden='true' />
+                Try Again
+              </Button>
+            </div>
+          ) : requests.length === 0 ? (
+            <EmptyState
+              icon={ClipboardList}
+              title='No donation requests found'
+              description={
+                selectedStatus === 'All'
+                  ? "You haven't created any blood donation requests yet. Create your first request to connect with nearby donors."
+                  : `You don't have any donation requests with "${selectedStatus}" status.`
+              }
+              action={
+                <Link
+                  href='/dashboard/create-donation-request'
+                  className={cn(
+                    buttonVariants({ variant: 'default', size: 'sm' }),
+                    'gap-2'
+                  )}
+                >
+                  <PlusCircle className='size-4' aria-hidden='true' />
+                  Create Donation Request
+                </Link>
+              }
+            />
+          ) : (
+            <>
+              <div
                 className={cn(
-                  buttonVariants({ variant: 'default', size: 'sm' }),
-                  'gap-2'
+                  'space-y-3 transition-opacity',
+                  isFiltering && 'opacity-60'
                 )}
               >
-                <PlusCircle className='size-4' aria-hidden='true' />
-                Create Donation Request
-              </Link>
-            }
-          />
+                {requests.map((request) => {
+                  const isUpdatingStatus = updatingStatus?.id === request.id
+                  const isActionDisabled =
+                    isLoading ||
+                    isUpdatingStatus ||
+                    isDeleting ||
+                    Boolean(editingRequest)
+
+                  return (
+                    <div
+                      key={request.id}
+                      className='flex flex-col justify-between gap-4 rounded-xl border border-border/80 bg-background/60 p-4 sm:flex-row sm:items-start'
+                    >
+                      <div className='min-w-0 space-y-2'>
+                        <div className='flex flex-wrap items-center gap-2'>
+                          <span className='inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-heading text-xs font-bold text-primary'>
+                            {request.bloodGroup}
+                          </span>
+                          <span className='truncate font-heading text-base font-semibold text-foreground'>
+                            {request.recipientName}
+                          </span>
+                          <RequestStatusBadge
+                            status={API_TO_DISPLAY_STATUS[request.status]}
+                          />
+                        </div>
+
+                        <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground'>
+                          <span className='inline-flex items-center gap-1'>
+                            <MapPin
+                              className='size-3.5 shrink-0'
+                              aria-hidden='true'
+                            />
+                            {request.hospitalName}, {request.upazila},{' '}
+                            {request.district}
+                          </span>
+                          <span className='inline-flex items-center gap-1 tabular-nums'>
+                            <Calendar
+                              className='size-3.5 shrink-0'
+                              aria-hidden='true'
+                            />
+                            {request.donationDate} at {request.donationTime}
+                          </span>
+                        </div>
+
+                        <p className='text-xs text-muted-foreground'>
+                          {request.fullAddress}
+                        </p>
+                        <p className='whitespace-pre-line text-sm text-muted-foreground'>
+                          {request.requestMessage}
+                        </p>
+                      </div>
+
+                      <div className='flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-stretch'>
+                        {request.status === 'in_progress' && (
+                          <>
+                            <Button
+                              type='button'
+                              size='sm'
+                              className='gap-1.5'
+                              disabled={isActionDisabled}
+                              onClick={() =>
+                                handleStatusChange(request, 'done')
+                              }
+                            >
+                              {isUpdatingStatus &&
+                              updatingStatus?.status === 'done' ? (
+                                <LoaderCircle
+                                  className='size-3.5 animate-spin'
+                                  aria-hidden='true'
+                                />
+                              ) : (
+                                <CheckCircle2
+                                  className='size-3.5'
+                                  aria-hidden='true'
+                                />
+                              )}
+                              Done
+                            </Button>
+                            <Button
+                              type='button'
+                              size='sm'
+                              variant='outline'
+                              className='gap-1.5'
+                              disabled={isActionDisabled}
+                              onClick={() =>
+                                handleStatusChange(request, 'canceled')
+                              }
+                            >
+                              {isUpdatingStatus &&
+                              updatingStatus?.status === 'canceled' ? (
+                                <LoaderCircle
+                                  className='size-3.5 animate-spin'
+                                  aria-hidden='true'
+                                />
+                              ) : (
+                                <XCircle
+                                  className='size-3.5'
+                                  aria-hidden='true'
+                                />
+                              )}
+                              Cancel
+                            </Button>
+                          </>
+                        )}
+
+                        <Button
+                          type='button'
+                          size='sm'
+                          variant='outline'
+                          className='gap-1.5'
+                          disabled={isActionDisabled}
+                          onClick={() => setEditingRequest(request)}
+                        >
+                          <Pencil className='size-3.5' aria-hidden='true' />
+                          Edit
+                        </Button>
+                        <Button
+                          type='button'
+                          size='sm'
+                          variant='destructive'
+                          className='gap-1.5'
+                          disabled={isActionDisabled}
+                          onClick={() => setDeletingRequest(request)}
+                        >
+                          <Trash2 className='size-3.5' aria-hidden='true' />
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {pagination.total > 0 && (
+                <div className='mt-5 flex flex-col items-center justify-between gap-3 border-t border-border/60 pt-4 sm:flex-row'>
+                  <p className='text-xs text-muted-foreground tabular-nums'>
+                    Showing {startItem}-{endItem} of {pagination.total}{' '}
+                    {pagination.total === 1 ? 'request' : 'requests'}
+                  </p>
+
+                  <div className='flex items-center gap-2'>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      disabled={page <= 1 || isLoading}
+                      onClick={() => handlePageChange(page - 1)}
+                    >
+                      Previous
+                    </Button>
+                    <span className='min-w-20 text-center text-xs font-medium text-muted-foreground tabular-nums'>
+                      Page {pagination.page} of {pagination.totalPages}
+                    </span>
+                    <Button
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      disabled={page >= pagination.totalPages || isLoading}
+                      onClick={() => handlePageChange(page + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </CardContent>
       </Card>
+
+      {editingRequest && (
+        <EditDonationRequestDialog
+          key={editingRequest.id}
+          request={editingRequest}
+          onClose={() => setEditingRequest(null)}
+          onUpdated={reloadCurrentPage}
+        />
+      )}
+
+      <Dialog
+        open={Boolean(deletingRequest)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setDeletingRequest(null)
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle className='font-heading text-base font-semibold'>
+              Delete Donation Request
+            </DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete the request for{' '}
+              {deletingRequest?.recipientName}? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type='button'
+              variant='outline'
+              disabled={isDeleting}
+              onClick={() => setDeletingRequest(null)}
+            >
+              Keep Request
+            </Button>
+            <Button
+              type='button'
+              variant='destructive'
+              className='gap-1.5'
+              disabled={isDeleting}
+              aria-busy={isDeleting}
+              onClick={handleDeleteConfirm}
+            >
+              {isDeleting ? (
+                <>
+                  <LoaderCircle
+                    className='size-3.5 animate-spin'
+                    aria-hidden='true'
+                  />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className='size-3.5' aria-hidden='true' />
+                  Delete Request
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -1,5 +1,13 @@
 import { API_BASE_URL } from '@/config/env'
 
+import type {
+  DonationRequestApiStatus,
+  DonationRequestPagination,
+  DonationRequestRecord,
+} from '../types'
+
+const DONATIONS_API_URL = `${API_BASE_URL.replace(/\/$/, '')}/donations`
+
 export interface CreateDonationRequestInput {
   recipientName: string
   bloodGroup: string
@@ -10,6 +18,19 @@ export interface CreateDonationRequestInput {
   donationDate: string
   donationTime: string
   requestMessage: string
+}
+
+export type UpdateDonationRequestInput = CreateDonationRequestInput
+
+export interface MyDonationRequestsResponse {
+  requests: DonationRequestRecord[]
+  pagination: DonationRequestPagination
+}
+
+export interface ListMyDonationRequestsParams {
+  status?: DonationRequestApiStatus
+  page?: number
+  limit?: number
 }
 
 interface ApiResponse<T> {
@@ -30,27 +51,118 @@ export class DonationRequestApiError extends Error {
   }
 }
 
-export async function createDonationRequest(
-  input: CreateDonationRequestInput,
-): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/donations`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(input),
-  })
-
+async function requestData<T>(
+  url: string,
+  options: RequestInit,
+  fallbackMessage: string,
+): Promise<T> {
+  const response = await fetch(url, options)
   const result = (await response
     .json()
-    .catch(() => null)) as ApiResponse<unknown> | null
+    .catch(() => null)) as ApiResponse<T> | null
 
   if (!response.ok || !result?.success) {
     throw new DonationRequestApiError(
-      result?.message ?? 'The donation request could not be created.',
+      result?.message ?? fallbackMessage,
       response.status,
       result?.errors,
     )
   }
+
+  return result.data as T
+}
+
+export async function createDonationRequest(
+  input: CreateDonationRequestInput,
+): Promise<void> {
+  await requestData(
+    DONATIONS_API_URL,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(input),
+    },
+    'The donation request could not be created.',
+  )
+}
+
+export async function getMyDonationRequests(
+  params: ListMyDonationRequestsParams = {},
+  signal?: AbortSignal,
+): Promise<MyDonationRequestsResponse> {
+  const searchParams = new URLSearchParams()
+
+  if (params.status) searchParams.set('status', params.status)
+  if (params.page) searchParams.set('page', String(params.page))
+  if (params.limit) searchParams.set('limit', String(params.limit))
+
+  const query = searchParams.toString()
+  const data = await requestData<MyDonationRequestsResponse>(
+    `${DONATIONS_API_URL}/my${query ? `?${query}` : ''}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      signal,
+    },
+    'Your donation requests could not be loaded.',
+  )
+
+  return (
+    data ?? {
+      requests: [],
+      pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+    }
+  )
+}
+
+export async function updateDonationRequest(
+  donationId: string,
+  input: UpdateDonationRequestInput,
+): Promise<void> {
+  await requestData(
+    `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(input),
+    },
+    'The donation request could not be updated.',
+  )
+}
+
+export async function deleteDonationRequest(
+  donationId: string,
+): Promise<void> {
+  await requestData(
+    `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+    },
+    'The donation request could not be deleted.',
+  )
+}
+
+export async function updateDonationRequestStatus(
+  donationId: string,
+  status: 'done' | 'canceled',
+): Promise<void> {
+  await requestData(
+    `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}/status`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ status }),
+    },
+    'The donation request status could not be updated.',
+  )
 }
