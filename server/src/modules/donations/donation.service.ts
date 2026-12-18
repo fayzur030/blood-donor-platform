@@ -231,6 +231,26 @@ async function assertActiveDonor(
   return profile
 }
 
+async function assertActiveProfile(
+  authUserId: string,
+  blockedMessage: string
+) {
+  const profile = await Profile.findOne({ authUserId })
+
+  if (!profile) {
+    throw new DonationRequestServiceError(
+      'Your profile could not be found.',
+      403
+    )
+  }
+
+  if (profile.status !== 'active') {
+    throw new DonationRequestServiceError(blockedMessage, 403)
+  }
+
+  return profile
+}
+
 function parseDonationRequestId(donationId: unknown): string {
   if (typeof donationId !== 'string' || !isValidObjectId(donationId)) {
     throw new DonationRequestServiceError('Donation request not found.', 404)
@@ -424,18 +444,74 @@ export async function deleteDonationRequest(
   }
 }
 
+export async function listAllDonationRequests(
+  viewer: AuthenticatedUser,
+  query: MyDonationRequestsQuery
+): Promise<{
+  requests: DonationRequestDocument[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
+}> {
+  const profile = await assertActiveProfile(
+    viewer.authUserId,
+    'Your account is blocked and cannot view all donation requests.'
+  )
+
+  if (profile.role !== 'volunteer' && profile.role !== 'admin') {
+    throw new DonationRequestServiceError(
+      'Only volunteers and admins can view all donation requests.',
+      403
+    )
+  }
+
+  const { status, page, limit } = parseMyDonationRequestsQuery(query)
+  const filter: Record<string, unknown> = {}
+
+  if (status) {
+    filter.status = status
+  }
+
+  const skip = (page - 1) * limit
+
+  const [requests, total] = await Promise.all([
+    DonationRequest.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit),
+    DonationRequest.countDocuments(filter),
+  ])
+
+  return {
+    requests,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  }
+}
+
 export async function updateDonationRequestStatus(
-  donor: AuthenticatedUser,
+  requester: AuthenticatedUser,
   donationId: unknown,
   body: unknown
 ): Promise<DonationRequestDocument> {
-  await assertActiveDonor(donor.authUserId)
+  const profile = await assertActiveProfile(
+    requester.authUserId,
+    'Your account is blocked and cannot update donation request statuses.'
+  )
 
   const id = parseDonationRequestId(donationId)
-  const request = await DonationRequest.findOne({
-    _id: id,
-    requesterAuthUserId: donor.authUserId,
-  })
+  const filter =
+    profile.role === 'donor'
+      ? { _id: id, requesterAuthUserId: requester.authUserId }
+      : { _id: id }
+  const request = await DonationRequest.findOne(filter)
 
   if (!request) {
     throw new DonationRequestServiceError('Donation request not found.', 404)
@@ -443,9 +519,9 @@ export async function updateDonationRequestStatus(
 
   const targetStatus = parseStatusUpdateBody(body)
 
-  if (request.status !== 'in_progress') {
+  if (request.status !== 'inprogress') {
     throw new DonationRequestServiceError(
-      'Only in-progress donation requests can be marked as done or canceled.',
+      'Only inprogress donation requests can be marked as done or canceled.',
       400
     )
   }

@@ -4,6 +4,7 @@ import { authenticate } from "../../middlewares/authenticate.js";
 import {
   handleCreateDonationRequest,
   handleDeleteDonationRequest,
+  handleListAllDonationRequests,
   handleListMyDonationRequests,
   handleUpdateDonationRequest,
   handleUpdateDonationRequestStatus,
@@ -12,6 +13,7 @@ import {
 export const donationsRouter = Router();
 
 donationsRouter.post("/", authenticate, handleCreateDonationRequest);
+donationsRouter.get("/", authenticate, handleListAllDonationRequests);
 donationsRouter.get("/my", authenticate, handleListMyDonationRequests);
 donationsRouter.patch(
   "/:donationId/status",

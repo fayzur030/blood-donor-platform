@@ -2,7 +2,7 @@ import { model, Schema, type HydratedDocument } from "mongoose";
 
 export const DONATION_REQUEST_STATUSES = [
   "pending",
-  "in_progress",
+  "inprogress",
   "done",
   "canceled",
 ] as const;

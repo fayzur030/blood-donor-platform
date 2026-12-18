@@ -5,6 +5,7 @@ import {
   DonationRequestServiceError,
   createDonationRequest,
   deleteDonationRequest,
+  listAllDonationRequests,
   listMyDonationRequests,
   updateDonationRequest,
   updateDonationRequestStatus,
@@ -81,6 +82,33 @@ export async function handleListMyDonationRequests(
     const donor = res.locals.authUser as AuthenticatedUser
     const result = await listMyDonationRequests(
       donor,
+      req.query as MyDonationRequestsQuery
+    )
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        requests: result.requests.map(formatDonationRequest),
+        pagination: result.pagination,
+      },
+    })
+  } catch (error) {
+    return sendDonationRequestError(
+      res,
+      error,
+      'Donation requests could not be loaded. Please try again.'
+    )
+  }
+}
+
+export async function handleListAllDonationRequests(
+  req: Request,
+  res: Response
+) {
+  try {
+    const viewer = res.locals.authUser as AuthenticatedUser
+    const result = await listAllDonationRequests(
+      viewer,
       req.query as MyDonationRequestsQuery
     )
 
