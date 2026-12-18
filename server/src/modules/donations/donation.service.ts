@@ -413,17 +413,27 @@ export async function listMyDonationRequests(
 //todo: update Donation request
 
 export async function updateDonationRequest(
-  donor: AuthenticatedUser,
+  requester: AuthenticatedUser,
   donationId: unknown,
   body: unknown
 ): Promise<DonationRequestDocument> {
-  await assertActiveDonor(donor.authUserId)
+  const profile = await assertActiveProfile(
+    requester.authUserId,
+    'Your account is blocked and cannot manage donation requests.'
+  )
+
+  if (profile.role !== 'donor' && profile.role !== 'admin') {
+    throw new DonationRequestServiceError(
+      'Only donors and admins can manage donation requests.',
+      403
+    )
+  }
 
   const id = parseDonationRequestId(donationId)
-  const request = await DonationRequest.findOne({
-    _id: id,
-    requesterAuthUserId: donor.authUserId,
-  })
+  const filter = profile.role === 'donor'
+    ? { _id: id, requesterAuthUserId: requester.authUserId }
+    : { _id: id }
+  const request = await DonationRequest.findOne(filter)
 
   if (!request) {
     throw new DonationRequestServiceError('Donation request not found.', 404)
@@ -437,16 +447,26 @@ export async function updateDonationRequest(
 
 //todo: update Donation request
 export async function deleteDonationRequest(
-  donor: AuthenticatedUser,
+  requester: AuthenticatedUser,
   donationId: unknown
 ): Promise<void> {
-  await assertActiveDonor(donor.authUserId)
+  const profile = await assertActiveProfile(
+    requester.authUserId,
+    'Your account is blocked and cannot manage donation requests.'
+  )
+
+  if (profile.role !== 'donor' && profile.role !== 'admin') {
+    throw new DonationRequestServiceError(
+      'Only donors and admins can manage donation requests.',
+      403
+    )
+  }
 
   const id = parseDonationRequestId(donationId)
-  const deleted = await DonationRequest.findOneAndDelete({
-    _id: id,
-    requesterAuthUserId: donor.authUserId,
-  })
+  const filter = profile.role === 'donor'
+    ? { _id: id, requesterAuthUserId: requester.authUserId }
+    : { _id: id }
+  const deleted = await DonationRequest.findOneAndDelete(filter)
 
   if (!deleted) {
     throw new DonationRequestServiceError('Donation request not found.', 404)
