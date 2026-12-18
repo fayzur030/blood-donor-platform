@@ -1,8 +1,20 @@
 'use client'
 
-import { useState } from 'react'
-import { Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  AlertCircle,
+  Ban,
+  LoaderCircle,
+  RefreshCw,
+  ShieldCheck,
+  UserCog,
+  Users,
+} from 'lucide-react'
+import { toast } from 'sonner'
 
+import { Button } from '@/components/ui/button'
+import RoleGuard from '@/components/auth/RoleGuard'
+import { Badge } from '@/components/ui/badge'
 import {
   Card,
   CardContent,
@@ -10,15 +22,222 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import RoleGuard from '@/components/auth/RoleGuard'
-import { EmptyState } from '@/features/dashboards/components/dashboard-shared'
-import type { AccountStatus } from '@/features/dashboards/types'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import type {
+  AccountStatus,
+  DashboardRole,
+  ManagedUserItem,
+} from '@/features/dashboards/types'
+import {
+  AccountStatusBadge,
+  EmptyState,
+} from '@/features/dashboards/components/dashboard-shared'
+import {
+  AdminUserApiError,
+  getAllUsers,
+  updateUserRole,
+  updateUserStatus,
+} from '@/features/admin/services/admin-users'
 
-const STATUS_FILTERS: Array<'all' | AccountStatus> = ['all', 'active', 'blocked']
+const STATUS_FILTERS: Array<'all' | AccountStatus> = [
+  'all',
+  'active',
+  'blocked',
+]
+
+const ROLE_LABELS: Record<DashboardRole, string> = {
+  donor: 'Donor',
+  volunteer: 'Volunteer',
+  admin: 'Admin',
+}
+
+const ROLE_BADGE_CLASSES: Record<DashboardRole, string> = {
+  donor: 'border-primary/20 bg-primary/10 text-primary',
+  volunteer:
+    'border-secondary/25 bg-secondary/12 text-secondary dark:text-chart-2',
+  admin:
+    'border-status-pending-border bg-status-pending-bg text-status-pending-fg',
+}
+
+const ALLOWED_ROLE_CHANGES: Record<DashboardRole, DashboardRole[]> = {
+  donor: ['volunteer', 'admin'],
+  volunteer: ['admin'],
+  admin: [],
+}
+
+const ROLE_CONSEQUENCES: Record<DashboardRole, string> = {
+  donor:
+    'Donors can manage their own donation requests and express interest in donating.',
+  volunteer:
+    'Volunteers can view all donation requests and update request statuses only.',
+  admin:
+    'Admins can view all users, block or unblock accounts, change permitted roles, and manage all donation requests.',
+}
+
+function RoleBadge({ role }: { role: DashboardRole }) {
+  return (
+    <Badge
+      variant='outline'
+      className={cn(
+        'rounded-full px-2.5 py-0.5 font-medium',
+        ROLE_BADGE_CLASSES[role]
+      )}
+    >
+      {ROLE_LABELS[role]}
+    </Badge>
+  )
+}
+
+function UsersTableHeader() {
+  return (
+    <TableHeader>
+      <TableRow className='hover:bg-transparent'>
+        <TableHead className='pl-0'>Name</TableHead>
+        <TableHead>Email</TableHead>
+        <TableHead>Role</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead className='pr-0 text-right'>Actions</TableHead>
+      </TableRow>
+    </TableHeader>
+  )
+}
 
 function AllUsersContent() {
   const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>('all')
+  const [users, setUsers] = useState<ManagedUserItem[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [updatingUserId, setUpdatingUserId] = useState<string | null>(null)
+  const [statusDialogUser, setStatusDialogUser] =
+    useState<ManagedUserItem | null>(null)
+  const [roleDialogUser, setRoleDialogUser] =
+    useState<ManagedUserItem | null>(null)
+  const [selectedRole, setSelectedRole] = useState<DashboardRole | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let isActive = true
+
+    getAllUsers(controller.signal)
+      .then((result) => {
+        if (!isActive) return
+
+        setUsers(result)
+      })
+      .catch((requestError: unknown) => {
+        if (
+          !isActive ||
+          (requestError instanceof DOMException &&
+            requestError.name === 'AbortError')
+        ) {
+          return
+        }
+
+        setError(
+          requestError instanceof AdminUserApiError
+            ? requestError.message
+            : 'Users could not be loaded. Please try again.'
+        )
+      })
+      .finally(() => {
+        if (isActive) setIsLoading(false)
+      })
+
+    return () => {
+      isActive = false
+      controller.abort()
+    }
+  }, [reloadKey])
+
+  function reloadUsers() {
+    setIsLoading(true)
+    setError(null)
+    setReloadKey((key) => key + 1)
+  }
+
+  async function handleStatusConfirm() {
+    if (!statusDialogUser) return
+
+    const nextStatus: AccountStatus =
+      statusDialogUser.status === 'active' ? 'blocked' : 'active'
+
+    setUpdatingUserId(statusDialogUser.id)
+
+    try {
+      await updateUserStatus(statusDialogUser.id, nextStatus)
+      toast.success(
+        nextStatus === 'blocked'
+          ? `${statusDialogUser.name || 'User'} has been blocked.`
+          : `${statusDialogUser.name || 'User'} has been unblocked.`
+      )
+      setStatusDialogUser(null)
+      reloadUsers()
+    } catch (requestError) {
+      toast.error(
+        requestError instanceof AdminUserApiError
+          ? requestError.message
+          : 'User status could not be updated. Please try again.'
+      )
+    } finally {
+      setUpdatingUserId(null)
+    }
+  }
+
+  async function handleRoleConfirm() {
+    if (!roleDialogUser || !selectedRole) return
+
+    setUpdatingUserId(roleDialogUser.id)
+
+    try {
+      await updateUserRole(roleDialogUser.id, selectedRole)
+      toast.success(
+        `${roleDialogUser.name || 'User'} is now ${ROLE_LABELS[selectedRole]}.`
+      )
+      setRoleDialogUser(null)
+      setSelectedRole(null)
+      reloadUsers()
+    } catch (requestError) {
+      toast.error(
+        requestError instanceof AdminUserApiError
+          ? requestError.message
+          : 'User role could not be updated. Please try again.'
+      )
+    } finally {
+      setUpdatingUserId(null)
+    }
+  }
+
+  function openRoleDialog(user: ManagedUserItem) {
+    const allowedRoles = ALLOWED_ROLE_CHANGES[user.role]
+    setRoleDialogUser(user)
+    setSelectedRole(allowedRoles[0] ?? null)
+  }
+
+  const filteredUsers =
+    statusFilter === 'all'
+      ? users
+      : users.filter((user) => user.status === statusFilter)
+
+  const isUpdating = Boolean(updatingUserId)
+  const isRefreshing = isLoading && users.length > 0
 
   return (
     <div className='space-y-6'>
@@ -48,6 +267,7 @@ function AllUsersContent() {
                 key={status}
                 type='button'
                 onClick={() => setStatusFilter(status)}
+                aria-pressed={statusFilter === status}
                 className={cn(
                   'rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors',
                   statusFilter === status
@@ -61,18 +281,331 @@ function AllUsersContent() {
           </div>
         </CardHeader>
 
-        <CardContent className='pt-6'>
-          <EmptyState
-            icon={Users}
-            title='No user records loaded'
-            description={
-              statusFilter === 'all'
-                ? 'Registered users and their roles will appear here once the admin users API is connected.'
-                : `No users currently match the "${statusFilter}" status filter.`
-            }
-          />
+        <CardContent className='pt-6' aria-busy={isLoading}>
+          {isLoading && users.length === 0 ? (
+            <div
+              role='status'
+              aria-live='polite'
+              aria-label='Loading users'
+            >
+              <Table>
+                <UsersTableHeader />
+                <TableBody>
+                  {[0, 1, 2, 3].map((item) => (
+                    <TableRow key={item} className='hover:bg-transparent'>
+                      <TableCell className='pl-0'>
+                        <Skeleton className='h-4 w-28' />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-4 w-44' />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-5 w-20 rounded-full' />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-5 w-20 rounded-full' />
+                      </TableCell>
+                      <TableCell className='pr-0'>
+                        <div className='flex justify-end gap-2'>
+                          <Skeleton className='h-8 w-24 rounded-md' />
+                          <Skeleton className='h-8 w-24 rounded-md' />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          ) : error ? (
+            <div
+              role='alert'
+              className='flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-6 py-10 text-center'
+            >
+              <span
+                className='flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive'
+                aria-hidden='true'
+              >
+                <AlertCircle className='size-5' strokeWidth={1.75} />
+              </span>
+              <h3 className='mt-4 font-heading text-base font-semibold text-foreground'>
+                Could not load users
+              </h3>
+              <p className='mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground'>
+                {error}
+              </p>
+              <Button
+                type='button'
+                variant='outline'
+                size='sm'
+                onClick={reloadUsers}
+                className='mt-5 gap-2'
+              >
+                <RefreshCw className='size-3.5' aria-hidden='true' />
+                Try Again
+              </Button>
+            </div>
+          ) : filteredUsers.length === 0 ? (
+            <EmptyState
+              icon={Users}
+              title={
+                users.length === 0 ? 'No users found' : 'No matching users'
+              }
+              description={
+                statusFilter === 'all'
+                  ? 'Registered users will appear here.'
+                  : `No users currently match the "${statusFilter}" status filter.`
+              }
+            />
+          ) : (
+            <div
+              className={cn(
+                'overflow-x-auto transition-opacity',
+                isRefreshing && 'opacity-60'
+              )}
+            >
+              <Table>
+                <UsersTableHeader />
+                <TableBody>
+                  {filteredUsers.map((user) => {
+                    const isUpdatingThisUser = updatingUserId === user.id
+                    const displayName = user.name || 'Unnamed user'
+                    const allowedRoles = ALLOWED_ROLE_CHANGES[user.role]
+
+                    return (
+                      <TableRow key={user.id}>
+                        <TableCell className='pl-0 align-top'>
+                          <span className='font-heading text-sm font-semibold text-foreground'>
+                            {displayName}
+                          </span>
+                        </TableCell>
+
+                        <TableCell className='align-top'>
+                          <span className='text-xs text-muted-foreground'>
+                            {user.email || '—'}
+                          </span>
+                        </TableCell>
+
+                        <TableCell className='align-top'>
+                          <RoleBadge role={user.role} />
+                        </TableCell>
+
+                        <TableCell className='align-top'>
+                          <AccountStatusBadge status={user.status} />
+                        </TableCell>
+
+                        <TableCell className='pr-0 align-top'>
+                          <div className='flex justify-end gap-2'>
+                            {allowedRoles.length > 0 && (
+                              <Button
+                                type='button'
+                                size='sm'
+                                variant='outline'
+                                className='gap-1.5'
+                                disabled={isLoading || isUpdating}
+                                onClick={() => openRoleDialog(user)}
+                              >
+                                {isUpdatingThisUser && roleDialogUser ? (
+                                  <LoaderCircle
+                                    className='size-3.5 animate-spin'
+                                    aria-hidden='true'
+                                  />
+                                ) : (
+                                  <UserCog
+                                    className='size-3.5'
+                                    aria-hidden='true'
+                                  />
+                                )}
+                                Change Role
+                              </Button>
+                            )}
+                            <Button
+                              type='button'
+                              size='sm'
+                              variant={
+                                user.status === 'active'
+                                  ? 'destructive'
+                                  : 'default'
+                              }
+                              className='gap-1.5'
+                              disabled={isLoading || isUpdating}
+                              onClick={() => setStatusDialogUser(user)}
+                            >
+                              {isUpdatingThisUser && statusDialogUser ? (
+                                <LoaderCircle
+                                  className='size-3.5 animate-spin'
+                                  aria-hidden='true'
+                                />
+                              ) : user.status === 'active' ? (
+                                <Ban
+                                  className='size-3.5'
+                                  aria-hidden='true'
+                                />
+                              ) : (
+                                <ShieldCheck
+                                  className='size-3.5'
+                                  aria-hidden='true'
+                                />
+                              )}
+                              {user.status === 'active'
+                                ? 'Block User'
+                                : 'Unblock User'}
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={Boolean(statusDialogUser)}
+        onOpenChange={(open) => {
+          if (!open && !isUpdating) setStatusDialogUser(null)
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle className='font-heading text-base font-semibold'>
+              {statusDialogUser?.status === 'active'
+                ? 'Block User'
+                : 'Unblock User'}
+            </DialogTitle>
+            <DialogDescription>
+              {statusDialogUser?.status === 'active'
+                ? `Block ${statusDialogUser?.name || 'this user'}? Their account status will change to blocked and protected operations will deny access.`
+                : `Unblock ${statusDialogUser?.name || 'this user'}? Their account status will change back to active.`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type='button'
+              variant='outline'
+              disabled={isUpdating}
+              onClick={() => setStatusDialogUser(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type='button'
+              variant={
+                statusDialogUser?.status === 'active'
+                  ? 'destructive'
+                  : 'default'
+              }
+              disabled={isUpdating}
+              aria-busy={isUpdating}
+              onClick={handleStatusConfirm}
+            >
+              {isUpdating ? (
+                <>
+                  <LoaderCircle
+                    className='size-3.5 animate-spin'
+                    aria-hidden='true'
+                  />
+                  Updating...
+                </>
+              ) : statusDialogUser?.status === 'active' ? (
+                'Block User'
+              ) : (
+                'Unblock User'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(roleDialogUser)}
+        onOpenChange={(open) => {
+          if (!open && !isUpdating) {
+            setRoleDialogUser(null)
+            setSelectedRole(null)
+          }
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle className='font-heading text-base font-semibold'>
+              Change Role
+            </DialogTitle>
+            <DialogDescription>
+              Select the new role for{' '}
+              {roleDialogUser?.name || 'this user'}. The backend applies the
+              documented role-change permissions.
+            </DialogDescription>
+          </DialogHeader>
+
+          {roleDialogUser && (
+            <div className='space-y-2'>
+              <p className='text-xs text-muted-foreground'>
+                Current role: {ROLE_LABELS[roleDialogUser.role]}
+              </p>
+              <div className='space-y-2'>
+                {ALLOWED_ROLE_CHANGES[roleDialogUser.role].map((role) => (
+                  <button
+                    key={role}
+                    type='button'
+                    aria-pressed={selectedRole === role}
+                    disabled={isUpdating}
+                    onClick={() => setSelectedRole(role)}
+                    className={cn(
+                      'flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition-colors',
+                      selectedRole === role
+                        ? 'border-primary bg-accent text-accent-foreground'
+                        : 'border-border bg-background text-foreground hover:bg-muted/50'
+                    )}
+                  >
+                    <span>{ROLE_LABELS[role]}</span>
+                    <RoleBadge role={role} />
+                  </button>
+                ))}
+              </div>
+              {selectedRole && (
+                <p className='rounded-lg border border-border/80 bg-muted/30 p-3 text-xs text-muted-foreground'>
+                  {ROLE_CONSEQUENCES[selectedRole]}
+                </p>
+              )}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              type='button'
+              variant='outline'
+              disabled={isUpdating}
+              onClick={() => {
+                setRoleDialogUser(null)
+                setSelectedRole(null)
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type='button'
+              disabled={isUpdating || !selectedRole}
+              aria-busy={isUpdating}
+              onClick={handleRoleConfirm}
+            >
+              {isUpdating ? (
+                <>
+                  <LoaderCircle
+                    className='size-3.5 animate-spin'
+                    aria-hidden='true'
+                  />
+                  Updating...
+                </>
+              ) : (
+                'Confirm Role Change'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
