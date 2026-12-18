@@ -20,8 +20,26 @@ export interface DonationRequestRecord {
   donationTime: string
   requestMessage: string
   status: DonationRequestApiStatus
+  donorName?: string
+  donorEmail?: string
   createdAt?: string
   updatedAt?: string
+}
+
+export interface PublicDonationRequestRecord {
+  id: string
+  recipientName: string
+  bloodGroup: string
+  district: string
+  upazila: string
+  donationDate: string
+  donationTime: string
+  status: DonationRequestApiStatus
+}
+
+export interface PublicDonationRequestsResponse {
+  requests: PublicDonationRequestRecord[]
+  pagination: DonationRequestPagination
 }
 
 export interface DonationRequestPagination {

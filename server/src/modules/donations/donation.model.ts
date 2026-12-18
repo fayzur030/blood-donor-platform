@@ -24,6 +24,9 @@ export interface IDonationRequest {
   donationTime: string;
   requestMessage: string;
   status: DonationRequestStatus;
+  donorAuthUserId?: string;
+  donorName?: string;
+  donorEmail?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -99,6 +102,19 @@ const donationRequestSchema = new Schema<IDonationRequest>(
       default: "pending",
       required: true,
       index: true,
+    },
+    donorAuthUserId: {
+      type: String,
+      trim: true,
+    },
+    donorName: {
+      type: String,
+      trim: true,
+    },
+    donorEmail: {
+      type: String,
+      trim: true,
+      lowercase: true,
     },
   },
   {

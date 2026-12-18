@@ -4,6 +4,7 @@ import type {
   DonationRequestApiStatus,
   DonationRequestPagination,
   DonationRequestRecord,
+  PublicDonationRequestsResponse,
 } from '../types'
 
 const DONATIONS_API_URL = `${API_BASE_URL.replace(/\/$/, '')}/donations`
@@ -116,6 +117,83 @@ export async function getMyDonationRequests(
       pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
     }
   )
+}
+
+export async function getPendingDonationRequests(
+  params: { page?: number; limit?: number } = {},
+  signal?: AbortSignal,
+): Promise<PublicDonationRequestsResponse> {
+  const searchParams = new URLSearchParams()
+
+  if (params.page) searchParams.set('page', String(params.page))
+  if (params.limit) searchParams.set('limit', String(params.limit))
+
+  const query = searchParams.toString()
+  const data = await requestData<PublicDonationRequestsResponse>(
+    `${DONATIONS_API_URL}/pending${query ? `?${query}` : ''}`,
+    {
+      method: 'GET',
+      signal,
+    },
+    'Pending donation requests could not be loaded.',
+  )
+
+  return (
+    data ?? {
+      requests: [],
+      pagination: { page: 1, limit: 9, total: 0, totalPages: 1 },
+    }
+  )
+}
+
+export async function getDonationRequest(
+  donationId: string,
+  signal?: AbortSignal,
+): Promise<DonationRequestRecord> {
+  const data = await requestData<DonationRequestRecord>(
+    `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      signal,
+    },
+    'The donation request could not be loaded.',
+  )
+
+  if (!data) {
+    throw new DonationRequestApiError(
+      'The donation request could not be loaded.',
+      500,
+    )
+  }
+
+  return data
+}
+
+export async function confirmDonationInterest(
+  donationId: string,
+): Promise<DonationRequestRecord> {
+  const data = await requestData<DonationRequestRecord>(
+    `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}/donors`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({}),
+    },
+    'Your donation interest could not be confirmed. Please try again.',
+  )
+
+  if (!data) {
+    throw new DonationRequestApiError(
+      'Your donation interest could not be confirmed. Please try again.',
+      500,
+    )
+  }
+
+  return data
 }
 
 export async function getAllDonationRequests(

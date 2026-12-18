@@ -3,10 +3,13 @@ import type { Request, Response } from 'express'
 import type { AuthenticatedUser } from '../../middlewares/authenticate.js'
 import {
   DonationRequestServiceError,
+  confirmDonationInterest,
   createDonationRequest,
   deleteDonationRequest,
+  getDonationRequest,
   listAllDonationRequests,
   listMyDonationRequests,
+  listPendingDonationRequests,
   updateDonationRequest,
   updateDonationRequestStatus,
   type MyDonationRequestsQuery,
@@ -30,6 +33,21 @@ function formatDonationRequest(request: DonationRequestDocument) {
     status: request.status,
     createdAt: request.createdAt?.toISOString(),
     updatedAt: request.updatedAt?.toISOString(),
+    donorName: request.donorName,
+    donorEmail: request.donorEmail,
+  }
+}
+
+function formatPublicDonationRequest(request: DonationRequestDocument) {
+  return {
+    id: request._id.toString(),
+    recipientName: request.recipientName,
+    bloodGroup: request.bloodGroup,
+    district: request.district,
+    upazila: request.upazila,
+    donationDate: request.donationDate.toISOString().slice(0, 10),
+    donationTime: request.donationTime,
+    status: request.status,
   }
 }
 
@@ -97,6 +115,74 @@ export async function handleListMyDonationRequests(
       res,
       error,
       'Donation requests could not be loaded. Please try again.'
+    )
+  }
+}
+
+export async function handleListPendingDonationRequests(
+  req: Request,
+  res: Response
+) {
+  try {
+    const result = await listPendingDonationRequests(
+      req.query as MyDonationRequestsQuery
+    )
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        requests: result.requests.map(formatPublicDonationRequest),
+        pagination: result.pagination,
+      },
+    })
+  } catch (error) {
+    return sendDonationRequestError(
+      res,
+      error,
+      'Pending donation requests could not be loaded. Please try again.'
+    )
+  }
+}
+
+export async function handleGetDonationRequest(req: Request, res: Response) {
+  try {
+    const viewer = res.locals.authUser as AuthenticatedUser
+    const request = await getDonationRequest(viewer, req.params.donationId)
+
+    return res.status(200).json({
+      success: true,
+      data: formatDonationRequest(request),
+    })
+  } catch (error) {
+    return sendDonationRequestError(
+      res,
+      error,
+      'Donation request details could not be loaded. Please try again.'
+    )
+  }
+}
+
+export async function handleConfirmDonationInterest(
+  req: Request,
+  res: Response
+) {
+  try {
+    const donor = res.locals.authUser as AuthenticatedUser
+    const updated = await confirmDonationInterest(
+      donor,
+      req.params.donationId
+    )
+
+    return res.status(200).json({
+      success: true,
+      message: 'Your donation interest has been confirmed.',
+      data: formatDonationRequest(updated),
+    })
+  } catch (error) {
+    return sendDonationRequestError(
+      res,
+      error,
+      'Your donation interest could not be confirmed. Please try again.'
     )
   }
 }

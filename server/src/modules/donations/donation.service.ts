@@ -197,7 +197,7 @@ function validateDonationRequestInput(body: unknown): DonationRequestInput {
 
 async function assertActiveDonor(
   authUserId: string,
-  action: 'create' | 'manage' = 'manage'
+  action: 'create' | 'manage' | 'donate' = 'manage'
 ) {
   const profile = await Profile.findOne({
     authUserId,
@@ -211,21 +211,24 @@ async function assertActiveDonor(
   }
 
   if (profile.status !== 'active') {
-    throw new DonationRequestServiceError(
-      action === 'create'
-        ? 'Your account is blocked and cannot create donation requests.'
-        : 'Your account is blocked and cannot manage donation requests.',
-      403
-    )
+    const blockedMessages = {
+      create: 'Your account is blocked and cannot create donation requests.',
+      manage: 'Your account is blocked and cannot manage donation requests.',
+      donate:
+        'Your account is blocked and cannot confirm donations for donation requests.',
+    }
+
+    throw new DonationRequestServiceError(blockedMessages[action], 403)
   }
 
   if (profile.role !== 'donor') {
-    throw new DonationRequestServiceError(
-      action === 'create'
-        ? 'Only donors can create donation requests.'
-        : 'Only donors can manage donation requests.',
-      403
-    )
+    const roleMessages = {
+      create: 'Only donors can create donation requests.',
+      manage: 'Only donors can manage donation requests.',
+      donate: 'Only donors can confirm donations for donation requests.',
+    }
+
+    throw new DonationRequestServiceError(roleMessages[action], 403)
   }
 
   return profile
@@ -292,6 +295,13 @@ function parsePositiveInteger(
   return parsed
 }
 
+function parsePaginationQuery(query: MyDonationRequestsQuery) {
+  const page = parsePositiveInteger(query.page, 'page', DEFAULT_PAGE)
+  const limit = parsePositiveInteger(query.limit, 'limit', DEFAULT_LIMIT, MAX_LIMIT)
+
+  return { page, limit }
+}
+
 function parseMyDonationRequestsQuery(query: MyDonationRequestsQuery) {
   const statusValue = query.status
   let status: DonationRequestStatus | undefined
@@ -313,8 +323,7 @@ function parseMyDonationRequestsQuery(query: MyDonationRequestsQuery) {
     status = statusValue as DonationRequestStatus
   }
 
-  const page = parsePositiveInteger(query.page, 'page', DEFAULT_PAGE)
-  const limit = parsePositiveInteger(query.limit, 'limit', DEFAULT_LIMIT, MAX_LIMIT)
+  const { page, limit } = parsePaginationQuery(query)
 
   return { status, page, limit }
 }
@@ -442,6 +451,118 @@ export async function deleteDonationRequest(
   if (!deleted) {
     throw new DonationRequestServiceError('Donation request not found.', 404)
   }
+}
+
+export async function listPendingDonationRequests(
+  query: MyDonationRequestsQuery
+): Promise<{
+  requests: DonationRequestDocument[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
+}> {
+  const { page, limit } = parsePaginationQuery(query)
+  const filter = { status: 'pending' as const }
+  const skip = (page - 1) * limit
+
+  const [requests, total] = await Promise.all([
+    DonationRequest.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit),
+    DonationRequest.countDocuments(filter),
+  ])
+
+  return {
+    requests,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  }
+}
+
+export async function getDonationRequest(
+  viewer: AuthenticatedUser,
+  donationId: unknown
+): Promise<DonationRequestDocument> {
+  const profile = await assertActiveProfile(
+    viewer.authUserId,
+    'Your account is blocked and cannot view donation request details.'
+  )
+
+  const id = parseDonationRequestId(donationId)
+  const request = await DonationRequest.findById(id)
+
+  if (!request) {
+    throw new DonationRequestServiceError('Donation request not found.', 404)
+  }
+
+  if (profile.role === 'donor') {
+    const isRequester = request.requesterAuthUserId === viewer.authUserId
+    const isConfirmedDonor = request.donorAuthUserId === viewer.authUserId
+
+    if (!isRequester && !isConfirmedDonor && request.status !== 'pending') {
+      throw new DonationRequestServiceError('Donation request not found.', 404)
+    }
+  }
+
+  return request
+}
+
+export async function confirmDonationInterest(
+  donor: AuthenticatedUser,
+  donationId: unknown
+): Promise<DonationRequestDocument> {
+  await assertActiveDonor(donor.authUserId, 'donate')
+
+  const id = parseDonationRequestId(donationId)
+  const request = await DonationRequest.findById(id)
+
+  if (!request) {
+    throw new DonationRequestServiceError('Donation request not found.', 404)
+  }
+
+  if (request.requesterAuthUserId === donor.authUserId) {
+    throw new DonationRequestServiceError(
+      'You cannot donate to your own donation request.',
+      403
+    )
+  }
+
+  if (request.status !== 'pending') {
+    throw new DonationRequestServiceError(
+      'Only pending donation requests can be confirmed for donation.',
+      400
+    )
+  }
+
+  const updated = await DonationRequest.findOneAndUpdate(
+    { _id: id, status: 'pending' },
+    {
+      $set: {
+        status: 'inprogress',
+        donorAuthUserId: donor.authUserId,
+        donorName: donor.name,
+        donorEmail: donor.email,
+      },
+    },
+    { returnDocument: 'after', runValidators: true }
+  )
+
+  if (!updated) {
+    throw new DonationRequestServiceError(
+      'Only pending donation requests can be confirmed for donation.',
+      400
+    )
+  }
+
+  return updated
 }
 
 export async function listAllDonationRequests(

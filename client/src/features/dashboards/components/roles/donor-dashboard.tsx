@@ -1,18 +1,23 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
+  AlertCircle,
   ArrowRight,
   Calendar,
   CheckCircle2,
   ClipboardList,
   Clock,
   Droplet,
+  LoaderCircle,
   MapPin,
   PlusCircle,
   RefreshCw,
   UserCircle,
+  XCircle,
 } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -22,11 +27,11 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import type {
   DashboardProfile,
   DashboardUser,
-  DonationRequestItem,
 } from '../../types'
 import { useDashboard } from '../dashboard-context'
 import {
@@ -36,22 +41,111 @@ import {
   StatCard,
 } from '../dashboard-shared'
 import { DashboardWelcome } from '../dashboard-welcome'
+import {
+  DonationRequestApiError,
+  getMyDonationRequests,
+  updateDonationRequestStatus,
+} from '@/features/donations/services/donations'
+import {
+  API_TO_DISPLAY_STATUS,
+  type DonationRequestRecord,
+} from '@/features/donations/types'
 
-interface DonorDashboardHomeProps {
-  requests?: DonationRequestItem[]
+const LATEST_REQUESTS_LIMIT = 50
+const LATEST_REQUESTS_COUNT = 3
+
+interface StatusUpdateState {
+  id: string
+  status: 'done' | 'canceled'
 }
 
-export function DonorDashboardHome({
-  requests = [],
-}: DonorDashboardHomeProps) {
+export function DonorDashboardHome() {
   const { user, profile } = useDashboard()
+  const [requests, setRequests] = useState<DonationRequestRecord[]>([])
+  const [totalRequests, setTotalRequests] = useState(0)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [updatingStatus, setUpdatingStatus] =
+    useState<StatusUpdateState | null>(null)
 
-  const latestThree = requests.slice(0, 3)
-  const pendingCount = requests.filter((r) => r.status === 'Pending').length
+  useEffect(() => {
+    const controller = new AbortController()
+    let isActive = true
+
+    getMyDonationRequests(
+      { page: 1, limit: LATEST_REQUESTS_LIMIT },
+      controller.signal
+    )
+      .then((result) => {
+        if (!isActive) return
+
+        setRequests(result.requests)
+        setTotalRequests(result.pagination.total)
+      })
+      .catch((requestError: unknown) => {
+        if (
+          !isActive ||
+          (requestError instanceof DOMException &&
+            requestError.name === 'AbortError')
+        ) {
+          return
+        }
+
+        setError(
+          requestError instanceof DonationRequestApiError
+            ? requestError.message
+            : 'Your donation requests could not be loaded. Please try again.'
+        )
+      })
+      .finally(() => {
+        if (isActive) setIsLoading(false)
+      })
+
+    return () => {
+      isActive = false
+      controller.abort()
+    }
+  }, [reloadKey])
+
+  function reloadRequests() {
+    setIsLoading(true)
+    setError(null)
+    setReloadKey((key) => key + 1)
+  }
+
+  async function handleStatusChange(
+    request: DonationRequestRecord,
+    status: 'done' | 'canceled'
+  ) {
+    setUpdatingStatus({ id: request.id, status })
+
+    try {
+      await updateDonationRequestStatus(request.id, status)
+      toast.success(
+        status === 'done'
+          ? 'Donation request marked as done.'
+          : 'Donation request canceled.'
+      )
+      reloadRequests()
+    } catch (requestError) {
+      toast.error(
+        requestError instanceof DonationRequestApiError
+          ? requestError.message
+          : 'Unable to update donation request status. Please try again.'
+      )
+    } finally {
+      setUpdatingStatus(null)
+    }
+  }
+
+  const latestThree = requests.slice(0, LATEST_REQUESTS_COUNT)
+  const pendingCount = requests.filter((r) => r.status === 'pending').length
   const inprogressCount = requests.filter(
     (r) => r.status === 'inprogress'
   ).length
-  const doneCount = requests.filter((r) => r.status === 'Done').length
+  const doneCount = requests.filter((r) => r.status === 'done').length
+  const isUpdating = Boolean(updatingStatus)
 
   return (
     <div className='space-y-6'>
@@ -77,7 +171,7 @@ export function DonorDashboardHome({
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
         <StatCard
           title='My Requests'
-          value={requests.length}
+          value={totalRequests}
           description='Total blood requests created'
           icon={ClipboardList}
           tone='primary'
@@ -129,8 +223,55 @@ export function DonorDashboardHome({
             </Link>
           </CardHeader>
 
-          <CardContent className='pt-5'>
-            {latestThree.length === 0 ? (
+          <CardContent className='pt-5' aria-busy={isLoading}>
+            {isLoading && requests.length === 0 ? (
+              <div
+                role='status'
+                aria-live='polite'
+                aria-label='Loading your latest donation requests'
+                className='space-y-3'
+              >
+                {[0, 1, 2].map((item) => (
+                  <div
+                    key={item}
+                    className='rounded-xl border border-border/80 bg-background/60 p-4'
+                  >
+                    <div className='space-y-2.5'>
+                      <Skeleton className='h-5 w-40' />
+                      <Skeleton className='h-3.5 w-56' />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : error ? (
+              <div
+                role='alert'
+                className='flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-6 py-8 text-center'
+              >
+                <span
+                  className='flex size-11 items-center justify-center rounded-full bg-destructive/10 text-destructive'
+                  aria-hidden='true'
+                >
+                  <AlertCircle className='size-5' strokeWidth={1.75} />
+                </span>
+                <h3 className='mt-3 font-heading text-base font-semibold text-foreground'>
+                  Could not load your donation requests
+                </h3>
+                <p className='mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground'>
+                  {error}
+                </p>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  onClick={reloadRequests}
+                  className='mt-4 gap-2'
+                >
+                  <RefreshCw className='size-3.5' aria-hidden='true' />
+                  Try Again
+                </Button>
+              </div>
+            ) : latestThree.length === 0 ? (
               <EmptyState
                 icon={Droplet}
                 title='No donation requests yet'
@@ -149,47 +290,95 @@ export function DonorDashboardHome({
                 }
               />
             ) : (
-              <div className='space-y-3'>
-                {latestThree.map((req) => (
-                  <div
-                    key={req.id}
-                    className='flex flex-col justify-between gap-4 rounded-xl border border-border/80 bg-background/60 p-4 sm:flex-row sm:items-center'
-                  >
-                    <div className='min-w-0 space-y-1.5'>
-                      <div className='flex flex-wrap items-center gap-2'>
-                        <span className='inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-heading text-xs font-bold text-primary'>
-                          {req.bloodGroup}
-                        </span>
-                        <span className='truncate font-heading text-base font-semibold text-foreground'>
-                          {req.recipientName}
-                        </span>
-                        <RequestStatusBadge status={req.status} />
+              <div
+                className={cn(
+                  'space-y-3 transition-opacity',
+                  isLoading && 'opacity-60'
+                )}
+              >
+                {latestThree.map((req) => {
+                  const isUpdatingThisRequest = updatingStatus?.id === req.id
+
+                  return (
+                    <div
+                      key={req.id}
+                      className='flex flex-col justify-between gap-4 rounded-xl border border-border/80 bg-background/60 p-4 sm:flex-row sm:items-center'
+                    >
+                      <div className='min-w-0 space-y-1.5'>
+                        <div className='flex flex-wrap items-center gap-2'>
+                          <span className='inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-heading text-xs font-bold text-primary'>
+                            {req.bloodGroup}
+                          </span>
+                          <span className='truncate font-heading text-base font-semibold text-foreground'>
+                            {req.recipientName}
+                          </span>
+                          <RequestStatusBadge
+                            status={API_TO_DISPLAY_STATUS[req.status]}
+                          />
+                        </div>
+
+                        <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground'>
+                          <span className='inline-flex items-center gap-1'>
+                            <MapPin className='size-3.5' aria-hidden='true' />
+                            {req.hospitalName} • {req.upazila}, {req.district}
+                          </span>
+                          <span className='inline-flex items-center gap-1 tabular-nums'>
+                            <Calendar className='size-3.5' aria-hidden='true' />
+                            {req.donationDate} at {req.donationTime}
+                          </span>
+                        </div>
                       </div>
 
-                      <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground'>
-                        <span className='inline-flex items-center gap-1'>
-                          <MapPin className='size-3.5' aria-hidden='true' />
-                          {req.hospitalName} • {req.upazila}, {req.district}
-                        </span>
-                        <span className='inline-flex items-center gap-1 tabular-nums'>
-                          <Calendar className='size-3.5' aria-hidden='true' />
-                          {req.donationDate} at {req.donationTime}
-                        </span>
-                      </div>
+                      {req.status === 'inprogress' && (
+                        <div className='flex shrink-0 items-center gap-2'>
+                          <Button
+                            type='button'
+                            size='sm'
+                            disabled={isLoading || isUpdating}
+                            className='gap-1.5'
+                            onClick={() => handleStatusChange(req, 'done')}
+                          >
+                            {isUpdatingThisRequest &&
+                            updatingStatus?.status === 'done' ? (
+                              <LoaderCircle
+                                className='size-3.5 animate-spin'
+                                aria-hidden='true'
+                              />
+                            ) : (
+                              <CheckCircle2
+                                className='size-3.5'
+                                aria-hidden='true'
+                              />
+                            )}
+                            Done
+                          </Button>
+                          <Button
+                            type='button'
+                            size='sm'
+                            variant='outline'
+                            disabled={isLoading || isUpdating}
+                            className='gap-1.5'
+                            onClick={() => handleStatusChange(req, 'canceled')}
+                          >
+                            {isUpdatingThisRequest &&
+                            updatingStatus?.status === 'canceled' ? (
+                              <LoaderCircle
+                                className='size-3.5 animate-spin'
+                                aria-hidden='true'
+                              />
+                            ) : (
+                              <XCircle
+                                className='size-3.5'
+                                aria-hidden='true'
+                              />
+                            )}
+                            Cancel
+                          </Button>
+                        </div>
+                      )}
                     </div>
-
-                    {req.status === 'inprogress' && (
-                      <div className='flex shrink-0 items-center gap-2'>
-                        <Button size='sm' variant='default'>
-                          Done
-                        </Button>
-                        <Button size='sm' variant='outline'>
-                          Cancel
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </CardContent>

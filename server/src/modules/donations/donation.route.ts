@@ -2,19 +2,29 @@ import { Router } from "express";
 
 import { authenticate } from "../../middlewares/authenticate.js";
 import {
+  handleConfirmDonationInterest,
   handleCreateDonationRequest,
   handleDeleteDonationRequest,
+  handleGetDonationRequest,
   handleListAllDonationRequests,
   handleListMyDonationRequests,
+  handleListPendingDonationRequests,
   handleUpdateDonationRequest,
   handleUpdateDonationRequestStatus,
 } from "./donation.controller.js";
 
 export const donationsRouter = Router();
 
+donationsRouter.get("/pending", handleListPendingDonationRequests);
 donationsRouter.post("/", authenticate, handleCreateDonationRequest);
 donationsRouter.get("/", authenticate, handleListAllDonationRequests);
 donationsRouter.get("/my", authenticate, handleListMyDonationRequests);
+donationsRouter.get("/:donationId", authenticate, handleGetDonationRequest);
+donationsRouter.post(
+  "/:donationId/donors",
+  authenticate,
+  handleConfirmDonationInterest,
+);
 donationsRouter.patch(
   "/:donationId/status",
   authenticate,
