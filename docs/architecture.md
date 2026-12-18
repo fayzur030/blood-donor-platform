@@ -79,9 +79,31 @@ client/
 
 ## 5. Backend Modular Architecture
 
-**Confirmed:** Express 5, TypeScript, MongoDB, Mongoose, modular pattern. Each feature module should contain model, interface, route, controller, and service responsibilities as requested.
+**Confirmed:** Express 5, TypeScript, MongoDB, Mongoose, modular pattern. Every backend feature module must follow the four-layer structure below:
 
-**Proposed request flow:** Express route → authentication/RBAC and Zod middleware as applicable → controller (HTTP input/output) → service (business rules) → Mongoose model or external provider. Keep cross-cutting configuration in `config`, reusable middleware in `middlewares`, and small shared utilities in `utils`. Avoid a repository layer and unnecessary abstractions.
+1. **Model** — Database schema and model definitions (`*.model.ts`).
+2. **Route** — API endpoint definitions and middleware attachment (`*.route.ts`).
+3. **Controller** — Handles HTTP requests and responses (`*.controller.ts`).
+4. **Service** — Contains business logic and database operations (`*.service.ts`).
+
+**Confirmed request flow:**
+
+```text
+Frontend → Route → Controller → Service → Model → MongoDB
+```
+
+Authentication/RBAC and validation middleware attach at the route layer as applicable. Keep cross-cutting configuration in `config`, reusable middleware in `middlewares`, and small shared utilities in `utils`. Avoid a repository layer and unnecessary abstractions.
+
+**Confirmed module folder structure example:**
+
+```text
+modules/
+└── donations/
+    ├── donation.model.ts
+    ├── donation.route.ts
+    ├── donation.controller.ts
+    └── donation.service.ts
+```
 
 **Confirmed Mongoose development guideline:** Use Mongoose at a beginner-friendly basic level that a MERN Stack beginner can maintain and understand. Keep schemas and models simple, use basic CRUD methods and straightforward queries, and use simple schema validation. Use direct references or string IDs where needed, add only necessary indexes, and keep models within the existing feature modules. Avoid Repository Pattern, complex aggregation pipelines, advanced Mongoose middleware/hooks, complex transactions, unnecessary plugins, and over-engineered database abstractions. This guideline does not change the selected technology stack.
 
@@ -91,7 +113,7 @@ Better Auth's handler and payment webhook route need request bodies preserved as
 
 ## 6. Backend Folder Structure
 
-**Proposed planning structure; no implementation files are created.**
+**Proposed planning structure for the backend.** Feature modules follow the four-layer file convention described in Section 5 (model, route, controller, service).
 
 ```text
 server/
@@ -433,6 +455,7 @@ Adjust sequence after questions and deployment constraints are resolved.
 | Keep Mongoose beginner-friendly: simple models, basic CRUD/validation, straightforward queries, minimal indexes, and no unnecessary abstractions | Confirmed | Makes the database layer maintainable and explainable by a beginner MERN Stack developer while keeping the requested modular structure. |
 | Use Stripe Test Mode | Confirmed decision | Supports development and payment-flow validation without live charges. |
 | Use feature modules without repository layer | Confirmed guideline | Matches requested beginner-friendly modular pattern. |
+| Use a four-layer module structure (Model, Route, Controller, Service) for every backend feature module | Confirmed | Establishes a consistent request flow — Frontend → Route → Controller → Service → Model → MongoDB — and separates HTTP handling from business logic and database operations. |
 | Use `/api/v1` as the global REST API base and organize routes by module | Proposed routing convention | Gives all planned REST endpoints a consistent versioned prefix; paths remain proposals because product requirements define capabilities, not paths. |
 | Leave chart metrics, data exposure, and payment constraints undecided | Open | Requirements do not define them; inventing values would change scope. |
 
