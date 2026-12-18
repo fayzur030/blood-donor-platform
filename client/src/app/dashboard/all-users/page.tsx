@@ -5,15 +5,18 @@ import {
   AlertCircle,
   Ban,
   LoaderCircle,
+  MoreHorizontal,
   RefreshCw,
   ShieldCheck,
   UserCog,
+  UserRound,
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import RoleGuard from '@/components/auth/RoleGuard'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import {
   Card,
@@ -30,6 +33,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -109,13 +119,39 @@ function UsersTableHeader() {
   return (
     <TableHeader>
       <TableRow className='hover:bg-transparent'>
-        <TableHead className='pl-0'>Name</TableHead>
+        <TableHead className='pl-0'>Avatar</TableHead>
+        <TableHead>Name</TableHead>
         <TableHead>Email</TableHead>
         <TableHead>Role</TableHead>
         <TableHead>Status</TableHead>
         <TableHead className='pr-0 text-right'>Actions</TableHead>
       </TableRow>
     </TableHeader>
+  )
+}
+
+function UserAvatar({
+  name,
+  avatar,
+}: {
+  name: string
+  avatar?: string | null
+}) {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join('')
+    .toUpperCase()
+
+  return (
+    <Avatar size='sm'>
+      {avatar && <AvatarImage src={avatar} alt={`${name} avatar`} />}
+      <AvatarFallback>
+        {initials || <UserRound className='size-3.5' aria-hidden='true' />}
+      </AvatarFallback>
+    </Avatar>
   )
 }
 
@@ -294,6 +330,9 @@ function AllUsersContent() {
                   {[0, 1, 2, 3].map((item) => (
                     <TableRow key={item} className='hover:bg-transparent'>
                       <TableCell className='pl-0'>
+                        <Skeleton className='size-6 rounded-full' />
+                      </TableCell>
+                      <TableCell>
                         <Skeleton className='h-4 w-28' />
                       </TableCell>
                       <TableCell>
@@ -306,9 +345,8 @@ function AllUsersContent() {
                         <Skeleton className='h-5 w-20 rounded-full' />
                       </TableCell>
                       <TableCell className='pr-0'>
-                        <div className='flex justify-end gap-2'>
-                          <Skeleton className='h-8 w-24 rounded-md' />
-                          <Skeleton className='h-8 w-24 rounded-md' />
+                        <div className='flex justify-end'>
+                          <Skeleton className='size-7 rounded-md' />
                         </div>
                       </TableCell>
                     </TableRow>
@@ -374,6 +412,13 @@ function AllUsersContent() {
                     return (
                       <TableRow key={user.id}>
                         <TableCell className='pl-0 align-top'>
+                          <UserAvatar
+                            name={displayName}
+                            avatar={user.avatar}
+                          />
+                        </TableCell>
+
+                        <TableCell className='align-top'>
                           <span className='font-heading text-sm font-semibold text-foreground'>
                             {displayName}
                           </span>
@@ -394,62 +439,66 @@ function AllUsersContent() {
                         </TableCell>
 
                         <TableCell className='pr-0 align-top'>
-                          <div className='flex justify-end gap-2'>
-                            {allowedRoles.length > 0 && (
-                              <Button
-                                type='button'
-                                size='sm'
-                                variant='outline'
-                                className='gap-1.5'
-                                disabled={isLoading || isUpdating}
-                                onClick={() => openRoleDialog(user)}
+                          <div className='flex justify-end'>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    type='button'
+                                    variant='ghost'
+                                    size='icon-sm'
+                                    className='text-muted-foreground hover:text-foreground'
+                                    aria-label={`Open actions for ${displayName}`}
+                                    disabled={isLoading || isUpdating}
+                                  />
+                                }
                               >
-                                {isUpdatingThisUser && roleDialogUser ? (
+                                {isUpdatingThisUser ? (
                                   <LoaderCircle
-                                    className='size-3.5 animate-spin'
+                                    className='size-4 animate-spin'
                                     aria-hidden='true'
                                   />
                                 ) : (
-                                  <UserCog
-                                    className='size-3.5'
+                                  <MoreHorizontal
+                                    className='size-4'
                                     aria-hidden='true'
                                   />
                                 )}
-                                Change Role
-                              </Button>
-                            )}
-                            <Button
-                              type='button'
-                              size='sm'
-                              variant={
-                                user.status === 'active'
-                                  ? 'destructive'
-                                  : 'default'
-                              }
-                              className='gap-1.5'
-                              disabled={isLoading || isUpdating}
-                              onClick={() => setStatusDialogUser(user)}
-                            >
-                              {isUpdatingThisUser && statusDialogUser ? (
-                                <LoaderCircle
-                                  className='size-3.5 animate-spin'
-                                  aria-hidden='true'
-                                />
-                              ) : user.status === 'active' ? (
-                                <Ban
-                                  className='size-3.5'
-                                  aria-hidden='true'
-                                />
-                              ) : (
-                                <ShieldCheck
-                                  className='size-3.5'
-                                  aria-hidden='true'
-                                />
-                              )}
-                              {user.status === 'active'
-                                ? 'Block User'
-                                : 'Unblock User'}
-                            </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                align='end'
+                                className='w-44'
+                              >
+                                {allowedRoles.length > 0 && (
+                                  <>
+                                    <DropdownMenuItem
+                                      onClick={() => openRoleDialog(user)}
+                                    >
+                                      <UserCog aria-hidden='true' />
+                                      Change Role
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                  </>
+                                )}
+                                <DropdownMenuItem
+                                  variant={
+                                    user.status === 'active'
+                                      ? 'destructive'
+                                      : 'default'
+                                  }
+                                  onClick={() => setStatusDialogUser(user)}
+                                >
+                                  {user.status === 'active' ? (
+                                    <Ban aria-hidden='true' />
+                                  ) : (
+                                    <ShieldCheck aria-hidden='true' />
+                                  )}
+                                  {user.status === 'active'
+                                    ? 'Block User'
+                                    : 'Unblock User'}
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         </TableCell>
                       </TableRow>
