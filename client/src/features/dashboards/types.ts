@@ -9,6 +9,7 @@ export type DonationRequestStatus =
   | 'Canceled'
 
 export interface DashboardProfile {
+  name?: string | null
   avatar?: string | null
   bloodGroup?: string | null
   district?: string | null

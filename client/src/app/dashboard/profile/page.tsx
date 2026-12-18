@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
-import { Droplet, MapPin, Pencil, Save, User, X } from 'lucide-react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { toast } from 'sonner'
+import { Droplet, LoaderCircle, MapPin, Pencil, Save, User, X } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -24,40 +24,164 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import RoleGuard from '@/components/auth/RoleGuard'
+import { FormFieldError } from '@/features/auth/components/form-field-error'
+import { uploadRegistrationAvatar } from '@/features/auth/services/registration'
+import { BANGLADESH_DISTRICTS } from '@/features/auth/data/bangladesh-locations'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import { AccountStatusBadge } from '@/features/dashboards/components/dashboard-shared'
 import { ROLE_META } from '@/features/dashboards/nav-config'
 import {
-  BANGLADESH_DISTRICTS,
-  BLOOD_GROUPS,
-} from '@/features/auth/data/bangladesh-locations'
+  ProfileApiError,
+  updateOwnProfile,
+} from '@/features/dashboards/services/profile'
 
-function DashboardProfileContent() {
-  const { user, profile, role } = useDashboard()
+const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024
+const ACCEPTED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+type ProfileField = 'name' | 'district' | 'upazila' | 'avatar'
+type ProfileFieldErrors = Partial<Record<ProfileField, string>>
+
+function ProfileManagementContent() {
+  const { user, profile, role, isLoading, updateProfile } = useDashboard()
   const [isEditing, setIsEditing] = useState(false)
-  const [name, setName] = useState(user?.name ?? '')
-  const [bloodGroup, setBloodGroup] = useState(profile.bloodGroup ?? '')
-  const [district, setDistrict] = useState(profile.district ?? '')
-  const [upazila, setUpazila] = useState(profile.upazila ?? '')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [name, setName] = useState('')
+  const [district, setDistrict] = useState('')
+  const [upazila, setUpazila] = useState('')
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({})
+  const [formError, setFormError] = useState<string | null>(null)
 
-  if (role === null) return null
+  useEffect(() => {
+    return () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview)
+    }
+  }, [avatarPreview])
+
+  if (isLoading || role === null) {
+    return (
+      <div role='status' className='flex min-h-[40vh] items-center justify-center'>
+        <span className='flex items-center gap-3 text-sm text-muted-foreground'>
+          <LoaderCircle className='size-5 animate-spin text-primary' aria-hidden='true' />
+          Loading profile…
+        </span>
+      </div>
+    )
+  }
 
   const roleMeta = ROLE_META[role]
   const availableUpazilas =
-    BANGLADESH_DISTRICTS.find((d) => d.name === district)?.upazilas ?? []
+    BANGLADESH_DISTRICTS.find((item) => item.name === district)?.upazilas ?? []
+  const displayedAvatar = avatarPreview ?? profile.avatar
 
   function startEditing() {
-    setName(user?.name ?? '')
-    setBloodGroup(profile.bloodGroup ?? '')
+    setName(profile.name ?? user?.name ?? '')
     setDistrict(profile.district ?? '')
     setUpazila(profile.upazila ?? '')
+    setAvatarFile(null)
+    setAvatarPreview(null)
+    setFieldErrors({})
+    setFormError(null)
     setIsEditing(true)
   }
 
-  function handleSave(e: React.FormEvent) {
-    e.preventDefault()
-    toast.info('Profile update endpoint will be connected in the next phase.')
+  function cancelEditing() {
     setIsEditing(false)
+    setAvatarFile(null)
+    setAvatarPreview(null)
+    setFieldErrors({})
+    setFormError(null)
+  }
+
+  function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null
+    setFieldErrors((current) => ({ ...current, avatar: undefined }))
+
+    if (!file) {
+      setAvatarFile(null)
+      setAvatarPreview(null)
+      return
+    }
+
+    if (!ACCEPTED_AVATAR_TYPES.includes(file.type)) {
+      setFieldErrors((current) => ({
+        ...current,
+        avatar: 'Choose a JPG, PNG, or WEBP image.',
+      }))
+      event.target.value = ''
+      return
+    }
+
+    if (file.size > MAX_AVATAR_SIZE_BYTES) {
+      setFieldErrors((current) => ({
+        ...current,
+        avatar: 'Avatar image must be 2 MB or smaller.',
+      }))
+      event.target.value = ''
+      return
+    }
+
+    setAvatarFile(file)
+    setAvatarPreview(URL.createObjectURL(file))
+  }
+
+  function validateProfile(): ProfileFieldErrors {
+    const errors: ProfileFieldErrors = {}
+
+    if (!name.trim()) errors.name = 'Enter your name.'
+    else if (name.trim().length > 120) {
+      errors.name = 'Name must be 120 characters or fewer.'
+    }
+
+    if (!district) errors.district = 'Select your district.'
+    if (!upazila) errors.upazila = 'Select your upazila.'
+    else if (!availableUpazilas.includes(upazila)) {
+      errors.upazila = 'Choose an upazila in the selected district.'
+    }
+
+    return errors
+  }
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const errors = validateProfile()
+    setFieldErrors((current) => ({ ...current, ...errors }))
+    setFormError(null)
+
+    if (Object.values(errors).some(Boolean) || Object.values(fieldErrors).some(Boolean)) {
+      return
+    }
+
+    setIsSubmitting(true)
+
+    try {
+      const avatar = avatarFile
+        ? await uploadRegistrationAvatar(avatarFile)
+        : (profile.avatar ?? null)
+
+      const updatedProfile = await updateOwnProfile({
+        name: name.trim(),
+        avatar,
+        district,
+        upazila,
+      })
+
+      updateProfile(updatedProfile)
+      setAvatarFile(null)
+      setAvatarPreview(null)
+      setIsEditing(false)
+      toast.success('Profile updated successfully.')
+    } catch (error) {
+      const message =
+        error instanceof ProfileApiError || error instanceof Error
+          ? error.message
+          : 'Profile could not be updated. Please try again.'
+      setFormError(message)
+      toast.error(message)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -72,7 +196,7 @@ function DashboardProfileContent() {
           </p>
         </div>
 
-        {!isEditing && (
+        {!isEditing && profile.status === 'active' && (
           <Button onClick={startEditing} className='gap-2 self-start sm:self-auto'>
             <Pencil className='size-4' aria-hidden='true' />
             Edit Profile
@@ -80,21 +204,26 @@ function DashboardProfileContent() {
         )}
       </div>
 
+      {profile.status !== 'active' && (
+        <div role='alert' className='rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive'>
+          Blocked accounts cannot update profile information.
+        </div>
+      )}
+
       <div className='grid grid-cols-1 gap-6 lg:grid-cols-12'>
-        {/* Profile Summary Card */}
         <Card className='border-border/80 bg-card shadow-none lg:col-span-4'>
           <CardContent className='flex flex-col items-center p-6 text-center'>
             <Avatar className='size-24 border-2 border-primary/25'>
-              <AvatarImage src={profile.avatar ?? undefined} alt='' />
+              <AvatarImage src={displayedAvatar ?? undefined} alt='' />
               <AvatarFallback>
                 <User className='size-10' aria-hidden='true' />
               </AvatarFallback>
             </Avatar>
 
             <h2 className='mt-4 font-heading text-xl font-semibold text-foreground'>
-              {user?.name ?? 'User'}
+              {profile.name ?? user?.name ?? 'User'}
             </h2>
-            <p className='mt-0.5 text-sm text-muted-foreground'>
+            <p className='mt-0.5 break-all text-sm text-muted-foreground'>
               {user?.email ?? 'No email available'}
             </p>
 
@@ -106,8 +235,8 @@ function DashboardProfileContent() {
             </div>
 
             <div className='mt-6 w-full space-y-2.5 border-t border-border/60 pt-5 text-left text-sm'>
-              <div className='flex items-center justify-between'>
-                <span className='inline-flex items-center gap-1.5 text-muted-foreground'>
+              <div className='flex items-center justify-between gap-3'>
+                <span className='inline-flex shrink-0 items-center gap-1.5 text-muted-foreground'>
                   <Droplet className='size-4 text-primary' aria-hidden='true' />
                   Blood Group
                 </span>
@@ -115,77 +244,74 @@ function DashboardProfileContent() {
                   {profile.bloodGroup ?? 'Not set'}
                 </span>
               </div>
-              <div className='flex items-center justify-between'>
-                <span className='inline-flex items-center gap-1.5 text-muted-foreground'>
+              <div className='flex items-center justify-between gap-3'>
+                <span className='inline-flex shrink-0 items-center gap-1.5 text-muted-foreground'>
                   <MapPin className='size-4' aria-hidden='true' />
                   Location
                 </span>
-                <span className='font-medium text-foreground'>
-                  {[profile.upazila, profile.district].filter(Boolean).join(', ') ||
-                    'Not set'}
+                <span className='text-right font-medium text-foreground'>
+                  {[profile.upazila, profile.district].filter(Boolean).join(', ') || 'Not set'}
                 </span>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Profile Details / Edit Form */}
         <Card className='border-border/80 bg-card shadow-none lg:col-span-8'>
           <CardHeader className='border-b border-border/60 pb-4'>
             <CardTitle className='font-heading text-lg font-semibold'>
               Account Details
             </CardTitle>
             <CardDescription>
-              Email address and account role are managed securely by the system.
+              Email, role, and account status are managed by the system.
             </CardDescription>
           </CardHeader>
 
           <CardContent className='pt-6'>
-            <form onSubmit={handleSave} className='space-y-5'>
+            <form onSubmit={handleSave} className='space-y-5' noValidate>
               <div className='grid grid-cols-1 gap-5 sm:grid-cols-2'>
                 <div className='space-y-2'>
                   <Label htmlFor='profile-name'>Full Name</Label>
                   <Input
                     id='profile-name'
-                    value={isEditing ? name : (user?.name ?? '')}
-                    onChange={(e) => setName(e.target.value)}
-                    disabled={!isEditing}
+                    value={isEditing ? name : (profile.name ?? user?.name ?? '')}
+                    onChange={(event) => {
+                      setName(event.target.value)
+                      setFieldErrors((current) => ({ ...current, name: undefined }))
+                    }}
+                    disabled={!isEditing || isSubmitting}
+                    aria-invalid={Boolean(fieldErrors.name)}
+                    aria-describedby={fieldErrors.name ? 'profile-name-error' : undefined}
                   />
+                  <FormFieldError id='profile-name-error' message={fieldErrors.name} />
                 </div>
 
                 <div className='space-y-2'>
                   <Label htmlFor='profile-email'>Email Address</Label>
-                  <Input
-                    id='profile-email'
-                    value={user?.email ?? ''}
-                    disabled
-                  />
+                  <Input id='profile-email' value={user?.email ?? ''} disabled readOnly />
+                  <p className='text-xs text-muted-foreground'>Email is read-only.</p>
                 </div>
 
-                <div className='space-y-2'>
-                  <Label htmlFor='profile-blood-group'>Blood Group</Label>
+                <div className='space-y-2 sm:col-span-2'>
+                  <Label htmlFor='profile-avatar'>Avatar</Label>
                   {isEditing ? (
-                    <Select
-                      value={bloodGroup}
-                      onValueChange={(val) => setBloodGroup(val ?? '')}
-                    >
-                      <SelectTrigger id='profile-blood-group'>
-                        <SelectValue placeholder='Select blood group' />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {BLOOD_GROUPS.map((bg) => (
-                          <SelectItem key={bg} value={bg}>
-                            {bg}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <>
+                      <Input
+                        id='profile-avatar'
+                        type='file'
+                        accept='image/jpeg,image/png,image/webp'
+                        onChange={handleAvatarChange}
+                        disabled={isSubmitting}
+                        aria-invalid={Boolean(fieldErrors.avatar)}
+                        aria-describedby={fieldErrors.avatar ? 'profile-avatar-error' : undefined}
+                      />
+                      <p className='text-xs text-muted-foreground'>
+                        JPG, PNG, or WEBP, up to 2 MB.
+                      </p>
+                      <FormFieldError id='profile-avatar-error' message={fieldErrors.avatar} />
+                    </>
                   ) : (
-                    <Input
-                      id='profile-blood-group'
-                      value={profile.bloodGroup ?? 'Not set'}
-                      disabled
-                    />
+                    <Input id='profile-avatar' value={profile.avatar ?? 'No avatar set'} disabled />
                   )}
                 </div>
 
@@ -194,73 +320,87 @@ function DashboardProfileContent() {
                   {isEditing ? (
                     <Select
                       value={district}
-                      onValueChange={(val) => {
-                        setDistrict(val ?? '')
+                      onValueChange={(value) => {
+                        setDistrict(value ?? '')
                         setUpazila('')
+                        setFieldErrors((current) => ({
+                          ...current,
+                          district: undefined,
+                          upazila: undefined,
+                        }))
                       }}
+                      disabled={isSubmitting}
                     >
-                      <SelectTrigger id='profile-district'>
+                      <SelectTrigger id='profile-district' aria-invalid={Boolean(fieldErrors.district)}>
                         <SelectValue placeholder='Select district' />
                       </SelectTrigger>
                       <SelectContent>
-                        {BANGLADESH_DISTRICTS.map((d) => (
-                          <SelectItem key={d.name} value={d.name}>
-                            {d.name}
+                        {BANGLADESH_DISTRICTS.map((item) => (
+                          <SelectItem key={item.name} value={item.name}>
+                            {item.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   ) : (
-                    <Input
-                      id='profile-district'
-                      value={profile.district ?? 'Not set'}
-                      disabled
-                    />
+                    <Input id='profile-district' value={profile.district ?? 'Not set'} disabled />
                   )}
+                  <FormFieldError id='profile-district-error' message={fieldErrors.district} />
                 </div>
 
-                <div className='space-y-2 sm:col-span-2'>
+                <div className='space-y-2'>
                   <Label htmlFor='profile-upazila'>Upazila</Label>
                   {isEditing ? (
                     <Select
                       value={upazila}
-                      onValueChange={(val) => setUpazila(val ?? '')}
-                      disabled={!district}
+                      onValueChange={(value) => {
+                        setUpazila(value ?? '')
+                        setFieldErrors((current) => ({ ...current, upazila: undefined }))
+                      }}
+                      disabled={!district || isSubmitting}
                     >
-                      <SelectTrigger id='profile-upazila'>
+                      <SelectTrigger id='profile-upazila' aria-invalid={Boolean(fieldErrors.upazila)}>
                         <SelectValue placeholder='Select upazila' />
                       </SelectTrigger>
                       <SelectContent>
-                        {availableUpazilas.map((u) => (
-                          <SelectItem key={u} value={u}>
-                            {u}
+                        {availableUpazilas.map((item) => (
+                          <SelectItem key={item} value={item}>
+                            {item}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   ) : (
-                    <Input
-                      id='profile-upazila'
-                      value={profile.upazila ?? 'Not set'}
-                      disabled
-                    />
+                    <Input id='profile-upazila' value={profile.upazila ?? 'Not set'} disabled />
                   )}
+                  <FormFieldError id='profile-upazila-error' message={fieldErrors.upazila} />
                 </div>
               </div>
+
+              {formError && (
+                <p role='alert' className='rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive'>
+                  {formError}
+                </p>
+              )}
 
               {isEditing && (
                 <div className='flex flex-wrap items-center justify-end gap-3 border-t border-border/60 pt-4'>
                   <Button
                     type='button'
                     variant='outline'
-                    onClick={() => setIsEditing(false)}
+                    onClick={cancelEditing}
+                    disabled={isSubmitting}
                     className='gap-1.5'
                   >
                     <X className='size-4' aria-hidden='true' />
                     Cancel
                   </Button>
-                  <Button type='submit' className='gap-1.5'>
-                    <Save className='size-4' aria-hidden='true' />
+                  <Button type='submit' className='gap-1.5' disabled={isSubmitting} aria-busy={isSubmitting}>
+                    {isSubmitting ? (
+                      <LoaderCircle className='size-4 animate-spin' aria-hidden='true' />
+                    ) : (
+                      <Save className='size-4' aria-hidden='true' />
+                    )}
                     Save Changes
                   </Button>
                 </div>
@@ -276,7 +416,7 @@ function DashboardProfileContent() {
 export default function DashboardProfilePage() {
   return (
     <RoleGuard allowedRoles={['admin', 'donor', 'volunteer']}>
-      <DashboardProfileContent />
+      <ProfileManagementContent />
     </RoleGuard>
   )
 }

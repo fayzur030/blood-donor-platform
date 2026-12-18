@@ -24,6 +24,7 @@ interface DashboardContextValue {
   role: DashboardRole | null
   isAuthenticated: boolean
   isLoading: boolean
+  updateProfile: (profile: Partial<DashboardProfile>) => void
   handleLogout: () => Promise<void>
 }
 
@@ -78,6 +79,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         setLoadedProfile({
           userId,
           data: {
+            name: data?.name ?? null,
             avatar: data?.avatar ?? null,
             bloodGroup: data?.bloodGroup ?? null,
             district: data?.district ?? null,
@@ -105,10 +107,22 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const user: DashboardUser | null = sessionUser
     ? {
         id: sessionUser.id,
-        name: sessionUser.name ?? 'User',
+        name: profile.name ?? sessionUser.name ?? 'User',
         email: sessionUser.email ?? '',
       }
     : null
+
+  function updateProfile(profileUpdates: Partial<DashboardProfile>) {
+    if (!userId) return
+
+    setLoadedProfile((current) => ({
+      userId,
+      data: {
+        ...(current?.userId === userId ? current.data : DEFAULT_PROFILE),
+        ...profileUpdates,
+      },
+    }))
+  }
 
   const handleLogout = async () => {
     try {
@@ -133,6 +147,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         role: profile.role,
         isAuthenticated: Boolean(sessionUser),
         isLoading: isPending || isProfileLoading,
+        updateProfile,
         handleLogout,
       }}
     >
