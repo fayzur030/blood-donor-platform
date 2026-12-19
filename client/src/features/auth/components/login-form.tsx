@@ -26,6 +26,7 @@ export function LoginForm() {
   const [rememberMe, setRememberMe] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const router = useRouter()
+  const { refetch: refreshSession } = authClient.useSession()
 
   const {
     register,
@@ -54,7 +55,12 @@ export function LoginForm() {
         )
         return
       }
+      await refreshSession()
       const session = await authClient.getSession()
+      if (session.error || !session.data?.user) {
+        toast.error('Unable to verify your session. Please try again.')
+        return
+      }
       const name = session.data?.user?.name
 
       toast.success(`Welcome back${name ? `, ${name}` : ''}!`)
