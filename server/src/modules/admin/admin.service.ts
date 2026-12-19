@@ -220,7 +220,9 @@ function assertRoleChangeAllowed(
   const isAllowed =
     (currentRole === "donor" &&
       (nextRole === "volunteer" || nextRole === "admin")) ||
-    (currentRole === "volunteer" && nextRole === "admin");
+    (currentRole === "volunteer" && nextRole === "admin") ||
+    (currentRole === "admin" &&
+      (nextRole === "donor" || nextRole === "volunteer"));
 
   if (!isAllowed) {
     throw new AdminUserServiceError(
@@ -228,7 +230,7 @@ function assertRoleChangeAllowed(
       400,
       {
         role:
-          "Only donors can become volunteers or admins, and volunteers can become admins.",
+          "Allowed role changes are donor to volunteer or admin, volunteer to admin, and admin to donor or volunteer.",
       },
     );
   }
@@ -420,6 +422,14 @@ export async function updateUserStatus(
 
   const status = parseStatusUpdateBody(body);
   const profile = await findTargetProfile(authUserId);
+
+  if (status === "blocked" && profile.authUserId === viewer.authUserId) {
+    throw new AdminUserServiceError(
+      "Admins cannot block their own account.",
+      403,
+    );
+  }
+
   const authUser = await loadAuthUserSummary(profile.authUserId);
 
   profile.status = status;
@@ -441,6 +451,13 @@ export async function updateUserRole(
 
   const nextRole = parseRoleUpdateBody(body);
   const profile = await findTargetProfile(authUserId);
+
+  if (profile.authUserId === viewer.authUserId) {
+    throw new AdminUserServiceError(
+      "Admins cannot change their own role.",
+      403,
+    );
+  }
 
   assertRoleChangeAllowed(profile.role, nextRole);
 
