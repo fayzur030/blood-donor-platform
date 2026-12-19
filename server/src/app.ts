@@ -6,6 +6,7 @@ import { auth } from "./config/better-auth.js";
 import { env } from "./config/env.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import { adminRouter } from "./modules/admin/admin.route.js";
+import { dashboardRouter } from "./modules/dashboard/dashboard.route.js";
 import { donationsRouter } from "./modules/donations/donation.route.js";
 import { healthRouter } from "./modules/health/health.route.js";
 import { usersRouter } from "./modules/users/users.route.js";
@@ -26,6 +27,7 @@ export const createApp = (): Application => {
 
   app.use("/api/v1/users", usersRouter);
   app.use("/api/v1/admin", adminRouter);
+  app.use("/api/v1/dashboard", dashboardRouter);
   app.use("/api/v1/donations", donationsRouter);
 
   app.get("/", (_req: Request, res: Response) => {
