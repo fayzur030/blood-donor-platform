@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 
-import { BANGLADESH_DISTRICTS } from "../../../../shared/bangladesh-locations.js";
+import { BANGLADESH_DISTRICTS } from "../../shared/bangladesh-locations.js";
 import { authDatabase } from "../../config/database.js";
 import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
 import { Profile } from "../users/profile.model.js";
