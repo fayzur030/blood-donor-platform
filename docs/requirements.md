@@ -45,7 +45,7 @@ All permissions must be enforced by the backend. The application has three roles
 
 | Requirement ID | Role | Required permissions and restrictions |
 |---|---|---|
-| RBAC-001 | Admin | View all users; block and unblock users; change a donor to volunteer; change a donor or volunteer to admin; manage all donation requests; view funding information; view dashboard statistics. |
+| RBAC-001 | Admin | View all users; block and unblock users, except cannot block their own account; change other users' roles only as follows: donor to volunteer or admin; volunteer to admin; admin to donor or volunteer. Only active admins can change other users' roles, and an admin cannot change their own role; manage all donation requests; view funding information; view dashboard statistics. |
 | RBAC-002 | Donor | Update own profile; create, edit, delete, and view own requests; view other pending requests; express interest in donating blood. |
 | RBAC-003 | Volunteer | View all donation requests and change their statuses; cannot manage users, change roles, or access admin-only features. |
 | RBAC-004 | All roles | The backend must enforce role permissions for protected operations and prevent unauthorized access. |
