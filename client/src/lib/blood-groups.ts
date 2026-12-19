@@ -1,7 +1,7 @@
 import {
   BLOOD_GROUPS,
   type BloodGroup,
-} from '@/features/auth/data/bangladesh-locations'
+} from '@shared/bangladesh-locations'
 
 export { BLOOD_GROUPS, type BloodGroup }
 

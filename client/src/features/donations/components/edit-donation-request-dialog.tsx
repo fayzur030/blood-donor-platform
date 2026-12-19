@@ -27,7 +27,7 @@ import { FormFieldError } from '@/features/auth/components/form-field-error'
 import {
   BANGLADESH_DISTRICTS,
   BLOOD_GROUPS,
-} from '@/features/auth/data/bangladesh-locations'
+} from '@shared/bangladesh-locations'
 import {
   createDonationRequestSchema,
   type CreateDonationRequestFormValues,

@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 
+import { BANGLADESH_DISTRICTS } from "../../../../shared/bangladesh-locations.js";
 import { authDatabase } from "../../config/database.js";
 import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
 import { Profile } from "../users/profile.model.js";
@@ -83,6 +84,18 @@ function parseDonorSearchFilters(query: DonorSearchQuery): DonorSearchFilters {
   const district = parseOptionalLocation(query.district, "district");
   const upazila = parseOptionalLocation(query.upazila, "upazila");
 
+  const districtEntry = district
+    ? BANGLADESH_DISTRICTS.find((item) => item.name === district)
+    : undefined;
+
+  if (district && !districtEntry) {
+    throw new DonorSearchServiceError(
+      "Select a valid district.",
+      400,
+      { district: "Select a district from the list." },
+    );
+  }
+
   if (!bloodGroup && !district && !upazila) {
     throw new DonorSearchServiceError(
       "Choose at least one filter before searching.",
@@ -96,6 +109,14 @@ function parseDonorSearchFilters(query: DonorSearchQuery): DonorSearchFilters {
       "Select a district before selecting an upazila.",
       400,
       { upazila: "Select a district first." },
+    );
+  }
+
+  if (upazila && !districtEntry?.upazilas.includes(upazila)) {
+    throw new DonorSearchServiceError(
+      "Select a valid upazila for the selected district.",
+      400,
+      { upazila: "Select an upazila from the selected district." },
     );
   }
 

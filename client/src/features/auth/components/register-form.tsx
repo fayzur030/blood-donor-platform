@@ -45,7 +45,7 @@ import { PasswordInput } from '@/features/auth/components/password-input'
 import {
   BANGLADESH_DISTRICTS,
   BLOOD_GROUPS,
-} from '@/features/auth/data/bangladesh-locations'
+} from '@shared/bangladesh-locations'
 import {
   ACCEPTED_AVATAR_EXTENSIONS,
   avatarSchema,

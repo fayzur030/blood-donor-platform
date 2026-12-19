@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { BANGLADESH_DISTRICTS } from '@/features/auth/data/bangladesh-locations'
+import { BANGLADESH_DISTRICTS } from '@shared/bangladesh-locations'
 import {
   DonorSearchApiError,
   searchDonors,
