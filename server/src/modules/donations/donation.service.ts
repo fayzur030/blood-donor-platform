@@ -671,11 +671,14 @@ export async function updateDonationRequestStatus(
     'Your account is blocked and cannot update donation request statuses.'
   )
 
-  if (
-    profile.role !== 'admin' &&
-    profile.role !== 'donor' &&
-    profile.role !== 'volunteer'
-  ) {
+  if (profile.role === 'admin') {
+    throw new DonationRequestServiceError(
+      'Admins cannot update donation request statuses.',
+      403
+    )
+  }
+
+  if (profile.role !== 'donor' && profile.role !== 'volunteer') {
     throw new DonationRequestServiceError(
       'You do not have permission to update donation request statuses.',
       403
@@ -702,7 +705,7 @@ export async function updateDonationRequestStatus(
 
   if (!STATUS_UPDATE_TARGETS.includes(targetStatus as 'done' | 'canceled')) {
     throw new DonationRequestServiceError(
-      'Donors and admins can only mark inprogress requests as done or canceled.',
+      'Donors can only mark inprogress requests as done or canceled.',
       400,
       { status: 'Select a valid status update.' }
     )

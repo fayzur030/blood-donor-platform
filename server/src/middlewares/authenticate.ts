@@ -10,10 +10,11 @@ export type AuthenticatedUser = {
   email: string;
 };
 
-export async function authenticate(
+async function authenticateSession(
   req: Request,
   res: Response,
   next: NextFunction,
+  allowAnonymous: boolean,
 ) {
   try {
     const session = await auth.api.getSession({
@@ -21,6 +22,11 @@ export async function authenticate(
     });
 
     if (!session) {
+      if (allowAnonymous) {
+        next();
+        return;
+      }
+
       res.status(401).json({
         success: false,
         message: "Authentication is required.",
@@ -63,4 +69,20 @@ export async function authenticate(
       message: "Authentication could not be verified. Please try again.",
     });
   }
+}
+
+export function authenticate(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  return authenticateSession(req, res, next, false);
+}
+
+export function authenticateIfPresent(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  return authenticateSession(req, res, next, true);
 }

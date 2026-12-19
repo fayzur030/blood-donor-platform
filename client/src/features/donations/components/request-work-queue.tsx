@@ -821,7 +821,7 @@ export function RequestWorkQueue({
                             <RequestRowActionsMenu
                               request={request}
                               canManageRequests={canManageRequests}
-                              showStatusActions={!isVolunteerAllRequestsView}
+                              showStatusActions={false}
                               volunteerStatusActions={isVolunteerAllRequestsView}
                               updatingStatus={updatingStatus}
                               disabled={isActionDisabled}
@@ -969,7 +969,7 @@ export function RequestWorkQueue({
                                 <RequestRowActionsMenu
                                   request={request}
                                   canManageRequests={canManageRequests}
-                                  showStatusActions={!isVolunteerAllRequestsView}
+                                  showStatusActions={false}
                                   volunteerStatusActions={isVolunteerAllRequestsView}
                                   updatingStatus={updatingStatus}
                                   disabled={isActionDisabled}
