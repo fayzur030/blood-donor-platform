@@ -333,7 +333,7 @@ function parseMyDonationRequestsQuery(query: MyDonationRequestsQuery) {
   return { status, bloodGroup, page, limit }
 }
 
-function parseStatusUpdateBody(body: unknown): (typeof STATUS_UPDATE_TARGETS)[number] {
+function parseStatusUpdateBody(body: unknown): DonationRequestStatus {
   const status =
     typeof body === 'object' && body !== null && !Array.isArray(body)
       ? (body as Record<string, unknown>).status
@@ -341,9 +341,7 @@ function parseStatusUpdateBody(body: unknown): (typeof STATUS_UPDATE_TARGETS)[nu
 
   if (
     typeof status !== 'string' ||
-    !STATUS_UPDATE_TARGETS.includes(
-      status as (typeof STATUS_UPDATE_TARGETS)[number]
-    )
+    !DONATION_REQUEST_STATUSES.includes(status as DonationRequestStatus)
   ) {
     throw new DonationRequestServiceError(
       'Please correct the highlighted fields.',
@@ -352,7 +350,7 @@ function parseStatusUpdateBody(body: unknown): (typeof STATUS_UPDATE_TARGETS)[nu
     )
   }
 
-  return status as (typeof STATUS_UPDATE_TARGETS)[number]
+  return status as DonationRequestStatus
 }
 
 export async function createDonationRequest(
@@ -675,7 +673,8 @@ export async function updateDonationRequestStatus(
 
   if (
     profile.role !== 'admin' &&
-    profile.role !== 'donor'
+    profile.role !== 'donor' &&
+    profile.role !== 'volunteer'
   ) {
     throw new DonationRequestServiceError(
       'You do not have permission to update donation request statuses.',
@@ -695,6 +694,19 @@ export async function updateDonationRequestStatus(
   }
 
   const targetStatus = parseStatusUpdateBody(body)
+
+  if (profile.role === 'volunteer') {
+    request.status = targetStatus
+    return request.save()
+  }
+
+  if (!STATUS_UPDATE_TARGETS.includes(targetStatus as 'done' | 'canceled')) {
+    throw new DonationRequestServiceError(
+      'Donors and admins can only mark inprogress requests as done or canceled.',
+      400,
+      { status: 'Select a valid status update.' }
+    )
+  }
 
   if (request.status !== 'inprogress') {
     throw new DonationRequestServiceError(
