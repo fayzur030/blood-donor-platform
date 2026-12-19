@@ -19,6 +19,7 @@ type DonorSearchFilters = {
 export type DonorSearchResult = {
   id: string;
   name: string;
+  avatar: string | null;
   bloodGroup: string | null;
   district: string | null;
   upazila: string | null;
@@ -41,7 +42,8 @@ function parseOptionalLocation(value: unknown, field: string) {
   if (
     typeof value !== "string" ||
     value.trim().length === 0 ||
-    value.trim().length > 100
+    value.trim().length > 100 ||
+    !/^[\p{L}\p{M} .'-]+$/u.test(value.trim())
   ) {
     throw new DonorSearchServiceError(
       "Select valid donor search filters.",
@@ -54,6 +56,17 @@ function parseOptionalLocation(value: unknown, field: string) {
 }
 
 function parseDonorSearchFilters(query: DonorSearchQuery): DonorSearchFilters {
+  const supportedKeys = new Set(["bloodGroup", "district", "upazila"]);
+  const unsupportedKey = Object.keys(query).find((key) => !supportedKeys.has(key));
+
+  if (unsupportedKey) {
+    throw new DonorSearchServiceError(
+      "Search contains an unsupported filter.",
+      400,
+      { [unsupportedKey]: "This filter is not supported." },
+    );
+  }
+
   let bloodGroup: string | undefined;
 
   if (query.bloodGroup !== undefined && query.bloodGroup !== "") {
@@ -101,7 +114,7 @@ export async function searchDonors(query: DonorSearchQuery) {
   if (filters.upazila) profileFilter.upazila = filters.upazila;
 
   const profiles = await Profile.find(profileFilter)
-    .select("authUserId bloodGroup district upazila")
+    .select("authUserId avatar bloodGroup district upazila")
     .sort({ createdAt: -1, _id: -1 })
     .lean();
 
@@ -131,6 +144,7 @@ export async function searchDonors(query: DonorSearchQuery) {
   return profiles.map((profile) => ({
     id: profile._id.toString(),
     name: namesById.get(profile.authUserId) ?? "Donor",
+    avatar: profile.avatar ?? null,
     bloodGroup: profile.bloodGroup ?? null,
     district: profile.district ?? null,
     upazila: profile.upazila ?? null,
