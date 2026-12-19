@@ -1,0 +1,138 @@
+import { ObjectId } from "mongodb";
+
+import { authDatabase } from "../../config/database.js";
+import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
+import { Profile } from "../users/profile.model.js";
+
+type DonorSearchQuery = {
+  bloodGroup?: unknown;
+  district?: unknown;
+  upazila?: unknown;
+};
+
+type DonorSearchFilters = {
+  bloodGroup?: string;
+  district?: string;
+  upazila?: string;
+};
+
+export type DonorSearchResult = {
+  id: string;
+  name: string;
+  bloodGroup: string | null;
+  district: string | null;
+  upazila: string | null;
+};
+
+export class DonorSearchServiceError extends Error {
+  constructor(
+    message: string,
+    readonly statusCode: number,
+    readonly fieldErrors?: Record<string, string>,
+  ) {
+    super(message);
+    this.name = "DonorSearchServiceError";
+  }
+}
+
+function parseOptionalLocation(value: unknown, field: string) {
+  if (value === undefined || value === "") return undefined;
+
+  if (
+    typeof value !== "string" ||
+    value.trim().length === 0 ||
+    value.trim().length > 100
+  ) {
+    throw new DonorSearchServiceError(
+      "Select valid donor search filters.",
+      400,
+      { [field]: "Select a valid location." },
+    );
+  }
+
+  return value.trim();
+}
+
+function parseDonorSearchFilters(query: DonorSearchQuery): DonorSearchFilters {
+  let bloodGroup: string | undefined;
+
+  if (query.bloodGroup !== undefined && query.bloodGroup !== "") {
+    if (!isAllowedBloodGroup(query.bloodGroup)) {
+      throw new DonorSearchServiceError(
+        "Select valid donor search filters.",
+        400,
+        { bloodGroup: "Select a valid blood group." },
+      );
+    }
+    bloodGroup = query.bloodGroup;
+  }
+
+  const district = parseOptionalLocation(query.district, "district");
+  const upazila = parseOptionalLocation(query.upazila, "upazila");
+
+  if (!bloodGroup && !district && !upazila) {
+    throw new DonorSearchServiceError(
+      "Choose at least one filter before searching.",
+      400,
+      { filters: "Choose a blood group, district, or upazila." },
+    );
+  }
+
+  if (upazila && !district) {
+    throw new DonorSearchServiceError(
+      "Select a district before selecting an upazila.",
+      400,
+      { upazila: "Select a district first." },
+    );
+  }
+
+  return { bloodGroup, district, upazila };
+}
+
+export async function searchDonors(query: DonorSearchQuery) {
+  const filters = parseDonorSearchFilters(query);
+  const profileFilter: Record<string, unknown> = {
+    role: "donor",
+    status: "active",
+  };
+
+  if (filters.bloodGroup) profileFilter.bloodGroup = filters.bloodGroup;
+  if (filters.district) profileFilter.district = filters.district;
+  if (filters.upazila) profileFilter.upazila = filters.upazila;
+
+  const profiles = await Profile.find(profileFilter)
+    .select("authUserId bloodGroup district upazila")
+    .sort({ createdAt: -1, _id: -1 })
+    .lean();
+
+  const authUserIds = profiles
+    .map(({ authUserId }) => authUserId)
+    .filter(ObjectId.isValid)
+    .map((authUserId) => new ObjectId(authUserId));
+
+  const users =
+    authUserIds.length > 0
+      ? await authDatabase
+          .collection("user")
+          .find(
+            { _id: { $in: authUserIds } },
+            { projection: { _id: 1, name: 1 } },
+          )
+          .toArray()
+      : [];
+
+  const namesById = new Map(
+    users.map((user) => [
+      user._id.toString(),
+      typeof user.name === "string" ? user.name : "Donor",
+    ]),
+  );
+
+  return profiles.map((profile) => ({
+    id: profile._id.toString(),
+    name: namesById.get(profile.authUserId) ?? "Donor",
+    bloodGroup: profile.bloodGroup ?? null,
+    district: profile.district ?? null,
+    upazila: profile.upazila ?? null,
+  } satisfies DonorSearchResult));
+}
