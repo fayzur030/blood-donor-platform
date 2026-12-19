@@ -18,7 +18,6 @@ type DonorSearchFilters = {
 };
 
 export type DonorSearchResult = {
-  id: string;
   name: string;
   avatar: string | null;
   bloodGroup: string | null;
@@ -163,7 +162,6 @@ export async function searchDonors(query: DonorSearchQuery) {
   );
 
   return profiles.map((profile) => ({
-    id: profile._id.toString(),
     name: namesById.get(profile.authUserId) ?? "Donor",
     avatar: profile.avatar ?? null,
     bloodGroup: profile.bloodGroup ?? null,
