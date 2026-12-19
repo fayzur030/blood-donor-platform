@@ -359,7 +359,18 @@ export async function createDonationRequest(
   donor: AuthenticatedUser,
   body: unknown
 ): Promise<DonationRequestDocument> {
-  await assertActiveDonor(donor.authUserId, 'create')
+  const profile = await assertActiveProfile(
+    donor.authUserId,
+    'Your account is blocked and cannot create donation requests.'
+  )
+
+  if (profile.role !== 'donor' && profile.role !== 'admin') {
+    throw new DonationRequestServiceError(
+      'Only donors and admins can create donation requests.',
+      403
+    )
+  }
+
   const input = validateDonationRequestInput(body)
 
   return DonationRequest.create({
@@ -664,7 +675,6 @@ export async function updateDonationRequestStatus(
 
   if (
     profile.role !== 'admin' &&
-    profile.role !== 'volunteer' &&
     profile.role !== 'donor'
   ) {
     throw new DonationRequestServiceError(

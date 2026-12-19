@@ -779,23 +779,6 @@ export function RequestWorkQueue({
                                 })
                               }
                             />
-                            {isVolunteerAllRequestsView &&
-                              request.status === 'inprogress' && (
-                                <StatusActionButtons
-                                  request={request}
-                                  updatingStatus={updatingStatus}
-                                  disabled={isActionDisabled}
-                                  onRequestStatusChange={(
-                                    requestRecord,
-                                    status
-                                  ) =>
-                                    setPendingStatusChange({
-                                      request: requestRecord,
-                                      status,
-                                    })
-                                  }
-                                />
-                              )}
                           </div>
                         </div>
                       ) : request.status === 'inprogress' ? (
@@ -946,23 +929,6 @@ export function RequestWorkQueue({
                                     })
                                   }
                                 />
-                                {isVolunteerAllRequestsView &&
-                                  request.status === 'inprogress' && (
-                                    <StatusActionButtons
-                                    request={request}
-                                    updatingStatus={updatingStatus}
-                                    disabled={isActionDisabled}
-                                    onRequestStatusChange={(
-                                      requestRecord,
-                                      status
-                                    ) =>
-                                      setPendingStatusChange({
-                                        request: requestRecord,
-                                        status,
-                                      })
-                                    }
-                                    />
-                                  )}
                               </div>
                             ) : request.status === 'inprogress' ? (
                               <StatusActionButtons

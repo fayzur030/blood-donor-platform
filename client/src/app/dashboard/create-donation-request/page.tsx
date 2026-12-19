@@ -1,6 +1,7 @@
 'use client'
 
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle, PlusCircle } from 'lucide-react'
 import { toast } from 'sonner'
@@ -39,7 +40,8 @@ import {
 } from '@/features/donations/services/donations'
 
 function CreateDonationRequestContent() {
-  const { user } = useDashboard()
+  const { user, role } = useDashboard()
+  const router = useRouter()
 
   const {
     register,
@@ -75,6 +77,9 @@ function CreateDonationRequestContent() {
 
       toast.success('Donation request created successfully.')
       reset()
+      if (role === 'admin') {
+        router.push('/dashboard/all-blood-donation-request')
+      }
     } catch (error) {
       if (error instanceof DonationRequestApiError) {
         if (error.fieldErrors) {
@@ -404,7 +409,10 @@ function CreateDonationRequestContent() {
 
 export default function CreateDonationRequestPage() {
   return (
-    <RoleGuard allowedRoles={['donor']} requireActiveRoles={['donor']}>
+    <RoleGuard
+      allowedRoles={['admin', 'donor']}
+      requireActiveRoles={['admin', 'donor']}
+    >
       <CreateDonationRequestContent />
     </RoleGuard>
   )

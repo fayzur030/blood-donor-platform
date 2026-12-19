@@ -1,6 +1,10 @@
 'use client'
 
+import Link from 'next/link'
+import { PlusCircle } from 'lucide-react'
+
 import RoleGuard from '@/components/auth/RoleGuard'
+import { Button } from '@/components/ui/button'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import { RequestWorkQueue } from '@/features/donations/components/request-work-queue'
 
@@ -10,15 +14,26 @@ function AllBloodDonationRequestsContent() {
 
   return (
     <div className='space-y-6'>
-      <div>
-        <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
-          All Blood Donation Requests
-        </h1>
-        <p className='mt-1 text-body-sm text-muted-foreground'>
-          {isAdmin
-            ? 'View, edit, or manage blood donation requests across the platform.'
-            : 'View all blood donation requests and update their statuses only.'}
-        </p>
+      <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-center'>
+        <div>
+          <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
+            All Blood Donation Requests
+          </h1>
+          <p className='mt-1 text-body-sm text-muted-foreground'>
+            {isAdmin
+              ? 'View, edit, or manage blood donation requests across the platform.'
+              : 'View all blood donation requests. Status updates are unavailable until Volunteer transitions are defined.'}
+          </p>
+        </div>
+        {isAdmin && (
+          <Button
+            render={<Link href='/dashboard/create-donation-request' />}
+            className='gap-2 self-start sm:self-auto'
+          >
+            <PlusCircle className='size-4' aria-hidden='true' />
+            Create Donation Request
+          </Button>
+        )}
       </div>
 
       <RequestWorkQueue
