@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { fromNodeHeaders } from "better-auth/node";
 
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
 import {
@@ -36,12 +37,20 @@ export async function handleGetOwnProfile(_req: Request, res: Response) {
 export async function handleUpdateOwnProfile(req: Request, res: Response) {
   try {
     const viewer = res.locals.authUser as AuthenticatedUser;
-    const profile = await updateOwnProfile(viewer, req.body);
+    const result = await updateOwnProfile(
+      viewer,
+      req.body,
+      fromNodeHeaders(req.headers),
+    );
+
+    for (const cookie of result.setCookies) {
+      res.append("Set-Cookie", cookie);
+    }
 
     return res.status(200).json({
       success: true,
       message: "Profile updated successfully.",
-      data: profile,
+      data: result.profile,
     });
   } catch (error) {
     return sendProfileError(

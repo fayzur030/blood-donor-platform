@@ -3,6 +3,7 @@ import { fromNodeHeaders } from "better-auth/node";
 
 import { auth } from "../../config/better-auth.js";
 import { env } from "../../config/env.js";
+import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
 import { createProfile } from "./profile.service.js";
 
 function isNonEmptyString(value: unknown): value is string {
@@ -42,6 +43,7 @@ export async function registerUser(req: Request, res: ExpressResponse) {
     !isNonEmptyString(bloodGroup) ||
     !isNonEmptyString(district) ||
     !isNonEmptyString(upazila) ||
+    !isAllowedBloodGroup(bloodGroup.trim()) ||
     !isHttpsUrl(avatar)
   ) {
     return res.status(400).json({
@@ -104,7 +106,6 @@ export async function registerUser(req: Request, res: ExpressResponse) {
   try {
     await createProfile({
       authUserId: userId,
-      name: name.trim(),
       avatar: avatar.trim(),
       bloodGroup: bloodGroup.trim(),
       district: district.trim(),

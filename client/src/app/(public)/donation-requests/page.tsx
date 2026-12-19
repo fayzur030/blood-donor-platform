@@ -14,6 +14,7 @@ import {
   Search,
 } from 'lucide-react'
 
+import { BloodGroupChip } from '@/components/shared/blood-group-label'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Card,
@@ -218,9 +219,7 @@ export default function DonationRequestsPage() {
                   />
                   <CardHeader className='pb-4'>
                     <div className='flex items-start justify-between gap-3'>
-                      <span className='inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-heading text-xs font-bold text-primary'>
-                        {request.bloodGroup}
-                      </span>
+                      <BloodGroupChip value={request.bloodGroup} />
                       <RequestStatusBadge
                         status={API_TO_DISPLAY_STATUS[request.status]}
                       />

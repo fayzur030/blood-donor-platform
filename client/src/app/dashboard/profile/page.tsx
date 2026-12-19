@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/select'
 import RoleGuard from '@/components/auth/RoleGuard'
 import { FormFieldError } from '@/features/auth/components/form-field-error'
+import { BloodGroupLabel } from '@/components/shared/blood-group-label'
 import { uploadRegistrationAvatar } from '@/features/auth/services/registration'
 import { BANGLADESH_DISTRICTS } from '@/features/auth/data/bangladesh-locations'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
@@ -240,9 +241,10 @@ function ProfileManagementContent() {
                   <Droplet className='size-4 text-primary' aria-hidden='true' />
                   Blood Group
                 </span>
-                <span className='font-heading font-semibold text-foreground'>
-                  {profile.bloodGroup ?? 'Not set'}
-                </span>
+                <BloodGroupLabel
+                  value={profile.bloodGroup}
+                  className='font-heading font-semibold text-foreground'
+                />
               </div>
               <div className='flex items-center justify-between gap-3'>
                 <span className='inline-flex shrink-0 items-center gap-1.5 text-muted-foreground'>

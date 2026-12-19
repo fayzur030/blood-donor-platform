@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Droplet, MapPin } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
+import { BloodGroupLabel } from '@/components/shared/blood-group-label'
 import { Card, CardContent } from '@/components/ui/card'
 import { ROLE_META } from '../nav-config'
 import type { DashboardProfile, DashboardRole } from '../types'
@@ -40,7 +41,7 @@ export function DashboardWelcome({
                 className='gap-1 border-primary/20 bg-primary/5 text-primary'
               >
                 <Droplet className='size-3' aria-hidden='true' />
-                <span>{profile.bloodGroup}</span>
+                <BloodGroupLabel value={profile.bloodGroup} />
               </Badge>
             )}
 

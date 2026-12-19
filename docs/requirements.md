@@ -132,6 +132,8 @@ All permissions must be enforced by the backend. The application has three roles
 | DASH-008 | A profile section must be provided. Donors must be able to update their own profile. |
 | DASH-009 | Dashboard UI must include charts and graphs and a responsive sidebar. The exact chart measures are unspecified (see OQ-006). |
 
+**Shared All Blood Donation Requests page:** The Admin and Volunteer all-requests views are served at `/dashboard/all-blood-donation-request` with the same listing UI and filtering functionality (status and blood group filters with backend pagination). Volunteers can only view all requests and update request statuses; create, edit, delete, and other admin management actions must remain unavailable and be rejected by the backend. The legacy plural path `/dashboard/all-blood-donation-requests` redirects to the required singular route.
+
 ## 10. Donation Request Requirements
 
 | ID | Requirement |

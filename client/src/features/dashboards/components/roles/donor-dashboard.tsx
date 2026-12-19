@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { BloodGroupChip, BloodGroupLabel } from '@/components/shared/blood-group-label'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Card,
@@ -306,9 +307,7 @@ export function DonorDashboardHome() {
                     >
                       <div className='min-w-0 space-y-1.5'>
                         <div className='flex flex-wrap items-center gap-2'>
-                          <span className='inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-heading text-xs font-bold text-primary'>
-                            {req.bloodGroup}
-                          </span>
+                          <BloodGroupChip value={req.bloodGroup} />
                           <span className='truncate font-heading text-base font-semibold text-foreground'>
                             {req.recipientName}
                           </span>
@@ -423,7 +422,7 @@ function DonorProfileCard({
           <div className='flex items-center justify-between gap-2'>
             <dt className='text-muted-foreground'>Blood Group</dt>
             <dd className='font-heading font-semibold text-primary'>
-              {profile.bloodGroup ?? 'Not set'}
+              <BloodGroupLabel value={profile.bloodGroup} />
             </dd>
           </div>
           <div className='flex items-center justify-between gap-2'>

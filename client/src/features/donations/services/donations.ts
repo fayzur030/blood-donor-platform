@@ -30,6 +30,7 @@ export interface MyDonationRequestsResponse {
 
 export interface ListMyDonationRequestsParams {
   status?: DonationRequestApiStatus
+  bloodGroup?: string
   page?: number
   limit?: number
 }
@@ -97,6 +98,7 @@ export async function getMyDonationRequests(
   const searchParams = new URLSearchParams()
 
   if (params.status) searchParams.set('status', params.status)
+  if (params.bloodGroup) searchParams.set('bloodGroup', params.bloodGroup)
   if (params.page) searchParams.set('page', String(params.page))
   if (params.limit) searchParams.set('limit', String(params.limit))
 
@@ -203,6 +205,7 @@ export async function getAllDonationRequests(
   const searchParams = new URLSearchParams()
 
   if (params.status) searchParams.set('status', params.status)
+  if (params.bloodGroup) searchParams.set('bloodGroup', params.bloodGroup)
   if (params.page) searchParams.set('page', String(params.page))
   if (params.limit) searchParams.set('limit', String(params.limit))
 

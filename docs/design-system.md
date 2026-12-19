@@ -877,10 +877,13 @@ Home:
 
 All requests:
 
+- Served at `/dashboard/all-blood-donation-request` for both Admin and Volunteer with the same listing UI, status and blood-group filters, pagination, and responsive card/table behavior.
 - Dense but breathable operational view.
 - Filters for status and blood group if the final product supports them.
 - Clear status transitions and confirmation for destructive or irreversible actions.
 - Empty, loading, and error states are explicit.
+- Actions are permission-aware within the shared listing: Admin keeps request management actions; Volunteer sees only view details and status actions, with no create, edit, delete, or other admin controls.
+- Do not render Volunteer management controls as a security boundary; the backend rejects unsupported Volunteer mutations.
 
 ### 11.5 Admin dashboard
 
@@ -902,6 +905,7 @@ All users:
 
 All requests:
 
+- Uses the same `/dashboard/all-blood-donation-request` shared listing and filters as the Volunteer view, with Admin-only management actions kept permission-aware.
 - Table with status, blood group, recipient, location, date, owner, and actions.
 - Admin management actions are explicit and permission-aware.
 - Mobile becomes a card list.

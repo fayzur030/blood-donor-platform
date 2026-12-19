@@ -50,9 +50,9 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         icon: UserCircle,
       },
       {
-        id: 'all-blood-donation-requests',
+        id: 'all-blood-donation-request',
         label: 'All Blood Donation Requests',
-        href: '/dashboard/all-blood-donation-requests',
+        href: '/dashboard/all-blood-donation-request',
         icon: Droplets,
       },
     ],
@@ -76,7 +76,7 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         icon: Users,
       },
       {
-        id: 'all-blood-donation-requests',
+        id: 'all-blood-donation-request',
         label: 'All Blood Donation Requests',
         href: '/dashboard/all-blood-donation-request',
         icon: Droplets,
@@ -123,7 +123,6 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
   '/dashboard/profile': 'Profile',
   '/dashboard/my-donation-requests': 'My Donation Requests',
   '/dashboard/create-donation-request': 'Create Donation Request',
-  '/dashboard/all-blood-donation-requests': 'All Blood Donation Requests',
   '/dashboard/all-blood-donation-request': 'All Blood Donation Requests',
   '/dashboard/all-users': 'All Users',
 }

@@ -17,6 +17,10 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import {
+  BloodGroupChip,
+  BloodGroupLabel,
+} from '@/components/shared/blood-group-label'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Card,
@@ -352,9 +356,7 @@ export function DonationRequestDetails({
             </div>
 
             <div className='flex flex-wrap items-center gap-2'>
-              <span className='inline-flex items-center rounded-md bg-primary/10 px-2.5 py-1 font-heading text-xs font-bold text-primary'>
-                {request.bloodGroup}
-              </span>
+              <BloodGroupChip value={request.bloodGroup} className='px-2.5 py-1' />
               <RequestStatusBadge
                 status={API_TO_DISPLAY_STATUS[request.status]}
               />
@@ -369,7 +371,9 @@ export function DonationRequestDetails({
             </DetailItem>
 
             <DetailItem label='Blood Group'>
-              <p className='font-medium'>{request.bloodGroup}</p>
+              <p className='font-medium'>
+                <BloodGroupLabel value={request.bloodGroup} />
+              </p>
             </DetailItem>
 
             <DetailItem label='Donation Date & Time'>
@@ -515,7 +519,7 @@ export function DonationRequestDetails({
               <span className='font-medium text-foreground'>
                 {request.recipientName}
               </span>{' '}
-              • {request.bloodGroup} • {request.upazila}, {request.district}
+              • <BloodGroupLabel value={request.bloodGroup} /> • {request.upazila}, {request.district}
             </p>
             <p className='text-muted-foreground'>
               {request.hospitalName}

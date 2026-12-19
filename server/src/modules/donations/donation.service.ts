@@ -1,6 +1,7 @@
 import { isValidObjectId } from 'mongoose'
 
 import type { AuthenticatedUser } from '../../middlewares/authenticate.js'
+import { isAllowedBloodGroup } from '../../utils/blood-groups.js'
 import { Profile } from '../users/profile.model.js'
 import {
   DONATION_REQUEST_STATUSES,
@@ -8,17 +9,6 @@ import {
   type DonationRequestDocument,
   type DonationRequestStatus,
 } from './donation.model.js'
-
-const ALLOWED_BLOOD_GROUPS = [
-  'A+',
-  'A-',
-  'B+',
-  'B-',
-  'AB+',
-  'AB-',
-  'O+',
-  'O-',
-] as const
 
 const STATUS_UPDATE_TARGETS = ['done', 'canceled'] as const
 
@@ -42,6 +32,7 @@ type FieldErrors = Record<string, string>
 
 export type MyDonationRequestsQuery = {
   status?: unknown
+  bloodGroup?: unknown
   page?: unknown
   limit?: unknown
 }
@@ -151,12 +142,7 @@ function validateDonationRequestInput(body: unknown): DonationRequestInput {
     errors
   )
 
-  if (
-    bloodGroup &&
-    !ALLOWED_BLOOD_GROUPS.includes(
-      bloodGroup as (typeof ALLOWED_BLOOD_GROUPS)[number]
-    )
-  ) {
+  if (bloodGroup && !isAllowedBloodGroup(bloodGroup)) {
     errors.bloodGroup = 'Select a valid blood group.'
   }
 
@@ -323,9 +309,28 @@ function parseMyDonationRequestsQuery(query: MyDonationRequestsQuery) {
     status = statusValue as DonationRequestStatus
   }
 
+  const bloodGroupValue = query.bloodGroup
+  let bloodGroup: string | undefined
+
+  if (
+    bloodGroupValue !== undefined &&
+    bloodGroupValue !== '' &&
+    bloodGroupValue !== 'all'
+  ) {
+    if (typeof bloodGroupValue !== 'string' || !isAllowedBloodGroup(bloodGroupValue)) {
+      throw new DonationRequestServiceError(
+        'Please correct the highlighted fields.',
+        400,
+        { bloodGroup: 'Select a valid blood group.' }
+      )
+    }
+
+    bloodGroup = bloodGroupValue
+  }
+
   const { page, limit } = parsePaginationQuery(query)
 
-  return { status, page, limit }
+  return { status, bloodGroup, page, limit }
 }
 
 function parseStatusUpdateBody(body: unknown): (typeof STATUS_UPDATE_TARGETS)[number] {
@@ -380,13 +385,18 @@ export async function listMyDonationRequests(
 }> {
   await assertActiveDonor(donor.authUserId)
 
-  const { status, page, limit } = parseMyDonationRequestsQuery(query)
+  const { status, bloodGroup, page, limit } =
+    parseMyDonationRequestsQuery(query)
   const filter: Record<string, unknown> = {
     requesterAuthUserId: donor.authUserId,
   }
 
   if (status) {
     filter.status = status
+  }
+
+  if (bloodGroup) {
+    filter.bloodGroup = bloodGroup
   }
 
   const skip = (page - 1) * limit
@@ -609,11 +619,16 @@ export async function listAllDonationRequests(
     )
   }
 
-  const { status, page, limit } = parseMyDonationRequestsQuery(query)
+  const { status, bloodGroup, page, limit } =
+    parseMyDonationRequestsQuery(query)
   const filter: Record<string, unknown> = {}
 
   if (status) {
     filter.status = status
+  }
+
+  if (bloodGroup) {
+    filter.bloodGroup = bloodGroup
   }
 
   const skip = (page - 1) * limit

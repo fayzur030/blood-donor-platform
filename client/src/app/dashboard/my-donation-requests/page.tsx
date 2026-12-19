@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { BloodGroupChip } from '@/components/shared/blood-group-label'
 import { Button, buttonVariants } from '@/components/ui/button'
 import RoleGuard from '@/components/auth/RoleGuard'
 import {
@@ -145,9 +146,7 @@ function ViewDonationRequestDialog({
             <p className='text-xs font-medium text-muted-foreground'>
               Blood Group
             </p>
-            <span className='inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-heading text-xs font-bold text-primary'>
-              {request.bloodGroup}
-            </span>
+            <BloodGroupChip value={request.bloodGroup} />
           </div>
 
           <div className='space-y-1'>
@@ -531,9 +530,7 @@ function MyDonationRequestsContent() {
                           </TableCell>
 
                           <TableCell className='align-top'>
-                            <span className='inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-heading text-xs font-bold text-primary'>
-                              {request.bloodGroup}
-                            </span>
+                            <BloodGroupChip value={request.bloodGroup} />
                           </TableCell>
 
                           <TableCell className='whitespace-normal align-top'>

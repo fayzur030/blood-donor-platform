@@ -299,8 +299,10 @@ These RESTful paths and methods are proposals, not a final API contract. Resourc
 | `/dashboard/admin` | Admin home | **Proposed.** User/funding/request totals and statistics. |
 | `/dashboard/admin/users` | All users | **Proposed.** Admin user management. |
 | `/dashboard/admin/donation-requests` | All requests | **Proposed.** Admin request management. |
+| `/dashboard/all-blood-donation-request` | All Blood Donation Requests | **Confirmed.** Shared Admin/Volunteer listing at the required route with the same status and blood-group filters, pagination, and responsive listing UI. Admin management actions remain permission-aware; Volunteer actions are limited to viewing requests and updating statuses. Backend authorization rejects Volunteer edit, delete, create, and admin-management operations. |
+| `/dashboard/all-blood-donation-requests` | Legacy All Requests redirect | Redirects to `/dashboard/all-blood-donation-request` so older links keep working. |
 
-Dashboard paths are proposals because the product defines menus and roles, not URLs. Inaccessible routes must be rejected by the API regardless of frontend guards.
+Dashboard paths are proposals because the product defines menus and roles, not URLs, except `/dashboard/all-blood-donation-request` above. Inaccessible routes must be rejected by the API regardless of frontend guards.
 
 ## 15. Dashboard Layout Planning for All Three Roles
 
