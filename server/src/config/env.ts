@@ -40,6 +40,30 @@ if (betterAuthSecret.length < 32) {
 
 const mongodbUri = requiredEnv("MONGODB_URI");
 const imagebbApiKey = requiredEnv("IMAGEBB_API_KEY");
+const isProduction = process.env.NODE_ENV === "production";
+
+function configuredOriginOrDefault(
+  configuredValue: string | undefined,
+  productionDefault: string,
+  developmentDefault: string,
+) {
+  const value = configuredValue?.trim();
+
+  if (!value) return isProduction ? productionDefault : developmentDefault;
+
+  if (isProduction) {
+    try {
+      const hostname = new URL(value).hostname;
+      if (["localhost", "127.0.0.1", "[::1]"].includes(hostname)) {
+        return productionDefault;
+      }
+    } catch {
+      // Let parseHttpUrl return the configuration error for malformed values.
+    }
+  }
+
+  return value;
+}
 let parsedMongoUri: URL;
 
 try {
@@ -60,14 +84,22 @@ export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   clientUrl: parseHttpUrl(
     "CLIENT_URL",
-    process.env.CLIENT_URL ?? "http://localhost:3000",
+    configuredOriginOrDefault(
+      process.env.CLIENT_URL,
+      "https://rokto-bondhu-client.vercel.app",
+      "http://localhost:3000",
+    ),
   ),
   mongodbUri,
   imagebbApiKey,
   betterAuthSecret,
   betterAuthUrl: parseHttpUrl(
     "BETTER_AUTH_URL",
-    process.env.BETTER_AUTH_URL ?? "http://localhost:5000",
+    configuredOriginOrDefault(
+      process.env.BETTER_AUTH_URL,
+      "https://rokto-bondhu-server.vercel.app",
+      "http://localhost:5000",
+    ),
   ),
   authBasePath: "/api/v1/auth",
 };

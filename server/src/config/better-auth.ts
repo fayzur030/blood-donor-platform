@@ -11,6 +11,12 @@ export const auth = betterAuth({
   basePath: env.authBasePath,
   secret: env.betterAuthSecret,
   trustedOrigins: [env.clientUrl],
+  advanced: {
+    defaultCookieAttributes: {
+      sameSite: env.nodeEnv === "production" ? "none" : "lax",
+      secure: env.nodeEnv === "production",
+    },
+  },
   database: mongodbAdapter(authDatabase),
   emailAndPassword: {
     enabled: true,
