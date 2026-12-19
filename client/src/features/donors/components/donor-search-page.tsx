@@ -447,8 +447,10 @@ export function DonorSearchPage() {
           </div>
         ) : (
           <ul className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
-            {results.map((donor) => (
-              <li key={donor.id}>
+            {results.map((donor, index) => (
+              <li
+                key={`${donor.name}-${donor.bloodGroup}-${donor.district}-${donor.upazila}-${index}`}
+              >
                 <Card className='h-full border-border/80 bg-card shadow-none'>
                   <CardContent className='flex h-full flex-col gap-4 pt-5'>
                     <div className='flex items-start justify-between gap-3'>

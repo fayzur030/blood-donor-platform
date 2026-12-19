@@ -9,7 +9,6 @@ export interface DonorSearchFilters {
 }
 
 export interface DonorSearchResult {
-  id: string
   name: string
   avatar: string | null
   bloodGroup: string | null
