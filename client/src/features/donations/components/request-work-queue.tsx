@@ -75,6 +75,7 @@ import {
 import {
   API_TO_DISPLAY_STATUS,
   DISPLAY_TO_API_STATUS,
+  type DonationRequestApiStatus,
   type DonationRequestPagination,
   type DonationRequestRecord,
 } from '@/features/donations/types'
@@ -95,15 +96,21 @@ const STATUS_FILTERS: readonly StatusFilter[] = [
   'Done',
   'Canceled',
 ]
+const ALL_REQUEST_STATUSES: readonly DonationRequestApiStatus[] = [
+  'pending',
+  'inprogress',
+  'done',
+  'canceled',
+]
 
 interface StatusUpdateState {
   id: string
-  status: 'done' | 'canceled'
+  status: DonationRequestApiStatus
 }
 
 interface PendingStatusChange {
   request: DonationRequestRecord
-  status: 'done' | 'canceled'
+  status: DonationRequestApiStatus
 }
 
 type RequestWorkQueueVariant = 'dashboard' | 'all-requests'
@@ -189,6 +196,7 @@ function RequestRowActionsMenu({
   onDelete,
   onRequestStatusChange,
   showStatusActions = true,
+  volunteerStatusActions = false,
 }: {
   request: DonationRequestRecord
   canManageRequests: boolean
@@ -199,9 +207,10 @@ function RequestRowActionsMenu({
   onDelete: (request: DonationRequestRecord) => void
   onRequestStatusChange: (
     request: DonationRequestRecord,
-    status: 'done' | 'canceled'
+    status: DonationRequestApiStatus
   ) => void
   showStatusActions?: boolean
+  volunteerStatusActions?: boolean
 }) {
   const isUpdatingThisRow = updatingStatus?.id === request.id
 
@@ -271,6 +280,23 @@ function RequestRowActionsMenu({
               <XCircle aria-hidden='true' />
               Cancel
             </DropdownMenuItem>
+          </>
+        )}
+
+        {volunteerStatusActions && (
+          <>
+            <DropdownMenuSeparator />
+            {ALL_REQUEST_STATUSES.filter(
+              (status) => status !== request.status
+            ).map((status) => (
+              <DropdownMenuItem
+                key={status}
+                onClick={() => onRequestStatusChange(request, status)}
+                aria-label={`Change donation request for ${request.recipientName} to ${API_TO_DISPLAY_STATUS[status]}`}
+              >
+                {API_TO_DISPLAY_STATUS[status]}
+              </DropdownMenuItem>
+            ))}
           </>
         )}
       </DropdownMenuContent>
@@ -416,8 +442,9 @@ export function RequestWorkQueue({
 
     try {
       await updateDonationRequestStatus(request.id, status)
-      const statusMessage =
-        status === 'done'
+      const statusMessage = isVolunteerAllRequestsView
+        ? `Donation request for ${request.recipientName} status changed to ${API_TO_DISPLAY_STATUS[status]}.`
+        : status === 'done'
           ? `Donation request for ${request.recipientName} marked as done.`
           : `Donation request for ${request.recipientName} canceled.`
       toast.success(statusMessage)
@@ -425,8 +452,13 @@ export function RequestWorkQueue({
       setPendingStatusChange(null)
       onStatusChanged?.()
 
+      const requestLeavesSelectedFilter =
+        selectedStatus !== 'All' &&
+        DISPLAY_TO_API_STATUS[selectedStatus] === request.status &&
+        status !== request.status
+
       if (
-        selectedStatus === 'inprogress' &&
+        requestLeavesSelectedFilter &&
         requests.length === 1 &&
         page > 1
       ) {
@@ -490,6 +522,9 @@ export function RequestWorkQueue({
   const isVolunteerAllRequestsView =
     isAllRequestsView && role === 'volunteer'
   const isUpdating = updatingStatus !== null
+  const pendingStatusLabel = pendingStatusChange
+    ? API_TO_DISPLAY_STATUS[pendingStatusChange.status]
+    : null
 
   return (
     <Card className='border-border/80 bg-card shadow-none'>
@@ -767,6 +802,7 @@ export function RequestWorkQueue({
                               request={request}
                               canManageRequests={canManageRequests}
                               showStatusActions={!isVolunteerAllRequestsView}
+                              volunteerStatusActions={isVolunteerAllRequestsView}
                               updatingStatus={updatingStatus}
                               disabled={isActionDisabled}
                               onView={setViewingRequest}
@@ -914,6 +950,7 @@ export function RequestWorkQueue({
                                   request={request}
                                   canManageRequests={canManageRequests}
                                   showStatusActions={!isVolunteerAllRequestsView}
+                                  volunteerStatusActions={isVolunteerAllRequestsView}
                                   updatingStatus={updatingStatus}
                                   disabled={isActionDisabled}
                                   onView={setViewingRequest}
@@ -1011,17 +1048,35 @@ export function RequestWorkQueue({
         <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle className='font-heading text-base font-semibold'>
-              {pendingStatusChange?.status === 'done'
-                ? 'Mark Request as Done'
-                : 'Cancel Donation Request'}
+              {isVolunteerAllRequestsView
+                ? 'Update Donation Request Status'
+                : pendingStatusChange?.status === 'done'
+                  ? 'Mark Request as Done'
+                  : 'Cancel Donation Request'}
             </DialogTitle>
             <DialogDescription>
-              {pendingStatusChange?.status === 'done'
-                ? `Mark the donation request for ${pendingStatusChange.request.recipientName} as Done?`
-                : `Cancel the donation request for ${pendingStatusChange?.request.recipientName}?`}{' '}
-              {pendingStatusChange?.status === 'done'
-                ? 'This updates the in-progress request to Done and cannot be undone here.'
-                : 'This updates the in-progress request to Canceled and cannot be undone here.'}
+              {isVolunteerAllRequestsView && pendingStatusChange ? (
+                <>
+                  Change the request for{' '}
+                  {pendingStatusChange.request.recipientName} from{' '}
+                  {API_TO_DISPLAY_STATUS[pendingStatusChange.request.status]} to{' '}
+                  {pendingStatusLabel}?
+                </>
+              ) : pendingStatusChange?.status === 'done' ? (
+                <>
+                  Mark the donation request for{' '}
+                  {pendingStatusChange.request.recipientName} as Done? This
+                  updates the in-progress request to Done and cannot be undone
+                  here.
+                </>
+              ) : (
+                <>
+                  Cancel the donation request for{' '}
+                  {pendingStatusChange?.request.recipientName}? This updates
+                  the in-progress request to Canceled and cannot be undone
+                  here.
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -1050,16 +1105,18 @@ export function RequestWorkQueue({
                   className='size-3.5 animate-spin'
                   aria-hidden='true'
                 />
-              ) : pendingStatusChange?.status === 'done' ? (
+              ) : pendingStatusChange?.status !== 'canceled' ? (
                 <CheckCircle2 className='size-3.5' aria-hidden='true' />
               ) : (
                 <XCircle className='size-3.5' aria-hidden='true' />
               )}
               {isUpdating
                 ? 'Updating…'
-                : pendingStatusChange?.status === 'done'
-                  ? 'Mark as Done'
-                  : 'Cancel Request'}
+                : isVolunteerAllRequestsView
+                  ? `Set to ${pendingStatusLabel}`
+                  : pendingStatusChange?.status === 'done'
+                    ? 'Mark as Done'
+                    : 'Cancel Request'}
             </Button>
           </DialogFooter>
         </DialogContent>

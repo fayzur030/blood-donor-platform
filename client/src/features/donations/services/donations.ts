@@ -261,7 +261,7 @@ export async function deleteDonationRequest(
 
 export async function updateDonationRequestStatus(
   donationId: string,
-  status: 'done' | 'canceled',
+  status: DonationRequestApiStatus,
 ): Promise<void> {
   await requestData(
     `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}/status`,

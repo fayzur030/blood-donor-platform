@@ -22,7 +22,7 @@ function AllBloodDonationRequestsContent() {
           <p className='mt-1 text-body-sm text-muted-foreground'>
             {isAdmin
               ? 'View, edit, or manage blood donation requests across the platform.'
-              : 'View all blood donation requests. Status updates are unavailable until Volunteer transitions are defined.'}
+              : 'View and update the status of all blood donation requests.'}
           </p>
         </div>
         {isAdmin && (
