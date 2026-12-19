@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { RegisterForm } from "@/features/auth/components/register-form";
 
 export const metadata: Metadata = {
-  title: "Create Account | Blood Donation Platform",
+  title: "Create Account",
   description:
     "Register as a blood donor to connect with people in need and support life-saving donation requests.",
 };

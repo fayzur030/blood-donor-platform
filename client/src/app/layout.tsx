@@ -6,9 +6,26 @@ import { Toaster } from 'sonner'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'BloodBridge | Give Blood. Give Life.',
+  applicationName: 'RoktoBondhu',
+  title: {
+    default: 'RoktoBondhu',
+    template: '%s | RoktoBondhu',
+  },
   description:
-    'Connect with blood donors and support life-saving blood donation requests.',
+    'RoktoBondhu helps people find blood donors and coordinate donation requests to support timely, life-saving care.',
+  openGraph: {
+    type: 'website',
+    title: 'RoktoBondhu',
+    description:
+      'Find blood donors and coordinate donation requests with RoktoBondhu.',
+    siteName: 'RoktoBondhu',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'RoktoBondhu',
+    description:
+      'Find blood donors and coordinate donation requests with RoktoBondhu.',
+  },
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

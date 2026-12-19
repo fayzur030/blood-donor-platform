@@ -5,7 +5,7 @@ import { ArrowLeft } from 'lucide-react'
 import { LoginForm } from '@/features/auth/components/login-form'
 
 export const metadata: Metadata = {
-  title: 'Login | Blood Donation Platform',
+  title: 'Login',
   description:
     'Sign in to your account to manage donation requests, connect with donors, and help save lives.',
 }
