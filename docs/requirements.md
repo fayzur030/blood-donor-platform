@@ -47,7 +47,7 @@ All permissions must be enforced by the backend. The application has three roles
 |---|---|---|
 | RBAC-001 | Admin | View all users; block and unblock users, except cannot block their own account; change other users' roles only as follows: donor to volunteer or admin; volunteer to admin; admin to donor or volunteer. Only active admins can change other users' roles, and an admin cannot change their own role; create, view, edit, and delete all donation requests; view funding information; view dashboard statistics. |
 | RBAC-002 | Donor | Update own profile; create, edit, delete, and view own requests; view other pending requests; express interest in donating blood. |
-| RBAC-003 | Volunteer | View all donation requests and update donation status only; exact status transitions are unresolved by OQ-010. Volunteers cannot create, edit, or delete requests, manage users, change roles, or access other admin-only features. |
+| RBAC-003 | Volunteer | View all donation requests and change any request to any other supported status (`pending`, `inprogress`, `done`, or `canceled`); cannot create, edit, or delete requests, manage users, change roles, or access other admin-only features. |
 | RBAC-004 | All roles | The backend must enforce role permissions for protected operations and prevent unauthorized access. |
 
 ## 5. Functional Requirements
@@ -132,7 +132,7 @@ All permissions must be enforced by the backend. The application has three roles
 | DASH-008 | A profile section must be provided. Donors must be able to update their own profile. |
 | DASH-009 | Dashboard UI must include charts and graphs and a responsive sidebar. The exact chart measures are unspecified (see OQ-006). |
 
-**Shared All Blood Donation Requests page:** The Admin and Volunteer all-requests views are served at `/dashboard/all-blood-donation-request` with the same listing UI and filtering functionality (status and blood group filters with backend pagination). Admins can create, edit, and delete all requests. Volunteers can view all requests, but their allowed status transitions remain unresolved by OQ-010; until clarified, status mutation controls are unavailable and the backend rejects Volunteer status updates. Volunteers cannot create, edit, delete, or perform other Admin management actions. The legacy plural path `/dashboard/all-blood-donation-requests` redirects to the required singular route.
+**Shared All Blood Donation Requests page:** The Admin and Volunteer all-requests views are served at `/dashboard/all-blood-donation-request` with the same listing UI and filtering functionality (status and blood group filters with backend pagination). Admins can create, edit, and delete all requests. Volunteers can change any request to any other supported status, but cannot create, edit, delete, or perform other Admin management actions. The legacy plural path `/dashboard/all-blood-donation-requests` redirects to the required singular route.
 
 ## 10. Donation Request Requirements
 
@@ -141,9 +141,9 @@ All permissions must be enforced by the backend. The application has three roles
 | DR-001 | Donors must be able to create, edit, delete, and view their own donation requests. |
 | DR-002 | Donors must be able to view other Pending donation requests. |
 | DR-003 | Admins must be able to create, edit, delete, and manage all users' donation requests. |
-| DR-004 | Volunteers must be able to view all donation requests and update donation status only; the exact Volunteer status transitions are unresolved by OQ-010. |
+| DR-004 | Volunteers must be able to view all donation requests and change any request to any other supported status; they cannot create, edit, or delete requests. |
 | DR-005 | Supported statuses must be Pending, inprogress, Done, and Canceled. |
-| DR-006 | Done and Cancel controls must be shown only for requests in inprogress status. |
+| DR-006 | Donor and Admin Done/Cancel controls must be shown only for requests in inprogress status. Volunteers may change any request to any other supported status. |
 | DR-007 | Selecting Donate must open a confirmation modal with the donor's name and email read-only and a Confirm button. |
 | DR-008 | On confirmation, the request must change to inprogress and store the donor's information in the request. |
 | DR-009 | The public donation request list must show only Pending requests and the fields specified in PUB-003. |
@@ -212,7 +212,7 @@ The project defines fields and some interaction constraints, but does not define
 | VAL-001 | Registration must collect all fields listed in AUTH-002, including both password and password confirmation. |
 | VAL-002 | Search must use the blood group, district, and upazila filters and must not show donors before Search is clicked. |
 | VAL-003 | The Donate confirmation modal must show donor name and email as read-only values. |
-| VAL-004 | Done and Cancel controls must only be available when the request status is inprogress. |
+| VAL-004 | Donor and Admin Done/Cancel controls must only be available when the request status is inprogress. Volunteer status controls may select any other supported status. |
 | VAL-005 | Private donation request details must require login. |
 | VAL-006 | The backend must validate authentication, roles, and permissions for protected actions as described in SEC-001 through SEC-005. |
 | VAL-007 | Specific formats, length limits, required/optional field rules, password policy, error messages, and validation timing are unspecified (see OQ-001 through OQ-005). |
@@ -281,7 +281,6 @@ The project requirements do not settle the following questions. These items shou
 | OQ-007 | Does “latest three donation requests” mean the three most recently created requests, and should requests of all statuses be included? |
 | OQ-008 | Which payment gateway, currency, minimum/maximum fund amount, and payment failure/cancellation behavior should be used? Stripe Test Mode is selected; confirm currency, amount limits, and payment failure/cancellation behavior. |
 | OQ-009 | What should happen if multiple donors confirm interest in the same request, or if a request status changes before confirmation? |
-| OQ-010 | Which exact status transitions may Volunteers perform? Donor-owned inprogress requests may be marked Done or Canceled; Volunteer transitions are not specified. |
 | OQ-012 | Which AI API/provider, chatbot availability/access, response language, and handling of questions outside the four topics are expected? |
 | OQ-013 | What contact details and behavior are required for the Contact Us section? |
 | OQ-014 | What content constitutes the Featured Section on the home page? |
