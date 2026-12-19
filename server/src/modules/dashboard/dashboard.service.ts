@@ -18,6 +18,8 @@ export class DashboardServiceError extends Error {
 
 export type VolunteerDashboardData = {
   totalFunding: null;
+  totalDonors: number;
+  totalDonationRequests: number;
   requestStatusDistribution: Array<{
     status: DonationRequestStatus;
     count: number;
@@ -61,27 +63,30 @@ export async function getVolunteerDashboard(
 ): Promise<VolunteerDashboardData> {
   await assertActiveVolunteer(viewer.authUserId);
 
-  const [groupedStatuses, groupedCreationMonths] = await Promise.all([
-    DonationRequest.aggregate<{
-      _id: DonationRequestStatus;
-      count: number;
-    }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-    DonationRequest.aggregate<{
-      _id: { year: number; month: number };
-      count: number;
-    }>([
-      {
-        $group: {
-          _id: {
-            year: { $year: "$createdAt" },
-            month: { $month: "$createdAt" },
+  const [totalDonors, totalDonationRequests, groupedStatuses, groupedCreationMonths] =
+    await Promise.all([
+      Profile.countDocuments({ role: "donor" }),
+      DonationRequest.countDocuments(),
+      DonationRequest.aggregate<{
+        _id: DonationRequestStatus;
+        count: number;
+      }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+      DonationRequest.aggregate<{
+        _id: { year: number; month: number };
+        count: number;
+      }>([
+        {
+          $group: {
+            _id: {
+              year: { $year: "$createdAt" },
+              month: { $month: "$createdAt" },
+            },
+            count: { $sum: 1 },
           },
-          count: { $sum: 1 },
         },
-      },
-      { $sort: { "_id.year": 1, "_id.month": 1 } },
-    ]),
-  ]);
+        { $sort: { "_id.year": 1, "_id.month": 1 } },
+      ]),
+    ]);
 
   const statusCounts = new Map(
     groupedStatuses.map(({ _id, count }) => [_id, count]),
@@ -91,6 +96,8 @@ export async function getVolunteerDashboard(
     // Funding is not implemented yet; keep this unavailable rather than
     // fabricating a total.
     totalFunding: null,
+    totalDonors,
+    totalDonationRequests,
     requestStatusDistribution: DONATION_REQUEST_STATUSES.flatMap((status) => {
       const count = statusCounts.get(status) ?? 0;
       return count > 0 ? [{ status, count }] : [];

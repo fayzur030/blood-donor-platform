@@ -3,6 +3,8 @@ const VOLUNTEER_DASHBOARD_URL = `${API_BASE_URL.replace(/\/$/, '')}/dashboard/vo
 
 export interface VolunteerDashboardData {
   totalFunding: number | null
+  totalDonors: number
+  totalDonationRequests: number
   requestStatusDistribution: Array<{
     status: 'pending' | 'inprogress' | 'done' | 'canceled'
     count: number

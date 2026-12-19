@@ -4,24 +4,13 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   AlertCircle,
-  BarChart3,
+  ArrowRight,
   DollarSign,
   Droplets,
   RefreshCw,
+  UserCircle,
+  Users,
 } from 'lucide-react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -31,16 +20,15 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { RequestWorkQueue } from '@/features/donations/components/request-work-queue'
 import { cn } from '@/lib/utils'
+import { RequestWorkQueue } from '@/features/donations/components/request-work-queue'
 import {
   VolunteerDashboardApiError,
   getVolunteerDashboard,
   type VolunteerDashboardData,
 } from '../../services/volunteer-dashboard'
 import { useDashboard } from '../dashboard-context'
-import { EmptyState, StatCard } from '../dashboard-shared'
+import { StatCard } from '../dashboard-shared'
 import { DashboardWelcome } from '../dashboard-welcome'
 
 export function VolunteerDashboardHome() {
@@ -92,9 +80,7 @@ export function VolunteerDashboardHome() {
     setReloadKey((key) => key + 1)
   }
 
-  const statsUnavailable = Boolean(error)
-
-  const totalFundingValue = statsUnavailable
+  const totalFundingValue = error
     ? 'Unavailable'
     : dashboard
       ? dashboard.totalFunding === null
@@ -105,37 +91,20 @@ export function VolunteerDashboardHome() {
           })}`
       : 'Loading…'
 
-  const totalFundingDescription =
-    statsUnavailable || dashboard?.totalFunding === null
-      ? 'No verified funding records are available yet.'
-      : dashboard
-        ? 'Verified platform contributions'
-        : 'Loading funding status…'
+  const totalFundingDescription = dashboard
+    ? dashboard.totalFunding === null
+      ? 'Funding totals will be available when the funding module is implemented.'
+      : 'Verified platform contributions'
+    : error
+      ? 'Funding totals are unavailable.'
+      : 'Loading funding status…'
 
-  const requestStatusData =
-    dashboard?.requestStatusDistribution.map(({ status, count }) => ({
-      name:
-        status === 'inprogress'
-          ? 'In progress'
-          : status.charAt(0).toUpperCase() + status.slice(1),
-      count,
-      fill:
-        status === 'pending'
-          ? 'var(--chart-3)'
-          : status === 'inprogress'
-            ? 'var(--chart-2)'
-            : status === 'done'
-              ? 'var(--chart-1)'
-              : 'var(--chart-4)',
-    })) ?? []
-  const monthlyCreationData =
-    dashboard?.requestCreationByMonth.map(({ year, month, count }) => ({
-      month: new Intl.DateTimeFormat('en', {
-        month: 'short',
-        year: 'numeric',
-      }).format(new Date(year, month - 1, 1)),
-      count,
-    })) ?? []
+  const totalDonationRequestsValue = error
+    ? 'Unavailable'
+    : dashboard
+      ? dashboard.totalDonationRequests.toLocaleString()
+      : 'Loading…'
+
 
   return (
     <div className='space-y-6'>
@@ -163,19 +132,14 @@ export function VolunteerDashboardHome() {
           className='flex flex-col gap-4 rounded-xl border border-destructive/30 bg-destructive/5 p-5 sm:flex-row sm:items-center sm:justify-between'
         >
           <div className='flex items-start gap-3'>
-            <span
-              className='flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive'
-              aria-hidden='true'
-            >
-              <AlertCircle className='size-4' strokeWidth={1.75} />
+            <span className='flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive'>
+              <AlertCircle className='size-4' strokeWidth={1.75} aria-hidden='true' />
             </span>
             <div>
               <h2 className='font-heading text-base font-semibold text-foreground'>
                 Could not load dashboard statistics
               </h2>
-              <p className='mt-1 text-body-sm text-muted-foreground'>
-                {error}
-              </p>
+              <p className='mt-1 text-body-sm text-muted-foreground'>{error}</p>
             </div>
           </div>
           <Button
@@ -191,202 +155,119 @@ export function VolunteerDashboardHome() {
         </div>
       )}
 
-      {/* Volunteer Statistics Row */}
+      {/* Volunteer Statistics Row (Admin card layout with role-scoped values) */}
       <div
         className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'
         aria-busy={isLoading}
       >
         <StatCard
-          title='Total Funding'
+          title='Community Donors'
+          value={
+            error
+              ? 'Unavailable'
+              : dashboard
+                ? dashboard.totalDonors.toLocaleString()
+                : 'Loading…'
+          }
+          description='Registered donors'
+          icon={Users}
+          tone='primary'
+        />
+        <StatCard
+          title='Total Amount'
           value={totalFundingValue}
           description={totalFundingDescription}
           icon={DollarSign}
           tone='secondary'
         />
+        <StatCard
+          title='Total Donation Requests'
+          value={totalDonationRequestsValue}
+          description='All blood requests across the platform'
+          icon={Droplets}
+          tone='amber'
+        />
       </div>
 
-      <div className='grid grid-cols-1 gap-6 lg:grid-cols-12'>
-        <Card className='border-border/80 bg-card shadow-none lg:col-span-6'>
-          <CardHeader className='border-b border-border/60 pb-4'>
-            <CardTitle className='font-heading text-lg font-semibold'>
-              Donation Request Status
-            </CardTitle>
-            <CardDescription>
-              Current requests grouped by their status.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className='pt-5'>
-            {isLoading ? (
-              <div role='status' aria-label='Loading donation request chart' className='space-y-3 py-4'>
-                <Skeleton className='mx-auto size-52 rounded-full' />
-                <Skeleton className='mx-auto h-4 w-56' />
-              </div>
-            ) : error ? (
-              <ChartError message={error} onRetry={reloadDashboard} />
-            ) : requestStatusData.length === 0 ? (
-              <EmptyState
-                icon={BarChart3}
-                title='No donation requests yet'
-                description='The chart will show request status counts when donation requests are available.'
-                className='min-h-[280px]'
-              />
-            ) : (
-              <div
-                role='img'
-                aria-label={`Donation request statuses: ${requestStatusData
-                  .map(({ name, count }) => `${name} ${count}`)
-                  .join(', ')}`}
-              >
-                <ResponsiveContainer width='100%' height={300}>
-                  <PieChart>
-                    <Pie
-                      data={requestStatusData}
-                      dataKey='count'
-                      nameKey='name'
-                      innerRadius='52%'
-                      outerRadius='76%'
-                      paddingAngle={3}
-                      stroke='none'
-                    >
-                      {requestStatusData.map((entry) => (
-                        <Cell key={entry.name} fill={entry.fill} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value) => [value, 'Requests']}
-                      contentStyle={{
-                        borderRadius: '0.75rem',
-                        border: '1px solid var(--border)',
-                        backgroundColor: 'var(--popover)',
-                        color: 'var(--popover-foreground)',
-                      }}
-                    />
-                    <Legend
-                      verticalAlign='bottom'
-                      height={36}
-                      wrapperStyle={{ fontSize: '12px' }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+      <RequestWorkQueue
+        title='Recent Donation Requests'
+        description='The three most recently created requests across the platform.'
+        pageSize={3}
+        variant='all-requests'
+        role='volunteer'
+        showFilters={false}
+        showPagination={false}
+        onStatusChanged={reloadDashboard}
+        headerAction={
+          <Link
+            href='/dashboard/all-blood-donation-request'
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'sm' }),
+              'shrink-0 gap-1.5 text-primary hover:text-primary'
             )}
-          </CardContent>
-        </Card>
-
-        <Card className='border-border/80 bg-card shadow-none lg:col-span-6'>
-          <CardHeader className='border-b border-border/60 pb-4'>
-            <CardTitle className='font-heading text-lg font-semibold'>
-              Requests Created Over Time
-            </CardTitle>
-            <CardDescription>
-              Monthly request totals, grouped by their recorded creation date.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className='pt-5'>
-            {isLoading ? (
-              <div role='status' aria-label='Loading request history chart' className='space-y-3 py-4'>
-                <Skeleton className='h-[260px] w-full' />
-                <Skeleton className='h-4 w-40' />
+          >
+            <span>View All</span>
+            <ArrowRight className='size-3.5' aria-hidden='true' />
+          </Link>
+        }
+      />
+      <Card className='border-border/80 bg-card shadow-none lg:col-span-12'>
+        <CardHeader className='border-b border-border/60 pb-4'>
+          <CardTitle className='font-heading text-lg font-semibold'>
+            Quick Actions
+          </CardTitle>
+          <CardDescription>
+            Open all donation requests or your profile.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className='grid gap-3 pt-5 md:grid-cols-3'>
+          <Link
+            href='/dashboard/all-blood-donation-request'
+            className='flex items-center justify-between rounded-xl border border-border/80 bg-background/60 p-4 transition-colors hover:border-border hover:bg-muted/40'
+          >
+            <div className='flex items-center gap-3'>
+              <span className='flex size-10 items-center justify-center rounded-lg bg-secondary/12 text-secondary dark:text-chart-2'>
+                <Droplets className='size-5' aria-hidden='true' />
+              </span>
+              <div>
+                <p className='font-heading text-sm font-semibold text-foreground'>
+                  View All Donation Requests
+                </p>
+                <p className='text-xs text-muted-foreground'>
+                  View, filter, and update request statuses
+                </p>
               </div>
-            ) : error ? (
-              <ChartError message={error} onRetry={reloadDashboard} />
-            ) : monthlyCreationData.length === 0 ? (
-              <EmptyState
-                icon={BarChart3}
-                title='No request history yet'
-                description='Monthly totals will appear here after donation requests have been created.'
-                className='min-h-[280px]'
-              />
-            ) : (
-              <div
-                role='img'
-                aria-label={`Monthly donation requests: ${monthlyCreationData
-                  .map(({ month, count }) => `${month} ${count}`)
-                  .join(', ')}`}
-              >
-                <ResponsiveContainer width='100%' height={300}>
-                  <BarChart
-                    data={monthlyCreationData}
-                    margin={{ top: 8, right: 8, left: -20, bottom: 22 }}
-                  >
-                    <CartesianGrid
-                      stroke='var(--border)'
-                      strokeDasharray='3 3'
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey='month'
-                      angle={-25}
-                      textAnchor='end'
-                      height={52}
-                      interval='preserveStartEnd'
-                      tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis
-                      allowDecimals={false}
-                      width={36}
-                      tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <Tooltip
-                      formatter={(value) => [value, 'Requests']}
-                      contentStyle={{
-                        borderRadius: '0.75rem',
-                        border: '1px solid var(--border)',
-                        backgroundColor: 'var(--popover)',
-                        color: 'var(--popover-foreground)',
-                      }}
-                    />
-                    <Bar
-                      dataKey='count'
-                      name='Requests'
-                      fill='var(--chart-1)'
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={40}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+            </div>
+            <ArrowRight
+              className='size-4 text-muted-foreground'
+              aria-hidden='true'
+            />
+          </Link>
+
+          <Link
+            href='/dashboard/profile'
+            className='flex items-center justify-between rounded-xl border border-border/80 bg-background/60 p-4 transition-colors hover:border-border hover:bg-muted/40'
+          >
+            <div className='flex items-center gap-3'>
+              <span className='flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground'>
+                <UserCircle className='size-5' aria-hidden='true' />
+              </span>
+              <div>
+                <p className='font-heading text-sm font-semibold text-foreground'>
+                  View Profile
+                </p>
+                <p className='text-xs text-muted-foreground'>
+                  Review your account and location information
+                </p>
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className='grid grid-cols-1 gap-6 lg:grid-cols-12'>
-        <div className='lg:col-span-12'>
-          <RequestWorkQueue
-            variant='all-requests'
-            role='volunteer'
-            title='Request Work Queue'
-            description='Filter all donation requests and manage their statuses.'
-            onStatusChanged={reloadDashboard}
-          />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function ChartError({
-  message,
-  onRetry,
-}: {
-  message: string
-  onRetry: () => void
-}) {
-  return (
-    <div
-      role='alert'
-      className='flex min-h-[280px] flex-col items-center justify-center gap-3 text-center'
-    >
-      <BarChart3 className='size-8 text-muted-foreground' aria-hidden='true' />
-      <p className='max-w-sm text-sm text-muted-foreground'>{message}</p>
-      <Button type='button' variant='outline' size='sm' onClick={onRetry}>
-        Try again
-      </Button>
+            </div>
+            <ArrowRight
+              className='size-4 text-muted-foreground'
+              aria-hidden='true'
+            />
+          </Link>
+        </CardContent>
+      </Card>
     </div>
   )
 }

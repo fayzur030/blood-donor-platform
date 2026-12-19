@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import {
   AlertCircle,
   Calendar,
@@ -123,6 +123,9 @@ interface RequestWorkQueueProps {
   onStatusChanged?: () => void
   variant?: RequestWorkQueueVariant
   role?: AllRequestsRole
+  showFilters?: boolean
+  showPagination?: boolean
+  headerAction?: ReactNode
 }
 
 function StatusActionButtons({
@@ -311,6 +314,9 @@ export function RequestWorkQueue({
   onStatusChanged,
   variant = 'dashboard',
   role,
+  showFilters = true,
+  showPagination = true,
+  headerAction,
 }: RequestWorkQueueProps) {
   const bloodGroupFilterId = useId()
   const statusFilterLabelId = useId()
@@ -529,10 +535,24 @@ export function RequestWorkQueue({
   return (
     <Card className='border-border/80 bg-card shadow-none'>
       <CardHeader className='border-b border-border/60 pb-4'>
-        <CardTitle className='font-heading text-lg font-semibold'>
-          {title}
-        </CardTitle>
-        <CardDescription>{description}</CardDescription>
+        {headerAction ? (
+          <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+            <div>
+              <CardTitle className='font-heading text-lg font-semibold'>
+                {title}
+              </CardTitle>
+              <CardDescription>{description}</CardDescription>
+            </div>
+            {headerAction}
+          </div>
+        ) : (
+          <>
+            <CardTitle className='font-heading text-lg font-semibold'>
+              {title}
+            </CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </>
+        )}
       </CardHeader>
 
       <CardContent className='pt-6' aria-busy={isLoading}>
@@ -545,7 +565,7 @@ export function RequestWorkQueue({
           {announcement}
         </p>
 
-        <div className='mb-5 flex flex-col gap-4 border-b border-border/60 pb-5 lg:flex-row lg:items-end lg:justify-between'>
+        {showFilters && <div className='mb-5 flex flex-col gap-4 border-b border-border/60 pb-5 lg:flex-row lg:items-end lg:justify-between'>
           <div className='space-y-2'>
             <p
               id={statusFilterLabelId}
@@ -625,7 +645,7 @@ export function RequestWorkQueue({
               </Button>
             )}
           </div>
-        </div>
+        </div>}
 
         {isLoading && requests.length === 0 ? (
           <div
@@ -1000,7 +1020,7 @@ export function RequestWorkQueue({
               </Table>
             </div>
 
-            {pagination.total > 0 && (
+            {showPagination && pagination.total > 0 && (
               <nav
                 aria-label='Donation request pagination'
                 className='mt-5 flex flex-col items-center justify-between gap-3 border-t border-border/60 pt-4 sm:flex-row'
