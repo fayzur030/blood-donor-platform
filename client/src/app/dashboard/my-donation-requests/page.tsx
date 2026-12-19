@@ -778,7 +778,7 @@ function MyDonationRequestsContent() {
 
 export default function MyDonationRequestsPage() {
   return (
-    <RoleGuard allowedRoles={['donor']}>
+    <RoleGuard allowedRoles={['donor']} requireActiveRoles={['donor']}>
       <MyDonationRequestsContent />
     </RoleGuard>
   )

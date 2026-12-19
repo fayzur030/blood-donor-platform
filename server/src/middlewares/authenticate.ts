@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 
 import { auth } from "../config/better-auth.js";
+import { Profile } from "../modules/users/profile.model.js";
 
 export type AuthenticatedUser = {
   authUserId: string;
@@ -32,6 +33,27 @@ export async function authenticate(
       name: session.user.name,
       email: session.user.email,
     };
+
+    const profile = await Profile.findOne(
+      { authUserId: authenticatedUser.authUserId },
+      { status: 1 },
+    ).lean();
+
+    if (!profile) {
+      res.status(403).json({
+        success: false,
+        message: "Your profile could not be found.",
+      });
+      return;
+    }
+
+    if (profile.status !== "active") {
+      res.status(403).json({
+        success: false,
+        message: "Your account is blocked and cannot access this resource.",
+      });
+      return;
+    }
 
     res.locals.authUser = authenticatedUser;
     next();

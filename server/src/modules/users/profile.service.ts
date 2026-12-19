@@ -45,6 +45,13 @@ export async function getOwnProfile(
     throw new ProfileServiceError("Your profile could not be found.", 404);
   }
 
+  if (profile.status !== "active") {
+    throw new ProfileServiceError(
+      "Blocked accounts cannot access their profile.",
+      403,
+    );
+  }
+
   return formatOwnProfile(profile, viewer.name);
 }
 

@@ -6,7 +6,11 @@ import { AdminDashboardHome } from '@/features/dashboards/components/roles/admin
 import { DonorDashboardHome } from '@/features/dashboards/components/roles/donor-dashboard'
 import { VolunteerDashboardHome } from '@/features/dashboards/components/roles/volunteer-dashboard'
 
-const ADMIN_ROLE: ('admin')[] = ['admin']
+const DASHBOARD_ROLES: ('admin' | 'donor' | 'volunteer')[] = [
+  'admin',
+  'donor',
+  'volunteer',
+]
 
 export default function DashboardPage() {
   const { role } = useDashboard()
@@ -21,8 +25,8 @@ export default function DashboardPage() {
 
   return (
     <RoleGuard
-      allowedRoles={['admin', 'donor', 'volunteer']}
-      requireActiveRoles={ADMIN_ROLE}
+      allowedRoles={DASHBOARD_ROLES}
+      requireActiveRoles={DASHBOARD_ROLES}
     >
       {dashboardHome}
     </RoleGuard>

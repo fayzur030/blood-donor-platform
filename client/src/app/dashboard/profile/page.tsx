@@ -415,7 +415,10 @@ function ProfileManagementContent() {
 
 export default function DashboardProfilePage() {
   return (
-    <RoleGuard allowedRoles={['admin', 'donor', 'volunteer']}>
+    <RoleGuard
+      allowedRoles={['admin', 'donor', 'volunteer']}
+      requireActiveRoles={['admin', 'donor', 'volunteer']}
+    >
       <ProfileManagementContent />
     </RoleGuard>
   )
