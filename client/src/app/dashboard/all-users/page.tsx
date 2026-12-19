@@ -62,6 +62,7 @@ import type {
   DashboardRole,
   ManagedUserItem,
 } from '@/features/dashboards/types'
+import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import {
   AccountStatusBadge,
   EmptyState,
@@ -106,7 +107,7 @@ const ROLE_BADGE_CLASSES: Record<DashboardRole, string> = {
 const ALLOWED_ROLE_CHANGES: Record<DashboardRole, DashboardRole[]> = {
   donor: ['volunteer', 'admin'],
   volunteer: ['admin'],
-  admin: [],
+  admin: ['donor', 'volunteer'],
 }
 
 const ROLE_CONSEQUENCES: Record<DashboardRole, string> = {
@@ -173,6 +174,7 @@ function UserAvatar({
 }
 
 function AllUsersContent() {
+  const { user: currentUser } = useDashboard()
   const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>('all')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
@@ -276,7 +278,7 @@ function AllUsersContent() {
   }
 
   async function handleStatusConfirm() {
-    if (!statusDialogUser) return
+    if (!statusDialogUser || statusDialogUser.id === currentUser?.id) return
 
     const nextStatus: AccountStatus =
       statusDialogUser.status === 'active' ? 'blocked' : 'active'
@@ -304,7 +306,13 @@ function AllUsersContent() {
   }
 
   async function handleRoleConfirm() {
-    if (!roleDialogUser || !selectedRole) return
+    if (
+      !roleDialogUser ||
+      !selectedRole ||
+      roleDialogUser.id === currentUser?.id
+    ) {
+      return
+    }
 
     setUpdatingUserId(roleDialogUser.id)
 
@@ -328,6 +336,8 @@ function AllUsersContent() {
   }
 
   function openRoleDialog(user: ManagedUserItem) {
+    if (user.id === currentUser?.id) return
+
     const allowedRoles = ALLOWED_ROLE_CHANGES[user.role]
     setRoleDialogUser(user)
     setSelectedRole(allowedRoles[0] ?? null)
@@ -476,6 +486,9 @@ function AllUsersContent() {
                     const isUpdatingThisUser = updatingUserId === user.id
                     const displayName = user.name || 'Unnamed user'
                     const allowedRoles = ALLOWED_ROLE_CHANGES[user.role]
+                    const isCurrentUser = currentUser?.id === user.id
+                    const canChangeRole = !isCurrentUser
+                    const canManageStatus = !isCurrentUser
 
                     return (
                       <TableRow key={user.id}>
@@ -508,65 +521,70 @@ function AllUsersContent() {
 
                         <TableCell className='pr-0 align-top'>
                           <div className='flex justify-end'>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button
-                                    type='button'
-                                    variant='ghost'
-                                    size='icon-sm'
-                                    className='text-muted-foreground hover:text-foreground'
-                                    aria-label={`Open actions for ${displayName}`}
-                                    disabled={isLoading || isUpdating}
-                                  />
-                                }
-                              >
-                                {isUpdatingThisUser ? (
-                                  <LoaderCircle
-                                    className='size-4 animate-spin'
-                                    aria-hidden='true'
-                                  />
-                                ) : (
-                                  <MoreHorizontal
-                                    className='size-4'
-                                    aria-hidden='true'
-                                  />
-                                )}
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent
-                                align='end'
-                                className='w-44'
-                              >
-                                {allowedRoles.length > 0 && (
-                                  <>
-                                    <DropdownMenuItem
-                                      onClick={() => openRoleDialog(user)}
-                                    >
-                                      <UserCog aria-hidden='true' />
-                                      Change Role
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                  </>
-                                )}
-                                <DropdownMenuItem
-                                  variant={
-                                    user.status === 'active'
-                                      ? 'destructive'
-                                      : 'default'
+                            {((allowedRoles.length > 0 && canChangeRole) ||
+                              canManageStatus) && (
+                              <DropdownMenu>
+                                <DropdownMenuTrigger
+                                  render={
+                                    <Button
+                                      type='button'
+                                      variant='ghost'
+                                      size='icon-sm'
+                                      className='text-muted-foreground hover:text-foreground'
+                                      aria-label={`Open actions for ${displayName}`}
+                                      disabled={isLoading || isUpdating}
+                                    />
                                   }
-                                  onClick={() => setStatusDialogUser(user)}
                                 >
-                                  {user.status === 'active' ? (
-                                    <Ban aria-hidden='true' />
+                                  {isUpdatingThisUser ? (
+                                    <LoaderCircle
+                                      className='size-4 animate-spin'
+                                      aria-hidden='true'
+                                    />
                                   ) : (
-                                    <ShieldCheck aria-hidden='true' />
+                                    <MoreHorizontal
+                                      className='size-4'
+                                      aria-hidden='true'
+                                    />
                                   )}
-                                  {user.status === 'active'
-                                    ? 'Block User'
-                                    : 'Unblock User'}
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                  align='end'
+                                  className='w-44'
+                                >
+                                  {allowedRoles.length > 0 && canChangeRole && (
+                                    <>
+                                      <DropdownMenuItem
+                                        onClick={() => openRoleDialog(user)}
+                                      >
+                                        <UserCog aria-hidden='true' />
+                                        Change Role
+                                      </DropdownMenuItem>
+                                      <DropdownMenuSeparator />
+                                    </>
+                                  )}
+                                  {canManageStatus && (
+                                    <DropdownMenuItem
+                                      variant={
+                                        user.status === 'active'
+                                          ? 'destructive'
+                                          : 'default'
+                                      }
+                                      onClick={() => setStatusDialogUser(user)}
+                                    >
+                                      {user.status === 'active' ? (
+                                        <Ban aria-hidden='true' />
+                                      ) : (
+                                        <ShieldCheck aria-hidden='true' />
+                                      )}
+                                      {user.status === 'active'
+                                        ? 'Block User'
+                                        : 'Unblock User'}
+                                    </DropdownMenuItem>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>
@@ -787,7 +805,7 @@ function AllUsersContent() {
 
 export default function AllUsersPage() {
   return (
-    <RoleGuard allowedRoles={['admin']}>
+    <RoleGuard allowedRoles={['admin']} requireActiveRoles={['admin']}>
       <AllUsersContent />
     </RoleGuard>
   )

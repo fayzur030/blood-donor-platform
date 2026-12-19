@@ -494,7 +494,10 @@ function AllBloodDonationRequestsContent() {
 
 export default function AllBloodDonationRequestsPage() {
   return (
-    <RoleGuard allowedRoles={['admin', 'volunteer']}>
+    <RoleGuard
+      allowedRoles={['admin', 'volunteer']}
+      requireActiveRoles={['admin']}
+    >
       <AllBloodDonationRequestsContent />
     </RoleGuard>
   )
