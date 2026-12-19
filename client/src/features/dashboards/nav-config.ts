@@ -43,17 +43,18 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         href: '/dashboard',
         icon: LayoutDashboard,
       },
-      {
-        id: 'profile',
-        label: 'Profile',
-        href: '/dashboard/profile',
-        icon: UserCircle,
-      },
+
       {
         id: 'all-blood-donation-request',
         label: 'All Blood Donation Requests',
         href: '/dashboard/all-blood-donation-request',
         icon: Droplets,
+      },
+      {
+        id: 'profile',
+        label: 'Profile',
+        href: '/dashboard/profile',
+        icon: UserCircle,
       },
     ],
     admin: [
@@ -62,12 +63,6 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         label: 'Dashboard Home',
         href: '/dashboard',
         icon: LayoutDashboard,
-      },
-      {
-        id: 'profile',
-        label: 'Profile',
-        href: '/dashboard/profile',
-        icon: UserCircle,
       },
       {
         id: 'all-users',
@@ -80,6 +75,12 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         label: 'All Blood Donation Requests',
         href: '/dashboard/all-blood-donation-request',
         icon: Droplets,
+      },
+      {
+        id: 'profile',
+        label: 'Profile',
+        href: '/dashboard/profile',
+        icon: UserCircle,
       },
     ],
   }

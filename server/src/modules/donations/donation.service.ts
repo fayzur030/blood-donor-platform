@@ -662,6 +662,17 @@ export async function updateDonationRequestStatus(
     'Your account is blocked and cannot update donation request statuses.'
   )
 
+  if (
+    profile.role !== 'admin' &&
+    profile.role !== 'volunteer' &&
+    profile.role !== 'donor'
+  ) {
+    throw new DonationRequestServiceError(
+      'You do not have permission to update donation request statuses.',
+      403
+    )
+  }
+
   const id = parseDonationRequestId(donationId)
   const filter =
     profile.role === 'donor'

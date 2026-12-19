@@ -1,26 +1,8 @@
 import { API_BASE_URL } from '@/config/env'
-import type { DonationRequestApiStatus } from '@/features/donations/types'
-
 const VOLUNTEER_DASHBOARD_URL = `${API_BASE_URL.replace(/\/$/, '')}/dashboard/volunteer`
 
-export interface VolunteerRecentRequest {
-  id: string
-  recipientName: string
-  bloodGroup: string
-  district: string
-  upazila: string
-  hospitalName: string
-  donationDate: string
-  donationTime: string
-  status: DonationRequestApiStatus
-}
-
 export interface VolunteerDashboardData {
-  totalRequests: number
-  pendingReview: number
-  inProgress: number
   totalFunding: number | null
-  recentRequests: VolunteerRecentRequest[]
 }
 
 interface ApiResponse<T> {

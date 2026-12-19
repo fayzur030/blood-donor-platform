@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   AlertCircle,
-  Clock,
   DollarSign,
   Droplets,
   RefreshCw,
@@ -72,12 +71,6 @@ export function VolunteerDashboardHome() {
   }
 
   const statsUnavailable = Boolean(error)
-
-  function formatCount(value: number | undefined) {
-    if (statsUnavailable) return 'Unavailable'
-    if (!dashboard || value === undefined) return 'Loading…'
-    return value.toLocaleString()
-  }
 
   const totalFundingValue = statsUnavailable
     ? 'Unavailable'
@@ -153,7 +146,7 @@ export function VolunteerDashboardHome() {
 
       {/* Volunteer Statistics Row */}
       <div
-        className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'
+        className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'
         aria-busy={isLoading}
       >
         <StatCard
@@ -163,30 +156,17 @@ export function VolunteerDashboardHome() {
           icon={DollarSign}
           tone='secondary'
         />
-        <StatCard
-          title='Total Requests'
-          value={formatCount(dashboard?.totalRequests)}
-          description='All blood donation requests'
-          icon={Droplets}
-          tone='primary'
-        />
-        <StatCard
-          title='Pending Review'
-          value={formatCount(dashboard?.pendingReview)}
-          description='Waiting for donor match'
-          icon={Clock}
-          tone='amber'
-        />
-        <StatCard
-          title='In Progress'
-          value={formatCount(dashboard?.inProgress)}
-          description='Active donor coordination'
-          icon={RefreshCw}
-          tone='neutral'
-        />
       </div>
 
-      <RequestWorkQueue onStatusChanged={reloadDashboard} />
+      <div className='grid grid-cols-1 gap-6 lg:grid-cols-12'>
+        <div className='lg:col-span-12'>
+          <RequestWorkQueue
+            title='Request Work Queue'
+            description='Filter donation requests and update in-progress statuses.'
+            onStatusChanged={reloadDashboard}
+          />
+        </div>
+      </div>
     </div>
   )
 }

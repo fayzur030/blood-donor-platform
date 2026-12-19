@@ -188,6 +188,7 @@ function RequestRowActionsMenu({
   onEdit,
   onDelete,
   onRequestStatusChange,
+  showStatusActions = true,
 }: {
   request: DonationRequestRecord
   canManageRequests: boolean
@@ -200,6 +201,7 @@ function RequestRowActionsMenu({
     request: DonationRequestRecord,
     status: 'done' | 'canceled'
   ) => void
+  showStatusActions?: boolean
 }) {
   const isUpdatingThisRow = updatingStatus?.id === request.id
 
@@ -252,7 +254,7 @@ function RequestRowActionsMenu({
           </>
         )}
 
-        {request.status === 'inprogress' && (
+        {showStatusActions && request.status === 'inprogress' && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -485,6 +487,8 @@ export function RequestWorkQueue({
   const isFiltered = selectedStatus !== 'All' || selectedBloodGroup !== 'All'
   const isAllRequestsView = variant === 'all-requests'
   const canManageRequests = isAllRequestsView && role === 'admin'
+  const isVolunteerAllRequestsView =
+    isAllRequestsView && role === 'volunteer'
   const isUpdating = updatingStatus !== null
 
   return (
@@ -758,21 +762,41 @@ export function RequestWorkQueue({
                           <p className='text-xs text-muted-foreground'>
                             Open actions for {request.recipientName}.
                           </p>
-                          <RequestRowActionsMenu
-                            request={request}
-                            canManageRequests={canManageRequests}
-                            updatingStatus={updatingStatus}
-                            disabled={isActionDisabled}
-                            onView={setViewingRequest}
-                            onEdit={setEditingRequest}
-                            onDelete={setDeletingRequest}
-                            onRequestStatusChange={(requestRecord, status) =>
-                              setPendingStatusChange({
-                                request: requestRecord,
-                                status,
-                              })
-                            }
-                          />
+                          <div className='flex flex-wrap items-center justify-end gap-2'>
+                            <RequestRowActionsMenu
+                              request={request}
+                              canManageRequests={canManageRequests}
+                              showStatusActions={!isVolunteerAllRequestsView}
+                              updatingStatus={updatingStatus}
+                              disabled={isActionDisabled}
+                              onView={setViewingRequest}
+                              onEdit={setEditingRequest}
+                              onDelete={setDeletingRequest}
+                              onRequestStatusChange={(requestRecord, status) =>
+                                setPendingStatusChange({
+                                  request: requestRecord,
+                                  status,
+                                })
+                              }
+                            />
+                            {isVolunteerAllRequestsView &&
+                              request.status === 'inprogress' && (
+                                <StatusActionButtons
+                                  request={request}
+                                  updatingStatus={updatingStatus}
+                                  disabled={isActionDisabled}
+                                  onRequestStatusChange={(
+                                    requestRecord,
+                                    status
+                                  ) =>
+                                    setPendingStatusChange({
+                                      request: requestRecord,
+                                      status,
+                                    })
+                                  }
+                                />
+                              )}
+                          </div>
                         </div>
                       ) : request.status === 'inprogress' ? (
                         <div className='mt-4 border-t border-border/60 pt-4'>
@@ -902,24 +926,44 @@ export function RequestWorkQueue({
                         <TableCell className='pr-0 align-top'>
                           <div className='flex justify-end'>
                             {isAllRequestsView ? (
-                              <RequestRowActionsMenu
-                                request={request}
-                                canManageRequests={canManageRequests}
-                                updatingStatus={updatingStatus}
-                                disabled={isActionDisabled}
-                                onView={setViewingRequest}
-                                onEdit={setEditingRequest}
-                                onDelete={setDeletingRequest}
-                                onRequestStatusChange={(
-                                  requestRecord,
-                                  status
-                                ) =>
-                                  setPendingStatusChange({
-                                    request: requestRecord,
-                                    status,
-                                  })
-                                }
-                              />
+                              <div className='flex flex-wrap items-center justify-end gap-2'>
+                                <RequestRowActionsMenu
+                                  request={request}
+                                  canManageRequests={canManageRequests}
+                                  showStatusActions={!isVolunteerAllRequestsView}
+                                  updatingStatus={updatingStatus}
+                                  disabled={isActionDisabled}
+                                  onView={setViewingRequest}
+                                  onEdit={setEditingRequest}
+                                  onDelete={setDeletingRequest}
+                                  onRequestStatusChange={(
+                                    requestRecord,
+                                    status
+                                  ) =>
+                                    setPendingStatusChange({
+                                      request: requestRecord,
+                                      status,
+                                    })
+                                  }
+                                />
+                                {isVolunteerAllRequestsView &&
+                                  request.status === 'inprogress' && (
+                                    <StatusActionButtons
+                                    request={request}
+                                    updatingStatus={updatingStatus}
+                                    disabled={isActionDisabled}
+                                    onRequestStatusChange={(
+                                      requestRecord,
+                                      status
+                                    ) =>
+                                      setPendingStatusChange({
+                                        request: requestRecord,
+                                        status,
+                                      })
+                                    }
+                                    />
+                                  )}
+                              </div>
                             ) : request.status === 'inprogress' ? (
                               <StatusActionButtons
                                 request={request}
