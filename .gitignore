@@ -38,3 +38,6 @@ Thumbs.db
 .turbo/
 .vercel/
 .cache/
+
+.vercel
+.env*

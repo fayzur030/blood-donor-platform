@@ -40,6 +40,22 @@ if (betterAuthSecret.length < 32) {
 
 const mongodbUri = requiredEnv("MONGODB_URI");
 const imagebbApiKey = requiredEnv("IMAGEBB_API_KEY");
+const stripeSecretKey = requiredEnv("STRIPE_SECRET_KEY");
+
+if (!stripeSecretKey.startsWith("sk_test_")) {
+  throw new Error(
+    "STRIPE_SECRET_KEY must be a Stripe test-mode secret key.",
+  );
+}
+
+const stripeWebhookSecret = requiredEnv("STRIPE_WEBHOOK_SECRET");
+
+if (!stripeWebhookSecret.startsWith("whsec_")) {
+  throw new Error(
+    "STRIPE_WEBHOOK_SECRET must be a Stripe webhook signing secret.",
+  );
+}
+
 const isProduction = process.env.NODE_ENV === "production";
 
 function configuredOriginOrDefault(
@@ -92,6 +108,8 @@ export const env = {
   ),
   mongodbUri,
   imagebbApiKey,
+  stripeSecretKey,
+  stripeWebhookSecret,
   betterAuthSecret,
   betterAuthUrl: parseHttpUrl(
     "BETTER_AUTH_URL",
