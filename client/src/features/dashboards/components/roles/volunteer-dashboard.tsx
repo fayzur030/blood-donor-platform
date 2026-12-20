@@ -105,7 +105,6 @@ export function VolunteerDashboardHome() {
       ? dashboard.totalDonationRequests.toLocaleString()
       : 'Loading…'
 
-
   return (
     <div className='space-y-6'>
       <DashboardWelcome
@@ -133,7 +132,11 @@ export function VolunteerDashboardHome() {
         >
           <div className='flex items-start gap-3'>
             <span className='flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive'>
-              <AlertCircle className='size-4' strokeWidth={1.75} aria-hidden='true' />
+              <AlertCircle
+                className='size-4'
+                strokeWidth={1.75}
+                aria-hidden='true'
+              />
             </span>
             <div>
               <h2 className='font-heading text-base font-semibold text-foreground'>

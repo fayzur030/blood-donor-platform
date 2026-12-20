@@ -116,7 +116,7 @@ export function AdminDashboardHome() {
       />
 
       {/* Admin Statistics Row (Total Users, Total Funding, Total Requests) */}
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+      {/* <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
         <StatCard
           title='Total Users'
           value={
@@ -155,6 +155,34 @@ export function AdminDashboardHome() {
             stats?.totalDonationRequests.toLocaleString() ??
             (statsError ? 'Unavailable' : 'Loading…')
           }
+          description='All blood requests across platform'
+          icon={Droplets}
+          tone='amber'
+        />
+      </div> */}
+      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+        <StatCard
+          title='Total Users'
+          value={stats?.totalUsers.toLocaleString() ?? '0'}
+          description='Registered donors, volunteers & admins'
+          icon={Users}
+          tone='primary'
+        />
+
+        <StatCard
+          title='Total Funding'
+          value={`$${(stats?.totalFunding ?? 0).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}`}
+          description='Verified platform contributions'
+          icon={DollarSign}
+          tone='secondary'
+        />
+
+        <StatCard
+          title='Total Donation Requests'
+          value={stats?.totalDonationRequests.toLocaleString() ?? '0'}
           description='All blood requests across platform'
           icon={Droplets}
           tone='amber'
