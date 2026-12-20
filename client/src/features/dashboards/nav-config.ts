@@ -1,10 +1,12 @@
 import {
   ClipboardList,
   Droplets,
+  History,
   LayoutDashboard,
   PlusCircle,
   UserCircle,
   Users,
+  Wallet,
 } from 'lucide-react'
 import type { DashboardNavItem, DashboardRole } from './types'
 
@@ -28,6 +30,12 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         label: 'Create Donation Request',
         href: '/dashboard/create-donation-request',
         icon: PlusCircle,
+      },
+      {
+        id: 'funding',
+        label: 'Funding',
+        href: '/dashboard/funding',
+        icon: Wallet,
       },
       {
         id: 'profile',
@@ -75,6 +83,12 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         label: 'All Blood Donation Requests',
         href: '/dashboard/all-blood-donation-request',
         icon: Droplets,
+      },
+      {
+        id: 'funding-history',
+        label: 'Funding History',
+        href: '/dashboard/funding-history',
+        icon: History,
       },
       {
         id: 'profile',
@@ -126,4 +140,6 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
   '/dashboard/create-donation-request': 'Create Donation Request',
   '/dashboard/all-blood-donation-request': 'All Blood Donation Requests',
   '/dashboard/all-users': 'All Users',
+  '/dashboard/funding': 'Funding',
+  '/dashboard/funding-history': 'Funding History',
 }
