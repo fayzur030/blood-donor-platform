@@ -29,6 +29,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -48,6 +56,7 @@ import {
 } from '@/features/funding/schemas/funding.schema'
 import {
   FundingApiError,
+  cancelFunding,
   createFundingCheckout,
   getMyFunding,
 } from '@/features/funding/services/funding'
@@ -139,6 +148,7 @@ function FundingHistoryTableHeader() {
         <TableHead>Amount</TableHead>
         <TableHead>Currency</TableHead>
         <TableHead>Status</TableHead>
+        <TableHead className='pr-0 text-right'>Actions</TableHead>
       </TableRow>
     </TableHeader>
   )
@@ -160,6 +170,9 @@ function FundingContent() {
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [isRedirecting, setIsRedirecting] = useState(false)
+  const [cancelingFunding, setCancelingFunding] =
+    useState<FundingRecord | null>(null)
+  const [isCanceling, setIsCanceling] = useState(false)
 
   const {
     register,
@@ -225,6 +238,47 @@ function FundingContent() {
     setIsLoading(true)
     setError(null)
     setPage(nextPage)
+  }
+
+  async function handleCancelConfirm() {
+    if (!cancelingFunding || isCanceling) return
+
+    setIsCanceling(true)
+
+    try {
+      const result = await cancelFunding(cancelingFunding.id)
+      setCancelingFunding(null)
+
+      switch (result.outcome) {
+        case 'canceled':
+          toast.success('Pending funding checkout canceled successfully.')
+          break
+        case 'already_completed':
+          toast.info(
+            'This payment has already completed and cannot be canceled. Your funding history has been updated.'
+          )
+          break
+        case 'already_expired':
+          toast.info(
+            'This Checkout Session has already expired. Your funding history has been updated.'
+          )
+          break
+        default:
+          toast.info(
+            'The cancellation status could not be confirmed. Your funding history has been updated.'
+          )
+      }
+
+      reloadFundingHistory()
+    } catch (requestError) {
+      toast.error(
+        requestError instanceof FundingApiError
+          ? requestError.message
+          : 'Funding payment could not be canceled. Please try again.'
+      )
+    } finally {
+      setIsCanceling(false)
+    }
   }
 
   const onSubmit = handleSubmit(async (values) => {
@@ -437,6 +491,11 @@ function FundingContent() {
                       <TableCell>
                         <Skeleton className='h-5 w-24 rounded-full' />
                       </TableCell>
+                      <TableCell className='pr-0'>
+                        <div className='flex justify-end'>
+                          <Skeleton className='h-7 w-16 rounded-md' />
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -511,6 +570,24 @@ function FundingContent() {
                         <TableCell>
                           <FundingStatusBadge status={funding.status} />
                         </TableCell>
+                        <TableCell className='pr-0 text-right'>
+                          {funding.status === 'pending' && (
+                            <Button
+                              type='button'
+                              variant='outline'
+                              size='sm'
+                              className='gap-1.5 text-destructive hover:text-destructive'
+                              disabled={isLoading || isCanceling}
+                              onClick={() => setCancelingFunding(funding)}
+                            >
+                              <XCircle
+                                className='size-3.5'
+                                aria-hidden='true'
+                              />
+                              Cancel
+                            </Button>
+                          )}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -553,6 +630,58 @@ function FundingContent() {
           )}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={Boolean(cancelingFunding)}
+        onOpenChange={(open) => {
+          if (!open && !isCanceling) setCancelingFunding(null)
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle className='font-heading text-base font-semibold'>
+              Cancel Pending Funding?
+            </DialogTitle>
+            <DialogDescription>
+              This will attempt to cancel the pending Stripe Checkout session
+              {cancelingFunding
+                ? ` for ${formatBdtAmount(cancelingFunding.amount)}`
+                : ''}
+              . Only the pending checkout is affected; completed payments
+              cannot be reversed or refunded.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type='button'
+              variant='outline'
+              disabled={isCanceling}
+              onClick={() => setCancelingFunding(null)}
+            >
+              Keep Checkout
+            </Button>
+            <Button
+              type='button'
+              variant='destructive'
+              disabled={isCanceling}
+              aria-busy={isCanceling}
+              onClick={handleCancelConfirm}
+            >
+              {isCanceling ? (
+                <>
+                  <LoaderCircle
+                    className='size-3.5 animate-spin'
+                    aria-hidden='true'
+                  />
+                  Canceling...
+                </>
+              ) : (
+                'Cancel Pending Checkout'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
