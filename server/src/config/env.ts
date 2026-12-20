@@ -56,7 +56,9 @@ if (!stripeWebhookSecret.startsWith("whsec_")) {
   );
 }
 
-const isProduction = process.env.NODE_ENV === "production";
+const isProduction =
+  process.env.NODE_ENV === "production" ||
+  process.env.VERCEL_ENV === "production";
 
 function configuredOriginOrDefault(
   configuredValue: string | undefined,
@@ -95,17 +97,28 @@ if (
   throw new Error("MONGODB_URI must use mongodb:// or mongodb+srv://.");
 }
 
+const clientUrl = parseHttpUrl(
+  "CLIENT_URL",
+  configuredOriginOrDefault(
+    process.env.CLIENT_URL,
+    "https://rokto-bondhu-client.vercel.app",
+    "http://localhost:3000",
+  ),
+);
+
+const allowedOrigins = Array.from(
+  new Set([
+    clientUrl,
+    "https://rokto-bondhu-client.vercel.app",
+    "http://localhost:3000",
+  ]),
+);
+
 export const env = {
   port,
-  nodeEnv: process.env.NODE_ENV ?? "development",
-  clientUrl: parseHttpUrl(
-    "CLIENT_URL",
-    configuredOriginOrDefault(
-      process.env.CLIENT_URL,
-      "https://rokto-bondhu-client.vercel.app",
-      "http://localhost:3000",
-    ),
-  ),
+  nodeEnv: isProduction ? "production" : (process.env.NODE_ENV ?? "development"),
+  clientUrl,
+  allowedOrigins,
   mongodbUri,
   imagebbApiKey,
   stripeSecretKey,

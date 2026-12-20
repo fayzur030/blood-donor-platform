@@ -17,7 +17,7 @@ export const auth = betterAuth({
   baseURL: env.betterAuthUrl,
   basePath: env.authBasePath,
   secret: env.betterAuthSecret,
-  trustedOrigins: [env.clientUrl],
+  trustedOrigins: env.allowedOrigins,
   advanced: {
     defaultCookieAttributes: {
       sameSite: usesCrossSiteHttps ? 'none' : 'lax',

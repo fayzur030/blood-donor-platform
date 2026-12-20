@@ -17,10 +17,28 @@ import { usersRouter } from './modules/users/users.route.js'
 export const createApp = (): Application => {
   const app = express()
 
+  const allowedOrigins = new Set(env.allowedOrigins)
+
   app.use(
     cors({
-      origin: env.clientUrl,
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.has(origin)) {
+          callback(null, true)
+          return
+        }
+
+        callback(null, false)
+      },
       credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'Cookie',
+        'X-Requested-With',
+        'Accept',
+      ],
+      optionsSuccessStatus: 204,
     })
   )
 
