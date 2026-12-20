@@ -7,6 +7,7 @@ import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
 import { Profile } from "../users/profile.model.js";
 import {
   FUNDING_CURRENCY,
+  FUNDING_STATUSES,
   MIN_FUNDING_AMOUNT,
   Funding,
   type FundingDocument,
@@ -15,7 +16,27 @@ import {
 
 const BDT_MINOR_UNIT_FACTOR = 100;
 
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 50;
+
 type FieldErrors = Record<string, string>;
+
+export type FundingHistoryQuery = {
+  status?: unknown;
+  page?: unknown;
+  limit?: unknown;
+};
+
+export type FundingHistoryResult = {
+  fundings: FundingDocument[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
 
 export class FundingServiceError extends Error {
   constructor(
@@ -81,6 +102,154 @@ function parseFundingId(fundingId: unknown): string {
   }
 
   return fundingId;
+}
+
+function parsePositiveInteger(
+  value: unknown,
+  field: string,
+  fallback: number,
+  max?: number,
+): number {
+  if (value === undefined) return fallback;
+
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+    throw new FundingServiceError(
+      "Please correct the highlighted fields.",
+      400,
+      { [field]: `Enter a valid ${field}.` },
+    );
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || (max && parsed > max)) {
+    throw new FundingServiceError(
+      "Please correct the highlighted fields.",
+      400,
+      {
+        [field]: max
+          ? `${field} must be between 1 and ${max}.`
+          : `${field} must be a positive number.`,
+      },
+    );
+  }
+
+  return parsed;
+}
+
+function parseFundingHistoryQuery(query: FundingHistoryQuery) {
+  const statusValue = query.status;
+  let status: FundingStatus | undefined;
+
+  if (statusValue !== undefined && statusValue !== "" && statusValue !== "all") {
+    if (
+      typeof statusValue !== "string" ||
+      !FUNDING_STATUSES.includes(statusValue as FundingStatus)
+    ) {
+      throw new FundingServiceError(
+        "Please correct the highlighted fields.",
+        400,
+        { status: "Select a valid payment status." },
+      );
+    }
+
+    status = statusValue as FundingStatus;
+  }
+
+  const page = parsePositiveInteger(query.page, "page", DEFAULT_PAGE);
+  const limit = parsePositiveInteger(
+    query.limit,
+    "limit",
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+  );
+
+  return { status, page, limit };
+}
+
+async function assertActiveFundingViewer(
+  authUserId: string,
+  role: "donor" | "admin",
+) {
+  const profile = await Profile.findOne({ authUserId });
+
+  if (!profile) {
+    throw new FundingServiceError(
+      "Your profile could not be found.",
+      403,
+    );
+  }
+
+  if (profile.status !== "active") {
+    throw new FundingServiceError(
+      role === "donor"
+        ? "Your account is blocked and cannot view funding history."
+        : "Your account is blocked and cannot view all funding history.",
+      403,
+    );
+  }
+
+  if (profile.role !== role) {
+    throw new FundingServiceError(
+      role === "donor"
+        ? "Only donors can view their funding history."
+        : "Only admins can view all funding history.",
+      403,
+    );
+  }
+}
+
+async function listFundingRecords(
+  filter: Record<string, unknown>,
+  query: FundingHistoryQuery,
+): Promise<FundingHistoryResult> {
+  const { status, page, limit } = parseFundingHistoryQuery(query);
+
+  if (status) {
+    filter.status = status;
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [fundings, total] = await Promise.all([
+    Funding.find(filter)
+      .select("funderName amount currency status createdAt")
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit),
+    Funding.countDocuments(filter),
+  ]);
+
+  return {
+    fundings,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  };
+}
+
+export async function listMyFunding(
+  funder: AuthenticatedUser,
+  query: FundingHistoryQuery = {},
+): Promise<FundingHistoryResult> {
+  await assertActiveFundingViewer(funder.authUserId, "donor");
+
+  return listFundingRecords(
+    { funderAuthUserId: funder.authUserId },
+    query,
+  );
+}
+
+export async function listAllFunding(
+  viewer: AuthenticatedUser,
+  query: FundingHistoryQuery = {},
+): Promise<FundingHistoryResult> {
+  await assertActiveFundingViewer(viewer.authUserId, "admin");
+
+  return listFundingRecords({}, query);
 }
 
 function validateFundingAmount(body: unknown): number {

@@ -5,15 +5,30 @@ import {
   FundingServiceError,
   cancelFundingPayment,
   createFundingCheckout,
+  listAllFunding,
+  listMyFunding,
   processStripeWebhook,
   type FundingCancellationOutcome,
+  type FundingHistoryQuery,
 } from "./funding.service.js";
+import type { FundingDocument } from "./funding.model.js";
 
 const CANCELLATION_MESSAGES: Record<FundingCancellationOutcome, string> = {
   canceled: "Funding payment canceled successfully.",
   already_completed: "Payment has already completed and cannot be canceled.",
   already_expired: "The Checkout Session has already expired.",
 };
+
+function formatFundingHistory(funding: FundingDocument) {
+  return {
+    id: funding._id.toString(),
+    funderName: funding.funderName,
+    amount: funding.amount,
+    currency: funding.currency,
+    status: funding.status,
+    createdAt: funding.createdAt?.toISOString(),
+  };
+}
 
 function sendFundingError(
   res: Response,
@@ -84,6 +99,54 @@ export async function handleCancelFunding(req: Request, res: Response) {
       res,
       error,
       "Funding payment could not be canceled. Please try again.",
+    );
+  }
+}
+
+export async function handleListMyFunding(req: Request, res: Response) {
+  try {
+    const funder = res.locals.authUser as AuthenticatedUser;
+    const result = await listMyFunding(
+      funder,
+      req.query as FundingHistoryQuery,
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        fundings: result.fundings.map(formatFundingHistory),
+        pagination: result.pagination,
+      },
+    });
+  } catch (error) {
+    return sendFundingError(
+      res,
+      error,
+      "Funding history could not be loaded. Please try again.",
+    );
+  }
+}
+
+export async function handleListAllFunding(req: Request, res: Response) {
+  try {
+    const viewer = res.locals.authUser as AuthenticatedUser;
+    const result = await listAllFunding(
+      viewer,
+      req.query as FundingHistoryQuery,
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        fundings: result.fundings.map(formatFundingHistory),
+        pagination: result.pagination,
+      },
+    });
+  } catch (error) {
+    return sendFundingError(
+      res,
+      error,
+      "Funding history could not be loaded. Please try again.",
     );
   }
 }
