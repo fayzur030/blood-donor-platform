@@ -308,7 +308,7 @@ export async function createFundingCheckout(
 
   const amount = validateFundingAmount(body);
   const stripeAmount = Math.round(amount * BDT_MINOR_UNIT_FACTOR);
-  const fundingPageUrl = `${env.clientUrl}/funding`;
+  const fundingPageUrl = `${env.clientUrl}/dashboard/funding`;
 
   const session = await stripe.checkout.sessions
     .create({
