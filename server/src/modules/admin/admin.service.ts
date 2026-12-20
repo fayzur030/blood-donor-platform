@@ -7,6 +7,7 @@ import {
   DonationRequest,
   type DonationRequestStatus,
 } from "../donations/donation.model.js";
+import { getTotalCompletedFunding } from "../funding/funding.service.js";
 import {
   Profile,
   PROFILE_ROLES,
@@ -63,7 +64,7 @@ export type AdminDashboardStats = {
     month: number;
     count: number;
   }>;
-  totalFunding: null;
+  totalFunding: number;
 };
 
 export class AdminUserServiceError extends Error {
@@ -361,11 +362,13 @@ export async function getAdminDashboardStats(
   await assertActiveAdmin(viewer.authUserId);
 
   const [
+    totalFunding,
     totalUsers,
     totalDonationRequests,
     groupedStatuses,
     groupedCreationMonths,
   ] = await Promise.all([
+    getTotalCompletedFunding(),
     authDatabase.collection("user").countDocuments(),
     DonationRequest.countDocuments(),
     DonationRequest.aggregate<{
@@ -405,7 +408,7 @@ export async function getAdminDashboardStats(
       month: _id.month,
       count,
     })),
-    totalFunding: null,
+    totalFunding,
   };
 }
 

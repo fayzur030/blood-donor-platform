@@ -5,6 +5,7 @@ import {
   DonationRequest,
   type DonationRequestStatus,
 } from "../donations/donation.model.js";
+import { getTotalCompletedFunding } from "../funding/funding.service.js";
 
 export class DashboardServiceError extends Error {
   constructor(
@@ -17,7 +18,7 @@ export class DashboardServiceError extends Error {
 }
 
 export type VolunteerDashboardData = {
-  totalFunding: null;
+  totalFunding: number;
   totalDonors: number;
   totalDonationRequests: number;
   requestStatusDistribution: Array<{
@@ -63,39 +64,43 @@ export async function getVolunteerDashboard(
 ): Promise<VolunteerDashboardData> {
   await assertActiveVolunteer(viewer.authUserId);
 
-  const [totalDonors, totalDonationRequests, groupedStatuses, groupedCreationMonths] =
-    await Promise.all([
-      Profile.countDocuments({ role: "donor" }),
-      DonationRequest.countDocuments(),
-      DonationRequest.aggregate<{
-        _id: DonationRequestStatus;
-        count: number;
-      }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-      DonationRequest.aggregate<{
-        _id: { year: number; month: number };
-        count: number;
-      }>([
-        {
-          $group: {
-            _id: {
-              year: { $year: "$createdAt" },
-              month: { $month: "$createdAt" },
-            },
-            count: { $sum: 1 },
+  const [
+    totalFunding,
+    totalDonors,
+    totalDonationRequests,
+    groupedStatuses,
+    groupedCreationMonths,
+  ] = await Promise.all([
+    getTotalCompletedFunding(),
+    Profile.countDocuments({ role: "donor" }),
+    DonationRequest.countDocuments(),
+    DonationRequest.aggregate<{
+      _id: DonationRequestStatus;
+      count: number;
+    }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+    DonationRequest.aggregate<{
+      _id: { year: number; month: number };
+      count: number;
+    }>([
+      {
+        $group: {
+          _id: {
+            year: { $year: "$createdAt" },
+            month: { $month: "$createdAt" },
           },
+          count: { $sum: 1 },
         },
-        { $sort: { "_id.year": 1, "_id.month": 1 } },
-      ]),
-    ]);
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } },
+    ]),
+  ]);
 
   const statusCounts = new Map(
     groupedStatuses.map(({ _id, count }) => [_id, count]),
   );
 
   return {
-    // Funding is not implemented yet; keep this unavailable rather than
-    // fabricating a total.
-    totalFunding: null,
+    totalFunding,
     totalDonors,
     totalDonationRequests,
     requestStatusDistribution: DONATION_REQUEST_STATUSES.flatMap((status) => {

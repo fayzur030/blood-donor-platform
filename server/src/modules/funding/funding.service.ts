@@ -38,6 +38,16 @@ export type FundingHistoryResult = {
   };
 };
 
+export async function getTotalCompletedFunding(): Promise<number> {
+  const [result] = await Funding.aggregate<{ _id: null; total: number }>([
+    { $match: { status: "completed" } },
+    { $group: { _id: null, total: { $sum: "$amount" } } },
+  ]);
+
+  const total = result?.total ?? 0;
+  return Math.round(total * 100) / 100;
+}
+
 export class FundingServiceError extends Error {
   constructor(
     message: string,
