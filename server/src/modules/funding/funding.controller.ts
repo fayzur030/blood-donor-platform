@@ -5,6 +5,7 @@ import {
   FundingServiceError,
   cancelFundingPayment,
   createFundingCheckout,
+  getFundingCheckoutStatus,
   listAllFunding,
   listMyFunding,
   processStripeWebhook,
@@ -76,6 +77,35 @@ export async function handleCreateFundingCheckout(
       res,
       error,
       "Funding checkout session could not be created. Please try again.",
+    );
+  }
+}
+
+export async function handleGetFundingCheckoutStatus(
+  req: Request,
+  res: Response,
+) {
+  try {
+    const funder = res.locals.authUser as AuthenticatedUser;
+    const funding = await getFundingCheckoutStatus(
+      funder,
+      req.query.session_id,
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        fundingId: funding._id.toString(),
+        amount: funding.amount,
+        currency: funding.currency,
+        status: funding.status,
+      },
+    });
+  } catch (error) {
+    return sendFundingError(
+      res,
+      error,
+      "Funding payment status could not be verified. Please try again.",
     );
   }
 }

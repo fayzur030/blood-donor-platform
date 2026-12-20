@@ -4,6 +4,7 @@ import { authenticate } from "../../middlewares/authenticate.js";
 import {
   handleCancelFunding,
   handleCreateFundingCheckout,
+  handleGetFundingCheckoutStatus,
   handleListAllFunding,
   handleListMyFunding,
   handleStripeWebhook,
@@ -13,6 +14,7 @@ export const fundingRouter = Router();
 
 fundingRouter.get("/", authenticate, handleListAllFunding);
 fundingRouter.get("/my", authenticate, handleListMyFunding);
+fundingRouter.get("/checkout/status", authenticate, handleGetFundingCheckoutStatus);
 fundingRouter.post("/checkout", authenticate, handleCreateFundingCheckout);
 fundingRouter.post("/:fundingId/cancel", authenticate, handleCancelFunding);
 

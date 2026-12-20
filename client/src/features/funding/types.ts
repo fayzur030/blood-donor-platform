@@ -34,6 +34,13 @@ export interface CheckoutResponse {
   status: FundingStatus
 }
 
+export interface FundingCheckoutStatusResponse {
+  fundingId: string
+  amount: number
+  currency: string
+  status: FundingStatus
+}
+
 export interface CancellationResponse {
   fundingId: string
   outcome: CancellationOutcome

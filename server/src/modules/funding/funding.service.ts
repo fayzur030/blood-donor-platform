@@ -74,6 +74,17 @@ export type FundingCancellationResult = {
   funding: FundingDocument;
 };
 
+function parseCheckoutSessionId(sessionId: unknown): string {
+  if (typeof sessionId !== "string" || sessionId.trim().length === 0) {
+    throw new FundingServiceError(
+      "A valid Stripe Checkout Session is required.",
+      400,
+    );
+  }
+
+  return sessionId.trim();
+}
+
 async function assertActiveDonor(
   authUserId: string,
   action: "create" | "cancel" = "create",
@@ -308,7 +319,8 @@ export async function createFundingCheckout(
 
   const amount = validateFundingAmount(body);
   const stripeAmount = Math.round(amount * BDT_MINOR_UNIT_FACTOR);
-  const fundingPageUrl = `${env.clientUrl}/dashboard/funding`;
+  const successUrl = `${env.clientUrl}/dashboard/funding/success?session_id={CHECKOUT_SESSION_ID}`;
+  const cancelUrl = `${env.clientUrl}/dashboard/funding/canceled`;
 
   const session = await stripe.checkout.sessions
     .create({
@@ -325,8 +337,8 @@ export async function createFundingCheckout(
           quantity: 1,
         },
       ],
-      success_url: `${fundingPageUrl}?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${fundingPageUrl}?checkout=canceled`,
+      success_url: successUrl,
+      cancel_url: cancelUrl,
     })
     .catch(() => {
       throw new FundingServiceError(
@@ -439,6 +451,62 @@ async function retrieveFundingSession(funding: FundingDocument) {
       502,
     );
   }
+}
+
+export async function getFundingCheckoutStatus(
+  funder: AuthenticatedUser,
+  sessionId: unknown,
+): Promise<FundingDocument> {
+  await assertActiveDonor(funder.authUserId);
+
+  const checkoutSessionId = parseCheckoutSessionId(sessionId);
+  const funding = await Funding.findOne({
+    stripeCheckoutSessionId: checkoutSessionId,
+    funderAuthUserId: funder.authUserId,
+  });
+
+  if (!funding) {
+    throw new FundingServiceError("Funding record not found.", 404);
+  }
+
+  const session = await retrieveFundingSession(funding);
+
+  if (session.payment_status === "paid") {
+    return (
+      (await markFundingCompleted(session, funding)) ??
+      (await reloadFunding(funding))
+    );
+  }
+
+  if (funding.status === "completed") {
+    return funding;
+  }
+
+  if (funding.status === "failed" || funding.status === "canceled") {
+    return funding;
+  }
+
+  if (session.status === "expired") {
+    const updated = await Funding.findOneAndUpdate(
+      {
+        stripeCheckoutSessionId: funding.stripeCheckoutSessionId,
+        status: "pending",
+      },
+      { $set: { status: "canceled" } },
+      { new: true, runValidators: true },
+    );
+
+    return updated ?? (await reloadFunding(funding));
+  }
+
+  if (session.status === "open" || session.status === "complete") {
+    return funding;
+  }
+
+  throw new FundingServiceError(
+    "The Stripe Checkout Session is in an unsupported state.",
+    502,
+  );
 }
 
 export async function processStripeWebhook(

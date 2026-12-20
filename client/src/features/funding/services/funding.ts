@@ -3,6 +3,7 @@ import { API_BASE_URL } from '@/config/env'
 import type {
   CancellationResponse,
   CheckoutResponse,
+  FundingCheckoutStatusResponse,
   FundingHistoryResponse,
   FundingStatus,
 } from '../types'
@@ -104,6 +105,29 @@ export async function getMyFunding(
       pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
     }
   )
+}
+
+export async function getFundingCheckoutStatus(
+  sessionId: string
+): Promise<FundingCheckoutStatusResponse> {
+  const query = new URLSearchParams({ session_id: sessionId })
+  const data = await requestData<FundingCheckoutStatusResponse>(
+    `${FUNDING_API_URL}/checkout/status?${query.toString()}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+    },
+    'Funding payment status could not be verified. Please try again.'
+  )
+
+  if (!data) {
+    throw new FundingApiError(
+      'Funding payment status could not be verified. Please try again.',
+      500
+    )
+  }
+
+  return data
 }
 
 export async function getAllFunding(
