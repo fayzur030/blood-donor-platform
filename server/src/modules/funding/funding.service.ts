@@ -1,3 +1,5 @@
+import type Stripe from "stripe";
+
 import { env } from "../../config/env.js";
 import { stripe } from "../../config/stripe.js";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
@@ -7,6 +9,7 @@ import {
   MIN_FUNDING_AMOUNT,
   Funding,
   type FundingDocument,
+  type FundingStatus,
 } from "./funding.model.js";
 
 const BDT_MINOR_UNIT_FACTOR = 100;
@@ -147,4 +150,129 @@ export async function createFundingCheckout(
     funding,
     checkoutUrl: session.url,
   };
+}
+
+function getPaymentIntentId(session: Stripe.Checkout.Session) {
+  if (typeof session.payment_intent === "string") {
+    return session.payment_intent;
+  }
+
+  if (session.payment_intent && typeof session.payment_intent === "object") {
+    return session.payment_intent.id;
+  }
+
+  return undefined;
+}
+
+export async function processStripeWebhook(
+  rawBody: Buffer,
+  signature: string,
+): Promise<void> {
+  let event: Stripe.Event;
+
+  try {
+    event = stripe.webhooks.constructEvent(
+      rawBody,
+      signature,
+      env.stripeWebhookSecret,
+    );
+  } catch {
+    throw new FundingServiceError("Invalid Stripe webhook signature.", 400);
+  }
+
+  let session: Stripe.Checkout.Session;
+  let targetStatus: FundingStatus;
+
+  switch (event.type) {
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded": {
+      const checkoutSession = event.data.object as Stripe.Checkout.Session;
+
+      if (checkoutSession.payment_status !== "paid") {
+        return;
+      }
+
+      session = checkoutSession;
+      targetStatus = "completed";
+      break;
+    }
+    case "checkout.session.async_payment_failed": {
+      const checkoutSession = event.data.object as Stripe.Checkout.Session;
+
+      if (checkoutSession.payment_status === "paid") {
+        return;
+      }
+
+      session = checkoutSession;
+      targetStatus = "failed";
+      break;
+    }
+    case "checkout.session.expired": {
+      const checkoutSession = event.data.object as Stripe.Checkout.Session;
+
+      if (checkoutSession.payment_status === "paid") {
+        return;
+      }
+
+      session = checkoutSession;
+      targetStatus = "canceled";
+      break;
+    }
+    default:
+      return;
+  }
+
+  if (typeof session.id !== "string" || session.id.length === 0) {
+    return;
+  }
+
+  const funding = await Funding.findOne({
+    stripeCheckoutSessionId: session.id,
+  });
+
+  if (!funding) {
+    return;
+  }
+
+  const expectedStripeAmount = Math.round(
+    funding.amount * BDT_MINOR_UNIT_FACTOR,
+  );
+
+  if (
+    funding.stripeCheckoutSessionId !== session.id ||
+    funding.currency !== session.currency ||
+    expectedStripeAmount !== session.amount_total
+  ) {
+    return;
+  }
+
+  const paymentIntentId = getPaymentIntentId(session);
+  const update: { status: FundingStatus; stripePaymentIntentId?: string } = {
+    status: targetStatus,
+  };
+
+  if (paymentIntentId) {
+    update.stripePaymentIntentId = paymentIntentId;
+  }
+
+  if (targetStatus === "completed") {
+    await Funding.findOneAndUpdate(
+      {
+        stripeCheckoutSessionId: session.id,
+        status: { $ne: "completed" },
+      },
+      { $set: update },
+      { runValidators: true },
+    );
+    return;
+  }
+
+  await Funding.findOneAndUpdate(
+    {
+      stripeCheckoutSessionId: session.id,
+      status: "pending",
+    },
+    { $set: update },
+    { runValidators: true },
+  );
 }

@@ -4,6 +4,7 @@ import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
 import {
   FundingServiceError,
   createFundingCheckout,
+  processStripeWebhook,
 } from "./funding.service.js";
 
 function sendFundingError(
@@ -52,6 +53,33 @@ export async function handleCreateFundingCheckout(
       res,
       error,
       "Funding checkout session could not be created. Please try again.",
+    );
+  }
+}
+
+export async function handleStripeWebhook(req: Request, res: Response) {
+  const rawBody = req.body;
+  const signature = req.get("stripe-signature");
+
+  if (!signature || !Buffer.isBuffer(rawBody)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid Stripe webhook payload or signature.",
+    });
+  }
+
+  try {
+    await processStripeWebhook(rawBody, signature);
+
+    return res.status(200).json({
+      success: true,
+      message: "Stripe webhook received.",
+    });
+  } catch (error) {
+    return sendFundingError(
+      res,
+      error,
+      "Stripe webhook could not be processed.",
     );
   }
 }

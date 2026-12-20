@@ -9,7 +9,7 @@ import { adminRouter } from './modules/admin/admin.route.js'
 import { dashboardRouter } from './modules/dashboard/dashboard.route.js'
 import { donorsRouter } from './modules/donors/donors.route.js'
 import { donationsRouter } from './modules/donations/donation.route.js'
-import { fundingRouter } from './modules/funding/funding.route.js'
+import { fundingRouter, fundingWebhookRouter } from './modules/funding/funding.route.js'
 import { healthRouter } from './modules/health/health.route.js'
 import { usersRouter } from './modules/users/users.route.js'
 
@@ -24,6 +24,8 @@ export const createApp = (): Application => {
   )
 
   app.all(`${env.authBasePath}/*splat`, toNodeHandler(auth))
+
+  app.use('/api/v1/funding/webhooks', fundingWebhookRouter)
 
   app.use(express.json())
 
