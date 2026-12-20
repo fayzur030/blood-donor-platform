@@ -3,6 +3,7 @@ import express, { type Application, type Request, type Response } from 'express'
 import { toNodeHandler } from 'better-auth/node'
 
 import { auth } from './config/better-auth.js'
+import { connectDatabase } from './config/database.js'
 import { env } from './config/env.js'
 import { errorHandler } from './middlewares/errorHandler.js'
 import { adminRouter } from './modules/admin/admin.route.js'
@@ -23,9 +24,18 @@ export const createApp = (): Application => {
     })
   )
 
+  app.use(async (_req: Request, _res: Response, next) => {
+    try {
+      await connectDatabase()
+      next()
+    } catch (error) {
+      next(error)
+    }
+  })
+
   app.all(`${env.authBasePath}/*splat`, toNodeHandler(auth))
 
-  app.use('/api/v1/funding/webhooks', fundingWebhookRouter)
+  app.use('/api/v1/funding/webhook', fundingWebhookRouter)
 
   app.use(express.json())
 
@@ -56,3 +66,5 @@ export const createApp = (): Application => {
 
   return app
 }
+
+export default createApp()

@@ -19,7 +19,7 @@ fundingRouter.post("/:fundingId/cancel", authenticate, handleCancelFunding);
 export const fundingWebhookRouter = Router();
 
 fundingWebhookRouter.post(
-  "/stripe",
+  "/",
   express.raw({ type: "application/json" }),
   handleStripeWebhook,
 );

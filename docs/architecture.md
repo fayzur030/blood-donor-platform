@@ -256,7 +256,7 @@ Every method/path below is **proposed**; product behavior does not define endpoi
 |---|---|---|---|---|
 | GET | `/api/v1/funding` | Read funding history; visibility is undecided | Admin; user visibility pending decision | Authenticated pending visibility decision |
 | POST | `/api/v1/funding/checkout` | Start Stripe test-mode payment | Authenticated user | Authenticated |
-| POST | `/api/v1/funding/webhooks/stripe` | Verify Stripe event and record funding idempotently | Stripe webhook | No user JWT; verify Stripe signature |
+| POST | `/api/v1/funding/webhook` | Verify Stripe event and record funding idempotently | Stripe webhook | No user JWT; verify Stripe signature |
 
 ### Admin module
 
