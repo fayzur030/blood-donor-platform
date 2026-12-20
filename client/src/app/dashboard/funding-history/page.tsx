@@ -1,0 +1,500 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  RefreshCw,
+  Wallet,
+  XCircle,
+} from 'lucide-react'
+
+import RoleGuard from '@/components/auth/RoleGuard'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { EmptyState } from '@/features/dashboards/components/dashboard-shared'
+import {
+  FundingApiError,
+  getAllFunding,
+} from '@/features/funding/services/funding'
+import type {
+  FundingPagination,
+  FundingRecord,
+  FundingStatus,
+} from '@/features/funding/types'
+import { cn } from '@/lib/utils'
+
+const STATUS_FILTERS: Array<'all' | FundingStatus> = [
+  'all',
+  'pending',
+  'completed',
+  'canceled',
+  'failed',
+]
+
+const PAGE_SIZE_OPTIONS = [
+  { value: 5, label: '5 per page' },
+  { value: 10, label: '10 per page' },
+  { value: 20, label: '20 per page' },
+  { value: 50, label: '50 per page' },
+] as const
+
+const DEFAULT_PAGE_SIZE = 10
+
+const FUNDING_STATUS_STYLES: Record<
+  FundingStatus,
+  { className: string; icon: typeof Clock }
+> = {
+  pending: {
+    className:
+      'border-status-pending-border bg-status-pending-bg text-status-pending-fg',
+    icon: Clock,
+  },
+  completed: {
+    className:
+      'border-status-done-border bg-status-done-bg text-status-done-fg',
+    icon: CheckCircle2,
+  },
+  canceled: {
+    className:
+      'border-status-canceled-border bg-status-canceled-bg text-status-canceled-fg',
+    icon: XCircle,
+  },
+  failed: {
+    className:
+      'border-status-blocked-border bg-status-blocked-bg text-status-blocked-fg',
+    icon: AlertCircle,
+  },
+}
+
+function formatBdtAmount(amount: number) {
+  return `৳${amount.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
+}
+
+function formatFundingDate(value?: string) {
+  if (!value) return '—'
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date)
+}
+
+function FundingStatusBadge({ status }: { status: FundingStatus }) {
+  const config = FUNDING_STATUS_STYLES[status]
+  const Icon = config.icon
+
+  return (
+    <Badge
+      variant='outline'
+      className={cn(
+        'gap-1.5 rounded-full px-2.5 py-0.5 font-medium capitalize',
+        config.className
+      )}
+    >
+      <Icon className='size-3' aria-hidden='true' />
+      <span>{status}</span>
+    </Badge>
+  )
+}
+
+function FundingHistoryTableHeader() {
+  return (
+    <TableHeader>
+      <TableRow className='hover:bg-transparent'>
+        <TableHead className='pl-0'>Funder Name</TableHead>
+        <TableHead>Amount</TableHead>
+        <TableHead>Currency</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead className='pr-0'>Date</TableHead>
+      </TableRow>
+    </TableHeader>
+  )
+}
+
+function FundingHistoryContent() {
+  const [statusFilter, setStatusFilter] = useState<'all' | FundingStatus>('all')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  const [pagination, setPagination] = useState<FundingPagination>({
+    page: 1,
+    limit: DEFAULT_PAGE_SIZE,
+    total: 0,
+    totalPages: 1,
+  })
+  const [fundings, setFundings] = useState<FundingRecord[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let isActive = true
+
+    getAllFunding(
+      {
+        status: statusFilter === 'all' ? undefined : statusFilter,
+        page,
+        limit: pageSize,
+      },
+      controller.signal
+    )
+      .then((result) => {
+        if (!isActive) return
+
+        setFundings(result.fundings)
+        setPagination(result.pagination)
+
+        if (page > result.pagination.totalPages) {
+          setPage(result.pagination.totalPages)
+        }
+      })
+      .catch((requestError: unknown) => {
+        if (
+          !isActive ||
+          (requestError instanceof DOMException &&
+            requestError.name === 'AbortError')
+        ) {
+          return
+        }
+
+        setError(
+          requestError instanceof FundingApiError
+            ? requestError.message
+            : 'Funding history could not be loaded. Please try again.'
+        )
+      })
+      .finally(() => {
+        if (isActive) setIsLoading(false)
+      })
+
+    return () => {
+      isActive = false
+      controller.abort()
+    }
+  }, [statusFilter, page, pageSize, reloadKey])
+
+  function reloadFundingHistory() {
+    setIsLoading(true)
+    setError(null)
+    setReloadKey((key) => key + 1)
+  }
+
+  function handleFilterChange(status: 'all' | FundingStatus) {
+    if (status === statusFilter) return
+
+    setIsLoading(true)
+    setError(null)
+    setStatusFilter(status)
+    setPage(1)
+  }
+
+  function handlePageChange(nextPage: number) {
+    if (nextPage === page) return
+
+    setIsLoading(true)
+    setError(null)
+    setPage(nextPage)
+  }
+
+  function handlePageSizeChange(nextPageSize: number) {
+    if (nextPageSize === pageSize) return
+
+    setIsLoading(true)
+    setError(null)
+    setPageSize(nextPageSize)
+    setPage(1)
+  }
+
+  const isRefreshing = isLoading && fundings.length > 0
+  const startItem =
+    pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1
+  const endItem = Math.min(
+    pagination.page * pagination.limit,
+    pagination.total
+  )
+
+  return (
+    <div className='space-y-6'>
+      <div>
+        <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
+          Funding History
+        </h1>
+        <p className='mt-1 text-body-sm text-muted-foreground'>
+          Monitor all funding contributions and their verified payment statuses.
+        </p>
+      </div>
+
+      <Card className='border-border/80 bg-card shadow-none'>
+        <CardHeader className='flex flex-col justify-between gap-4 border-b border-border/60 pb-4 lg:flex-row lg:items-center'>
+          <div>
+            <CardTitle className='font-heading text-lg font-semibold'>
+              All Funding Records
+            </CardTitle>
+            <CardDescription>
+              Filter contributions by payment status and review funding activity.
+            </CardDescription>
+          </div>
+
+          <div className='flex flex-wrap items-center gap-2'>
+            <div className='flex flex-wrap items-center gap-1.5'>
+              {STATUS_FILTERS.map((status) => (
+                <button
+                  key={status}
+                  type='button'
+                  onClick={() => handleFilterChange(status)}
+                  aria-pressed={statusFilter === status}
+                  className={cn(
+                    'rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors',
+                    statusFilter === status
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
+                  )}
+                >
+                  {status}
+                </button>
+              ))}
+            </div>
+
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              onClick={reloadFundingHistory}
+              disabled={isLoading}
+              aria-busy={isLoading}
+              className='gap-1.5'
+            >
+              <RefreshCw
+                className={cn('size-3.5', isLoading && 'animate-spin')}
+                aria-hidden='true'
+              />
+              Refresh
+            </Button>
+          </div>
+        </CardHeader>
+
+        <CardContent className='pt-6' aria-busy={isLoading}>
+          {isLoading && fundings.length === 0 ? (
+            <div
+              role='status'
+              aria-live='polite'
+              aria-label='Loading funding history'
+            >
+              <Table>
+                <FundingHistoryTableHeader />
+                <TableBody>
+                  {[0, 1, 2, 3].map((item) => (
+                    <TableRow key={item} className='hover:bg-transparent'>
+                      <TableCell className='pl-0'>
+                        <Skeleton className='h-4 w-32' />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-4 w-24' />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-4 w-16' />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-5 w-24 rounded-full' />
+                      </TableCell>
+                      <TableCell className='pr-0'>
+                        <Skeleton className='h-4 w-28' />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          ) : error ? (
+            <div
+              role='alert'
+              className='flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-6 py-10 text-center'
+            >
+              <span
+                className='flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive'
+                aria-hidden='true'
+              >
+                <AlertCircle className='size-5' strokeWidth={1.75} />
+              </span>
+              <h3 className='mt-4 font-heading text-base font-semibold text-foreground'>
+                Could not load funding history
+              </h3>
+              <p className='mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground'>
+                {error}
+              </p>
+              <Button
+                type='button'
+                variant='outline'
+                size='sm'
+                onClick={reloadFundingHistory}
+                className='mt-5 gap-2'
+              >
+                <RefreshCw className='size-3.5' aria-hidden='true' />
+                Try Again
+              </Button>
+            </div>
+          ) : fundings.length === 0 ? (
+            <EmptyState
+              icon={Wallet}
+              title={
+                statusFilter === 'all'
+                  ? 'No funding records found'
+                  : 'No matching funding records'
+              }
+              description={
+                statusFilter === 'all'
+                  ? 'Funding contributions will appear here once donors start checkout.'
+                  : `No funding records currently match the "${statusFilter}" status filter.`
+              }
+            />
+          ) : (
+            <>
+              <div
+                className={cn(
+                  'overflow-x-auto transition-opacity',
+                  isRefreshing && 'opacity-60'
+                )}
+              >
+                <Table>
+                  <FundingHistoryTableHeader />
+                  <TableBody>
+                    {fundings.map((funding) => (
+                      <TableRow key={funding.id}>
+                        <TableCell className='pl-0'>
+                          <span className='font-heading text-sm font-semibold text-foreground'>
+                            {funding.funderName || '—'}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span className='font-heading text-sm font-semibold text-foreground tabular-nums'>
+                            {formatBdtAmount(funding.amount)}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span className='text-xs font-medium text-muted-foreground uppercase'>
+                            {funding.currency}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <FundingStatusBadge status={funding.status} />
+                        </TableCell>
+                        <TableCell className='pr-0'>
+                          <span className='inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums'>
+                            <Calendar
+                              className='size-3.5 shrink-0'
+                              aria-hidden='true'
+                            />
+                            {formatFundingDate(funding.createdAt)}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {pagination.total > 0 && (
+                <div className='mt-5 flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between'>
+                  <p className='text-xs text-muted-foreground tabular-nums'>
+                    Showing {startItem}-{endItem} of {pagination.total}{' '}
+                    {pagination.total === 1 ? 'record' : 'records'}
+                  </p>
+
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <Select
+                      items={PAGE_SIZE_OPTIONS}
+                      value={pageSize}
+                      onValueChange={(value) => {
+                        if (typeof value === 'number') {
+                          handlePageSizeChange(value)
+                        }
+                      }}
+                      disabled={isLoading}
+                    >
+                      <SelectTrigger size='sm' aria-label='Records per page'>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PAGE_SIZE_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <div className='flex items-center gap-2'>
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        disabled={page <= 1 || isLoading}
+                        onClick={() => handlePageChange(page - 1)}
+                      >
+                        Previous
+                      </Button>
+                      <span className='min-w-20 text-center text-xs font-medium text-muted-foreground tabular-nums'>
+                        Page {pagination.page} of {pagination.totalPages}
+                      </span>
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        disabled={page >= pagination.totalPages || isLoading}
+                        onClick={() => handlePageChange(page + 1)}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+export default function FundingHistoryPage() {
+  return (
+    <RoleGuard allowedRoles={['admin']} requireActiveRoles={['admin']}>
+      <FundingHistoryContent />
+    </RoleGuard>
+  )
+}
