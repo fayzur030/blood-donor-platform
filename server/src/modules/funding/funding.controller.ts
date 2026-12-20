@@ -3,9 +3,17 @@ import type { Request, Response } from "express";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
 import {
   FundingServiceError,
+  cancelFundingPayment,
   createFundingCheckout,
   processStripeWebhook,
+  type FundingCancellationOutcome,
 } from "./funding.service.js";
+
+const CANCELLATION_MESSAGES: Record<FundingCancellationOutcome, string> = {
+  canceled: "Funding payment canceled successfully.",
+  already_completed: "Payment has already completed and cannot be canceled.",
+  already_expired: "The Checkout Session has already expired.",
+};
 
 function sendFundingError(
   res: Response,
@@ -53,6 +61,29 @@ export async function handleCreateFundingCheckout(
       res,
       error,
       "Funding checkout session could not be created. Please try again.",
+    );
+  }
+}
+
+export async function handleCancelFunding(req: Request, res: Response) {
+  try {
+    const funder = res.locals.authUser as AuthenticatedUser;
+    const result = await cancelFundingPayment(funder, req.params.fundingId);
+
+    return res.status(200).json({
+      success: true,
+      message: CANCELLATION_MESSAGES[result.outcome],
+      data: {
+        fundingId: result.funding._id.toString(),
+        outcome: result.outcome,
+        status: result.funding.status,
+      },
+    });
+  } catch (error) {
+    return sendFundingError(
+      res,
+      error,
+      "Funding payment could not be canceled. Please try again.",
     );
   }
 }
