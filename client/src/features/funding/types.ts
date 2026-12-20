@@ -1,0 +1,41 @@
+export type FundingStatus = 'pending' | 'completed' | 'canceled' | 'failed'
+
+export type CancellationOutcome =
+  | 'canceled'
+  | 'already_completed'
+  | 'already_expired'
+
+export interface FundingRecord {
+  id: string
+  funderName: string
+  amount: number
+  currency: string
+  status: FundingStatus
+  createdAt?: string
+}
+
+export interface FundingPagination {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
+export interface FundingHistoryResponse {
+  fundings: FundingRecord[]
+  pagination: FundingPagination
+}
+
+export interface CheckoutResponse {
+  fundingId: string
+  checkoutUrl: string
+  amount: number
+  currency: string
+  status: FundingStatus
+}
+
+export interface CancellationResponse {
+  fundingId: string
+  outcome: CancellationOutcome
+  status: FundingStatus
+}
