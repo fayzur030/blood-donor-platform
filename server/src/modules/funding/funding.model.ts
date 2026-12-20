@@ -7,6 +7,9 @@ export const FUNDING_STATUSES = [
   "failed",
 ] as const;
 
+export const FUNDING_CURRENCY = "bdt";
+export const MIN_FUNDING_AMOUNT = 50;
+
 export type FundingStatus = (typeof FUNDING_STATUSES)[number];
 
 export interface IFunding {
@@ -39,12 +42,12 @@ const fundingSchema = new Schema<IFunding>(
     amount: {
       type: Number,
       required: true,
-      min: 50,
+      min: MIN_FUNDING_AMOUNT,
     },
     currency: {
       type: String,
-      enum: ["bdt"],
-      default: "bdt",
+      enum: [FUNDING_CURRENCY],
+      default: FUNDING_CURRENCY,
       required: true,
       trim: true,
     },

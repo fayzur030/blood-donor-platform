@@ -1,0 +1,57 @@
+import type { Request, Response } from "express";
+
+import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
+import {
+  FundingServiceError,
+  createFundingCheckout,
+} from "./funding.service.js";
+
+function sendFundingError(
+  res: Response,
+  error: unknown,
+  fallbackMessage: string,
+) {
+  if (error instanceof FundingServiceError) {
+    return res.status(error.statusCode).json({
+      success: false,
+      message: error.message,
+      ...(error.fieldErrors ? { errors: error.fieldErrors } : {}),
+    });
+  }
+
+  return res.status(500).json({
+    success: false,
+    message: fallbackMessage,
+  });
+}
+
+export async function handleCreateFundingCheckout(
+  req: Request,
+  res: Response,
+) {
+  try {
+    const funder = res.locals.authUser as AuthenticatedUser;
+    const { funding, checkoutUrl } = await createFundingCheckout(
+      funder,
+      req.body,
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: "Funding checkout session created successfully.",
+      data: {
+        fundingId: funding._id.toString(),
+        checkoutUrl,
+        amount: funding.amount,
+        currency: funding.currency,
+        status: funding.status,
+      },
+    });
+  } catch (error) {
+    return sendFundingError(
+      res,
+      error,
+      "Funding checkout session could not be created. Please try again.",
+    );
+  }
+}
