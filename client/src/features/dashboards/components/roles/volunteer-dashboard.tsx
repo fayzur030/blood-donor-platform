@@ -85,7 +85,7 @@ export function VolunteerDashboardHome() {
     : dashboard
       ? dashboard.totalFunding === null
         ? 'Unavailable'
-        : `$${dashboard.totalFunding.toLocaleString('en-US', {
+        : `৳${dashboard.totalFunding.toLocaleString('en-US', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           })}`

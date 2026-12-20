@@ -171,7 +171,7 @@ export function AdminDashboardHome() {
 
         <StatCard
           title='Total Funding'
-          value={`$${(stats?.totalFunding ?? 0).toLocaleString('en-US', {
+          value={`৳${(stats?.totalFunding ?? 0).toLocaleString('en-US', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           })}`}
