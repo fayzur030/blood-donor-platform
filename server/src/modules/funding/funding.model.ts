@@ -39,10 +39,12 @@ const fundingSchema = new Schema<IFunding>(
     amount: {
       type: Number,
       required: true,
+      min: 50,
     },
     currency: {
-      // Currency and amount limits remain open in OQ-008.
       type: String,
+      enum: ["bdt"],
+      default: "bdt",
       required: true,
       trim: true,
     },
