@@ -9,6 +9,7 @@ import {
   Droplets,
   UserCircle,
   Users,
+  Wallet,
 } from 'lucide-react'
 import {
   Bar,
@@ -102,16 +103,28 @@ export function AdminDashboardHome() {
         role='admin'
         profile={profile}
         action={
-          <Link
-            href='/dashboard/all-users'
-            className={cn(
-              buttonVariants({ variant: 'default', size: 'lg' }),
-              'h-11 gap-2 rounded-lg px-5 font-medium'
-            )}
-          >
-            <Users className='size-4' aria-hidden='true' />
-            Manage Users
-          </Link>
+          <div className='flex flex-wrap gap-3'>
+            <Link
+              href='/dashboard/all-users'
+              className={cn(
+                buttonVariants({ variant: 'default', size: 'lg' }),
+                'h-11 gap-2 rounded-lg px-5 font-medium'
+              )}
+            >
+              <Users className='size-4' aria-hidden='true' />
+              Manage Users
+            </Link>
+            <Link
+              href='/dashboard/funding'
+              className={cn(
+                buttonVariants({ variant: 'default', size: 'lg' }),
+                'h-11 gap-2 rounded-lg px-5 font-medium'
+              )}
+            >
+              <Wallet className='size-4' aria-hidden='true' />
+              Give Fund
+            </Link>
+          </div>
         }
       />
 

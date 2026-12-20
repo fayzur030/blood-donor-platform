@@ -227,7 +227,10 @@ function PaymentSuccessFallback() {
 
 export default function PaymentSuccessPage() {
   return (
-    <RoleGuard allowedRoles={['donor']} requireActiveRoles={['donor']}>
+    <RoleGuard
+      allowedRoles={['admin', 'donor', 'volunteer']}
+      requireActiveRoles={['admin', 'donor', 'volunteer']}
+    >
       <Suspense fallback={<PaymentSuccessFallback />}>
         <PaymentSuccessContent />
       </Suspense>

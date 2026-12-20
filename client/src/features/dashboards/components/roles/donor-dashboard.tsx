@@ -15,6 +15,7 @@ import {
   PlusCircle,
   RefreshCw,
   UserCircle,
+  Wallet,
   XCircle,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -155,16 +156,28 @@ export function DonorDashboardHome() {
         role='donor'
         profile={profile}
         action={
-          <Link
-            href='/dashboard/create-donation-request'
-            className={cn(
-              buttonVariants({ variant: 'default', size: 'lg' }),
-              'h-11 gap-2 rounded-lg px-5 font-medium'
-            )}
-          >
-            <PlusCircle className='size-4' aria-hidden='true' />
-            Create Donation Request
-          </Link>
+          <div className='flex flex-wrap gap-3'>
+            <Link
+              href='/dashboard/create-donation-request'
+              className={cn(
+                buttonVariants({ variant: 'default', size: 'lg' }),
+                'h-11 gap-2 rounded-lg px-5 font-medium'
+              )}
+            >
+              <PlusCircle className='size-4' aria-hidden='true' />
+              Create Donation Request
+            </Link>
+            <Link
+              href='/dashboard/funding'
+              className={cn(
+                buttonVariants({ variant: 'default', size: 'lg' }),
+                'h-11 gap-2 rounded-lg px-5 font-medium'
+              )}
+            >
+              <Wallet className='size-4' aria-hidden='true' />
+              Give Fund
+            </Link>
+          </div>
         }
       />
 

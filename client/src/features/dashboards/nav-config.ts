@@ -59,6 +59,12 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         icon: Droplets,
       },
       {
+        id: 'funding',
+        label: 'Funding',
+        href: '/dashboard/funding',
+        icon: Wallet,
+      },
+      {
         id: 'profile',
         label: 'Profile',
         href: '/dashboard/profile',
@@ -83,6 +89,12 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         label: 'All Blood Donation Requests',
         href: '/dashboard/all-blood-donation-request',
         icon: Droplets,
+      },
+      {
+        id: 'funding',
+        label: 'Funding',
+        href: '/dashboard/funding',
+        icon: Wallet,
       },
       {
         id: 'funding-history',

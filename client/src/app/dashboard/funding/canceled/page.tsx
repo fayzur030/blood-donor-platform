@@ -45,7 +45,10 @@ function PaymentCanceledContent() {
 
 export default function PaymentCanceledPage() {
   return (
-    <RoleGuard allowedRoles={['donor']} requireActiveRoles={['donor']}>
+    <RoleGuard
+      allowedRoles={['admin', 'donor', 'volunteer']}
+      requireActiveRoles={['admin', 'donor', 'volunteer']}
+    >
       <PaymentCanceledContent />
     </RoleGuard>
   )

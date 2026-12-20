@@ -10,6 +10,7 @@ import {
   RefreshCw,
   UserCircle,
   Users,
+  Wallet,
 } from 'lucide-react'
 
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -112,16 +113,28 @@ export function VolunteerDashboardHome() {
         role='volunteer'
         profile={profile}
         action={
-          <Link
-            href='/dashboard/all-blood-donation-request'
-            className={cn(
-              buttonVariants({ variant: 'default', size: 'lg' }),
-              'h-11 gap-2 rounded-lg px-5 font-medium'
-            )}
-          >
-            <Droplets className='size-4' aria-hidden='true' />
-            All Donation Requests
-          </Link>
+          <div className='flex flex-wrap gap-3'>
+            <Link
+              href='/dashboard/all-blood-donation-request'
+              className={cn(
+                buttonVariants({ variant: 'default', size: 'lg' }),
+                'h-11 gap-2 rounded-lg px-5 font-medium'
+              )}
+            >
+              <Droplets className='size-4' aria-hidden='true' />
+              All Donation Requests
+            </Link>
+            <Link
+              href='/dashboard/funding'
+              className={cn(
+                buttonVariants({ variant: 'default', size: 'lg' }),
+                'h-11 gap-2 rounded-lg px-5 font-medium'
+              )}
+            >
+              <Wallet className='size-4' aria-hidden='true' />
+              Give Fund
+            </Link>
+          </div>
         }
       />
 
