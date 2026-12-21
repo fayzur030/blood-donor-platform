@@ -14,20 +14,33 @@ function isGeminiUnavailable(error: unknown): boolean {
   );
 }
 
-export async function getChatbotReply(message: string): Promise<string> {
+export async function* streamChatbotReply(
+  message: string,
+): AsyncGenerator<string> {
   for (let attempt = 0; ; attempt += 1) {
+    let hasYieldedText = false;
+
     try {
-      const response = await gemini.models.generateContent({
+      const stream = await gemini.models.generateContentStream({
         model: geminiFlashModel,
         contents: message,
         config: { systemInstruction },
       });
 
-      const reply = response.text?.trim();
-      if (!reply) throw new Error("Gemini returned an empty response.");
-      return reply;
+      for await (const chunk of stream) {
+        const text = chunk.text;
+        if (text) {
+          hasYieldedText = true;
+          yield text;
+        }
+      }
+      return;
     } catch (error) {
-      if (!isGeminiUnavailable(error) || attempt >= maxRetries) {
+      if (
+        hasYieldedText ||
+        !isGeminiUnavailable(error) ||
+        attempt >= maxRetries
+      ) {
         throw error;
       }
 

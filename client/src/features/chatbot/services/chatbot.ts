@@ -6,27 +6,72 @@ const CHATBOT_MESSAGES_URL = `${API_BASE_URL.replace(/\/$/, '')}/chatbot/message
 interface ChatbotApiResponse {
   success: boolean
   message?: string
-  data?: { reply: string }
 }
 
-export async function sendChatbotMessage(message: string): Promise<string> {
+interface ChatbotStreamEvent {
+  type: 'chunk' | 'done' | 'error'
+  text?: string
+  message?: string
+}
+
+export async function sendChatbotMessage(
+  message: string,
+  onChunk: (text: string) => void
+): Promise<void> {
   const response = await apiFetch(CHATBOT_MESSAGES_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message }),
   })
-  const result = (await response.json().catch(() => null)) as
-    | ChatbotApiResponse
-    | null
 
-  if (
-    !response.ok ||
-    !result?.success ||
-    typeof result.data?.reply !== 'string' ||
-    !result.data.reply.trim()
-  ) {
+  if (!response.ok) {
+    const result = (await response.json().catch(() => null)) as
+      | ChatbotApiResponse
+      | null
     throw new Error(result?.message ?? 'Chatbot response could not be loaded.')
   }
 
-  return result.data.reply
+  if (!response.body) {
+    throw new Error('Chatbot response could not be loaded.')
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let isComplete = false
+
+  const readEvents = () => {
+    let separatorIndex = buffer.indexOf('\n\n')
+    while (separatorIndex !== -1) {
+      const frame = buffer.slice(0, separatorIndex)
+      buffer = buffer.slice(separatorIndex + 2)
+      const data = frame
+        .split('\n')
+        .find((line) => line.startsWith('data:'))
+        ?.slice(5)
+        .trim()
+
+      if (data) {
+        const event = JSON.parse(data) as ChatbotStreamEvent
+        if (event.type === 'chunk' && event.text) onChunk(event.text)
+        if (event.type === 'error') {
+          throw new Error(event.message ?? 'Chatbot response could not be loaded.')
+        }
+        if (event.type === 'done') isComplete = true
+      }
+
+      separatorIndex = buffer.indexOf('\n\n')
+    }
+  }
+
+  while (!isComplete) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    readEvents()
+  }
+
+  if (!isComplete) {
+    throw new Error('Chatbot response could not be loaded.')
+  }
 }

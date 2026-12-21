@@ -1,6 +1,13 @@
 import type { Request, Response } from "express";
 
-import { getChatbotReply } from "./chatbot.service.js";
+import { streamChatbotReply } from "./chatbot.service.js";
+
+const unavailableMessage =
+  "The chatbot is temporarily unavailable. Please try again.";
+
+function writeChatbotEvent(res: Response, event: Record<string, string>) {
+  res.write(`data: ${JSON.stringify(event)}\n\n`);
+}
 
 export async function handleChatbotMessage(req: Request, res: Response) {
   const message: unknown = req.body?.message;
@@ -14,13 +21,40 @@ export async function handleChatbotMessage(req: Request, res: Response) {
     });
   }
 
+  const replyStream = streamChatbotReply(message.trim());
+  let firstChunk: IteratorResult<string>;
+
   try {
-    const reply = await getChatbotReply(message.trim());
-    return res.status(200).json({ success: true, data: { reply } });
+    firstChunk = await replyStream.next();
   } catch {
     return res.status(502).json({
       success: false,
-      message: "The chatbot is temporarily unavailable. Please try again.",
+      message: unavailableMessage,
     });
+  }
+
+  if (firstChunk.done) {
+    return res.status(502).json({
+      success: false,
+      message: unavailableMessage,
+    });
+  }
+
+  res.status(200);
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders();
+  writeChatbotEvent(res, { type: "chunk", text: firstChunk.value });
+
+  try {
+    for await (const text of replyStream) {
+      writeChatbotEvent(res, { type: "chunk", text });
+    }
+    writeChatbotEvent(res, { type: "done" });
+  } catch {
+    writeChatbotEvent(res, { type: "error", message: unavailableMessage });
+  } finally {
+    res.end();
   }
 }

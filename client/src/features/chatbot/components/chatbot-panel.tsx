@@ -16,14 +16,29 @@ const SUGGESTED_QUESTIONS = [
   'What should I do after donating?',
 ] as const
 
-interface SentQuestion {
+interface ChatMessage {
   id: number
   text: string
+  role: 'user' | 'assistant'
 }
 
 interface ChatbotPanelProps {
   onClose: () => void
   className?: string
+}
+
+function formatChatMessage(text: string) {
+  return text.split(/(\*\*.+?\*\*|\*[^*]+\*)/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={index}>{part.slice(2, -2)}</strong>
+    }
+
+    if (part.startsWith('*') && part.endsWith('*')) {
+      return <em key={index}>{part.slice(1, -1)}</em>
+    }
+
+    return part.replace(/\*/g, '')
+  })
 }
 
 export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
@@ -34,13 +49,11 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState('')
-  const [sentQuestions, setSentQuestions] = useState<SentQuestion[]>([])
-  const [replies, setReplies] = useState<SentQuestion[]>([])
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [isLoading, setIsLoading] = useState(false)
-  const hasSentQuestions = sentQuestions.length > 0
 
   useEffect(() => {
-    if (!hasSentQuestions) {
+    if (messages.length === 0 && !isLoading) {
       return
     }
 
@@ -48,7 +61,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
     if (container) {
       container.scrollTop = container.scrollHeight
     }
-  }, [hasSentQuestions, sentQuestions, replies])
+  }, [messages, isLoading])
 
   const sendQuestion = async (question: string) => {
     const text = question.trim()
@@ -57,16 +70,50 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
     }
 
     setIsLoading(true)
-    setSentQuestions((current) => [
+    setMessages((current) => [
       ...current,
-      { id: nextQuestionId.current++, text },
+      { id: nextQuestionId.current++, text, role: 'user' },
     ])
     setDraft('')
+    let assistantMessageId: number | null = null
+
     try {
-      const reply = await sendChatbotMessage(text)
-      setReplies((current) => [...current, { id: nextQuestionId.current++, text: reply }])
+      await sendChatbotMessage(text, (chunk) => {
+        if (assistantMessageId === null) {
+          const messageId = nextQuestionId.current++
+          assistantMessageId = messageId
+          setMessages((current) => [
+            ...current,
+            { id: messageId, text: chunk, role: 'assistant' },
+          ])
+          return
+        }
+
+        setMessages((current) =>
+          current.map((message) =>
+            message.id === assistantMessageId
+              ? { ...message, text: message.text + chunk }
+              : message
+          )
+        )
+      })
     } catch {
-      setReplies((current) => [...current, { id: nextQuestionId.current++, text: 'Sorry, I could not get an answer right now. Please try again.' }])
+      const errorMessage =
+        'Sorry, I could not get an answer right now. Please try again.'
+      if (assistantMessageId === null) {
+        setMessages((current) => [
+          ...current,
+          { id: nextQuestionId.current++, text: errorMessage, role: 'assistant' },
+        ])
+      } else {
+        setMessages((current) =>
+          current.map((message) =>
+            message.id === assistantMessageId
+              ? { ...message, text: `${message.text}\n\n${errorMessage}` }
+              : message
+          )
+        )
+      }
     } finally {
       setIsLoading(false)
       requestAnimationFrame(() => inputRef.current?.focus())
@@ -207,31 +254,50 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
           </div>
         </section>
 
-        {replies.map((reply) => (
-          <div key={reply.id} className='mt-2 flex items-start gap-2.5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-[120ms]'>
-            <span className='flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground'><HeartPulse className='size-4' aria-hidden='true' /></span>
-            <p className='max-w-[85%] rounded-2xl rounded-tl-sm border border-border bg-muted/50 px-4 py-2.5 text-body-sm break-words text-pretty text-foreground'>{reply.text}</p>
-          </div>
-        ))}
-        {isLoading && <p role='status' className='mt-3 text-caption text-muted-foreground'>RoktoBondhu is preparing a reply…</p>}
-        {hasSentQuestions && (
-          <ol
-            aria-label='Your questions'
-            aria-live='polite'
-            className='mt-4 grid gap-2.5'
-          >
-            {sentQuestions.map((question) => (
-              <li
-                key={question.id}
-                className='flex justify-end motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-[120ms]'
+        <ol aria-label='Chat messages' aria-live='polite' className='mt-4 grid gap-2.5'>
+          {messages.map((message) => (
+            <li
+              key={message.id}
+              className={cn(
+                'flex motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-[120ms]',
+                message.role === 'user' ? 'justify-end' : 'items-start gap-2.5'
+              )}
+            >
+              {message.role === 'assistant' && (
+                <span className='flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground'>
+                  <HeartPulse className='size-4' strokeWidth={1.5} aria-hidden='true' />
+                </span>
+              )}
+              <p
+                className={cn(
+                  'max-w-[85%] rounded-2xl px-4 py-2.5 text-body-sm break-words text-pretty',
+                  message.role === 'user'
+                    ? 'rounded-br-sm bg-secondary text-secondary-foreground'
+                    : 'rounded-tl-sm border border-border bg-muted/50 text-foreground'
+                )}
               >
-                <p className='max-w-[85%] rounded-2xl rounded-br-sm bg-secondary px-4 py-2.5 text-body-sm break-words text-pretty text-secondary-foreground'>
-                  {question.text}
-                </p>
-              </li>
-            ))}
-          </ol>
-        )}
+                {formatChatMessage(message.text)}
+              </p>
+            </li>
+          ))}
+          {isLoading && (
+            <li className='flex items-start gap-2.5' role='status' aria-label='RoktoBondhu is typing'>
+              <span className='flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground'>
+                <HeartPulse className='size-4' strokeWidth={1.5} aria-hidden='true' />
+              </span>
+              <span className='flex items-center gap-1 rounded-2xl rounded-tl-sm border border-border bg-muted/50 px-4 py-3'>
+                {[0, 1, 2].map((dot) => (
+                  <span
+                    key={dot}
+                    className='size-1.5 animate-bounce rounded-full bg-muted-foreground motion-reduce:animate-none'
+                    style={{ animationDelay: `${dot * 140}ms` }}
+                    aria-hidden='true'
+                  />
+                ))}
+              </span>
+            </li>
+          )}
+        </ol>
       </div>
 
       <form
