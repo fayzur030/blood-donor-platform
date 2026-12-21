@@ -27,9 +27,11 @@ function getBearerToken(req: Request): string | null {
   return token.length > 0 ? token : null;
 }
 
+const jwks = createRemoteJWKSet(
+  new URL(`${env.authBasePath}/jwks`, env.betterAuthUrl),
+);
+
 async function verifyJwt(token: string): Promise<JwtPayload> {
-  const jwksUrl = new URL(`${env.authBasePath}/jwks`, env.betterAuthUrl);
-  const jwks = createRemoteJWKSet(jwksUrl);
   const { payload } = await jwtVerify(token, jwks, {
     issuer: env.betterAuthUrl,
     audience: env.betterAuthUrl,
