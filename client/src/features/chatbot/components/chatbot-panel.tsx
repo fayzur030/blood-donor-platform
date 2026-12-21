@@ -77,7 +77,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
         className
       )}
     >
-      <header className='relative shrink-0 overflow-hidden bg-secondary px-4 pt-4 pb-5 text-secondary-foreground sm:px-5'>
+      <header className='relative shrink-0 overflow-hidden bg-secondary px-4 pt-3.5 pb-4 text-secondary-foreground sm:px-5'>
         <svg
           viewBox='0 0 128 32'
           fill='none'
@@ -103,12 +103,12 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
               />
             </span>
             <div className='min-w-0'>
-              <h2 className='font-heading text-base leading-tight font-semibold text-secondary-foreground'>
+              <h2 className='font-heading text-base leading-tight font-semibold text-balance text-secondary-foreground'>
                 Ask RoktoBondhu
               </h2>
               <Badge
                 variant='outline'
-                className='mt-1.5 h-5 border-secondary-foreground/20 bg-secondary-foreground/10 px-2 text-xs font-medium text-secondary-foreground'
+                className='mt-1 h-5 border-secondary-foreground/20 bg-secondary-foreground/10 px-2 text-caption font-medium text-secondary-foreground'
               >
                 <span
                   className='size-1.5 rounded-full bg-secondary-foreground/70'
@@ -125,7 +125,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             size='icon'
             onClick={onClose}
             aria-label='Close chat'
-            className='-mt-1 -mr-1 size-11 shrink-0 rounded-lg text-secondary-foreground hover:bg-secondary-foreground/10 hover:text-secondary-foreground focus-visible:border-secondary-foreground focus-visible:ring-secondary-foreground/50 sm:size-10'
+            className='-mt-1 -mr-1 size-11 shrink-0 touch-manipulation rounded-lg text-secondary-foreground transition-[background-color,border-color,color,transform] duration-150 hover:bg-secondary-foreground/10 hover:text-secondary-foreground active:translate-y-px focus-visible:border-secondary-foreground focus-visible:ring-secondary-foreground/50 motion-reduce:transition-none sm:size-10'
           >
             <X className='size-5' strokeWidth={1.5} aria-hidden='true' />
           </Button>
@@ -134,9 +134,12 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
 
       <div
         ref={scrollContainerRef}
-        className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5'
+        role='region'
+        aria-label='Chat conversation'
+        tabIndex={0}
+        className='min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-2 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring/50 sm:px-5'
       >
-        <p className='flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3.5 py-2.5 text-xs leading-relaxed text-foreground'>
+        <p className='flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3.5 py-1.5 text-caption text-pretty text-foreground'>
           <Info
             className='mt-0.5 size-4 shrink-0 text-muted-foreground'
             strokeWidth={1.5}
@@ -145,7 +148,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
           <span>General donation information, not medical advice.</span>
         </p>
 
-        <div className='mt-4 flex items-start gap-2.5'>
+        <div className='mt-3 flex items-start gap-2.5'>
           <span className='flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground'>
             <HeartPulse
               className='size-4'
@@ -153,32 +156,32 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
               aria-hidden='true'
             />
           </span>
-          <div className='min-w-0 rounded-2xl rounded-tl-sm border border-border bg-muted/50 px-4 py-3 text-sm leading-relaxed text-foreground'>
+          <div className='min-w-0 rounded-2xl rounded-tl-sm border border-border bg-muted/50 px-4 py-2 text-body-sm text-pretty text-foreground'>
             <p>
               Hi there. I can help you learn about blood donation in a simple,
               friendly way.
             </p>
-            <p className='mt-1.5 text-muted-foreground'>
-              Choose a suggested question or type your own below.
+            <p className='mt-1 text-muted-foreground'>
+              Pick a question below or type your own.
             </p>
           </div>
         </div>
 
-        <section aria-labelledby={topicsHeadingId} className='mt-5'>
+        <section aria-labelledby={topicsHeadingId} className='mt-3'>
           <h3
             id={topicsHeadingId}
-            className='font-heading text-sm font-semibold text-foreground'
+            className='font-heading text-label font-semibold text-foreground'
           >
             Suggested questions
           </h3>
-          <div className='mt-2.5 grid gap-2 min-[380px]:grid-cols-2'>
+          <div className='mt-2 grid gap-2 min-[380px]:grid-cols-2'>
             {SUGGESTED_QUESTIONS.map((question) => (
               <Button
                 key={question}
                 type='button'
                 variant='outline'
                 onClick={() => sendQuestion(question)}
-                className='h-auto min-h-10 w-full items-start justify-start gap-2 rounded-lg border-secondary/25 bg-secondary/10 px-3 py-2 text-left text-sm leading-snug font-medium whitespace-normal text-foreground hover:border-secondary/40 hover:bg-secondary/15 hover:text-foreground dark:border-secondary/40 dark:bg-secondary/15 dark:hover:bg-secondary/25'
+                className='h-auto min-h-11 w-full touch-manipulation items-start justify-start gap-2 rounded-lg border-secondary/25 bg-secondary/10 px-3 py-2 text-left text-label font-medium whitespace-normal text-pretty text-foreground transition-[background-color,border-color,color,transform] duration-150 hover:border-secondary/40 hover:bg-secondary/15 hover:text-foreground active:translate-y-px motion-reduce:transition-none dark:border-secondary/40 dark:bg-secondary/15 dark:hover:bg-secondary/25 sm:min-h-10 sm:py-1'
               >
                 <MessageCircle
                   className='mt-0.5 size-4 shrink-0 text-secondary dark:text-chart-2'
@@ -195,14 +198,14 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
           <ol
             aria-label='Your questions'
             aria-live='polite'
-            className='mt-5 grid gap-2.5'
+            className='mt-4 grid gap-2.5'
           >
             {sentQuestions.map((question) => (
               <li
                 key={question.id}
-                className='flex justify-end motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150'
+                className='flex justify-end motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-[120ms]'
               >
-                <p className='max-w-[85%] rounded-2xl rounded-br-sm bg-secondary px-4 py-2.5 text-sm leading-relaxed break-words text-secondary-foreground'>
+                <p className='max-w-[85%] rounded-2xl rounded-br-sm bg-secondary px-4 py-2.5 text-body-sm break-words text-pretty text-secondary-foreground'>
                   {question.text}
                 </p>
               </li>
@@ -213,7 +216,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
 
       <form
         onSubmit={handleSubmit}
-        className='shrink-0 border-t border-border bg-muted/30 px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5'
+        className='shrink-0 border-t border-border bg-muted/30 px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5'
       >
         <label htmlFor={messageInputId} className='sr-only'>
           Ask about blood donation
@@ -230,7 +233,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             autoComplete='off'
             enterKeyHint='send'
             aria-describedby={messageHelpId}
-            className='h-10 bg-background'
+            className='h-11 min-w-0 flex-1 bg-background sm:h-10'
           />
           <Button
             type='submit'
@@ -238,14 +241,14 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             size='icon'
             disabled={!draft.trim()}
             aria-label='Send message'
-            className='size-10 shrink-0'
+            className='size-11 shrink-0 touch-manipulation transition-[background-color,transform] duration-150 active:translate-y-px motion-reduce:transition-none sm:size-10'
           >
             <Send className='size-4' strokeWidth={1.5} aria-hidden='true' />
           </Button>
         </div>
         <p
           id={messageHelpId}
-          className='mt-2 text-xs leading-relaxed text-muted-foreground'
+          className='mt-1.5 text-caption text-pretty text-muted-foreground'
         >
           Preview only. AI responses aren’t connected yet.
         </p>
