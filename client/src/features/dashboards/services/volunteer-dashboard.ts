@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@/config/env'
+import { apiFetch } from '@/lib/api'
 const VOLUNTEER_DASHBOARD_URL = `${API_BASE_URL.replace(/\/$/, '')}/dashboard/volunteer`
 
 export interface VolunteerDashboardData {
@@ -32,7 +33,7 @@ export class VolunteerDashboardApiError extends Error {
 export async function getVolunteerDashboard(
   signal?: AbortSignal
 ): Promise<VolunteerDashboardData> {
-  const response = await fetch(VOLUNTEER_DASHBOARD_URL, {
+  const response = await apiFetch(VOLUNTEER_DASHBOARD_URL, {
     method: 'GET',
     credentials: 'include',
     signal,

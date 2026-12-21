@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@/config/env'
+import { apiFetch } from '@/lib/api'
 
 import type {
   DonationRequestApiStatus,
@@ -57,8 +58,13 @@ async function requestData<T>(
   url: string,
   options: RequestInit,
   fallbackMessage: string,
+  requiresAuth = true,
 ): Promise<T> {
-  const response = await fetch(url, options)
+  // Protected requests use apiFetch so they include the JWT.
+  // Public requests keep using plain fetch.
+  const response = requiresAuth
+    ? await apiFetch(url, options)
+    : await fetch(url, options)
   const result = (await response
     .json()
     .catch(() => null)) as ApiResponse<T> | null
@@ -138,6 +144,7 @@ export async function getPendingDonationRequests(
       signal,
     },
     'Pending donation requests could not be loaded.',
+    false,
   )
 
   return (

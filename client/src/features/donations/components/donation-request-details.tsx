@@ -42,6 +42,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { API_BASE_URL } from '@/config/env'
 import { authClient } from '@/lib/auth-client'
+import { apiFetch } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { RequestStatusBadge } from '@/features/dashboards/components/dashboard-shared'
 import type { DashboardRole } from '@/features/dashboards/types'
@@ -98,7 +99,7 @@ export function DonationRequestDetails({
 
     Promise.all([
       getDonationRequest(donationId, controller.signal),
-      fetch(`${apiBase}/users/profile`, {
+      apiFetch(`${apiBase}/users/profile`, {
         credentials: 'include',
         signal: controller.signal,
       })

@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@/config/env'
+import { apiFetch } from '@/lib/api'
 import type { DashboardProfile } from '../types'
 
 const OWN_PROFILE_URL = `${API_BASE_URL.replace(/\/$/, '')}/users/profile`
@@ -30,7 +31,7 @@ export class ProfileApiError extends Error {
 export async function updateOwnProfile(
   input: UpdateOwnProfileInput
 ): Promise<OwnProfile> {
-  const response = await fetch(OWN_PROFILE_URL, {
+  const response = await apiFetch(OWN_PROFILE_URL, {
     method: 'PATCH',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

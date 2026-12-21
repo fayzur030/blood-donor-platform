@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@/config/env'
+import { apiFetch } from '@/lib/api'
 
 const ADMIN_DASHBOARD_STATS_URL = `${API_BASE_URL.replace(/\/$/, '')}/admin/dashboard-stats`
 
@@ -33,7 +34,7 @@ export class AdminDashboardApiError extends Error {
 export async function getAdminDashboardStats(
   signal?: AbortSignal
 ): Promise<AdminDashboardStats> {
-  const response = await fetch(ADMIN_DASHBOARD_STATS_URL, {
+  const response = await apiFetch(ADMIN_DASHBOARD_STATS_URL, {
     method: 'GET',
     credentials: 'include',
     signal,

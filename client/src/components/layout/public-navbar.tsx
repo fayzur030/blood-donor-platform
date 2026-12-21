@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { API_BASE_URL } from '@/config/env'
 import { authClient } from '@/lib/auth-client'
+import { apiFetch } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { TopBar } from './navbar/TopBar'
 import { MainNavbar } from './navbar/MainNavbar'
@@ -35,7 +36,7 @@ export function PublicNavbar({ className }: PublicNavbarProps) {
 
     const controller = new AbortController()
     const apiBase = API_BASE_URL.replace(/\/$/, '')
-    fetch(`${apiBase}/users/profile`, {
+    apiFetch(`${apiBase}/users/profile`, {
       credentials: 'include',
       signal: controller.signal,
     })

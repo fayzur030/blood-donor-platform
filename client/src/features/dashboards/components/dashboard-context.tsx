@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 
 import { API_BASE_URL } from '@/config/env'
 import { authClient } from '@/lib/auth-client'
+import { apiFetch } from '@/lib/api'
 import type {
   DashboardProfile,
   DashboardRole,
@@ -56,7 +57,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController()
     const apiBase = API_BASE_URL.replace(/\/$/, '')
 
-    fetch(`${apiBase}/users/profile`, {
+    apiFetch(`${apiBase}/users/profile`, {
       credentials: 'include',
       signal: controller.signal,
     })

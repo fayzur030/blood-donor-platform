@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@/config/env'
+import { apiFetch } from '@/lib/api'
 import type {
   AccountStatus,
   DashboardRole,
@@ -47,7 +48,7 @@ async function requestData<T>(
   options: RequestInit,
   fallbackMessage: string
 ): Promise<T> {
-  const response = await fetch(url, options)
+  const response = await apiFetch(url, options)
   const result = (await response
     .json()
     .catch(() => null)) as ApiResponse<T> | null
