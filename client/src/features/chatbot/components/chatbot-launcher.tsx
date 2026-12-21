@@ -1,0 +1,46 @@
+'use client'
+
+import type { Ref } from 'react'
+import { MessageCircle } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+interface ChatbotLauncherProps {
+  open: boolean
+  controlsId: string
+  onClick: () => void
+  buttonRef?: Ref<HTMLButtonElement>
+  className?: string
+}
+
+export function ChatbotLauncher({
+  open,
+  controlsId,
+  onClick,
+  buttonRef,
+  className,
+}: ChatbotLauncherProps) {
+  return (
+    <Button
+      ref={buttonRef}
+      type='button'
+      variant='outline'
+      onClick={onClick}
+      aria-expanded={open}
+      aria-controls={open ? controlsId : undefined}
+      aria-haspopup='dialog'
+      className={cn(
+        'fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 h-11 touch-manipulation gap-2 rounded-full border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-md transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-secondary/40 hover:bg-muted/60 hover:text-foreground hover:shadow-lg aria-expanded:border-secondary/40 aria-expanded:bg-muted/60 aria-expanded:text-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:right-6 sm:bottom-6 sm:h-10 sm:px-4 dark:bg-card dark:hover:border-secondary/50 dark:hover:bg-muted/60',
+        className
+      )}
+    >
+      <MessageCircle
+        className='size-4 text-secondary dark:text-chart-2'
+        strokeWidth={1.5}
+        aria-hidden='true'
+      />
+      <span>Ask RoktoBondhu</span>
+    </Button>
+  )
+}
