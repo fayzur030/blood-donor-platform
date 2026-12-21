@@ -1,8 +1,9 @@
 'use client'
 
-import { useId } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { HeartPulse, Info, MessageCircle, Send, X } from 'lucide-react'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -14,6 +15,11 @@ const SUGGESTED_QUESTIONS = [
   'What should I do after donating?',
 ] as const
 
+interface SentQuestion {
+  id: number
+  text: string
+}
+
 interface ChatbotPanelProps {
   onClose: () => void
   className?: string
@@ -22,6 +28,47 @@ interface ChatbotPanelProps {
 export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
   const topicsHeadingId = useId()
   const messageInputId = useId()
+  const messageHelpId = useId()
+  const nextQuestionId = useRef(0)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const [draft, setDraft] = useState('')
+  const [sentQuestions, setSentQuestions] = useState<SentQuestion[]>([])
+  const hasSentQuestions = sentQuestions.length > 0
+
+  useEffect(() => {
+    if (!hasSentQuestions) {
+      return
+    }
+
+    const container = scrollContainerRef.current
+    if (container) {
+      container.scrollTop = container.scrollHeight
+    }
+  }, [hasSentQuestions, sentQuestions])
+
+  const sendQuestion = (question: string) => {
+    const text = question.trim()
+    if (!text) {
+      return
+    }
+
+    setSentQuestions((current) => [
+      ...current,
+      { id: nextQuestionId.current++, text },
+    ])
+    setDraft('')
+  }
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!draft.trim()) {
+      return
+    }
+
+    sendQuestion(draft)
+    requestAnimationFrame(() => inputRef.current?.focus())
+  }
 
   return (
     <div
@@ -30,7 +77,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
         className
       )}
     >
-      <header className='relative shrink-0 overflow-hidden bg-secondary px-5 pt-4 pb-5 text-secondary-foreground'>
+      <header className='relative shrink-0 overflow-hidden bg-secondary px-4 pt-4 pb-5 text-secondary-foreground sm:px-5'>
         <svg
           viewBox='0 0 128 32'
           fill='none'
@@ -51,7 +98,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             <span className='flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary-foreground/10 ring-1 ring-secondary-foreground/20'>
               <HeartPulse
                 className='size-5'
-                strokeWidth={1.75}
+                strokeWidth={1.5}
                 aria-hidden='true'
               />
             </span>
@@ -59,9 +106,16 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
               <h2 className='font-heading text-base leading-tight font-semibold text-secondary-foreground'>
                 Ask RoktoBondhu
               </h2>
-              <p className='mt-1 text-xs leading-snug text-secondary-foreground'>
-                Blood donation guide
-              </p>
+              <Badge
+                variant='outline'
+                className='mt-1.5 h-5 border-secondary-foreground/20 bg-secondary-foreground/10 px-2 text-xs font-medium text-secondary-foreground'
+              >
+                <span
+                  className='size-1.5 rounded-full bg-secondary-foreground/70'
+                  aria-hidden='true'
+                />
+                Preview
+              </Badge>
             </div>
           </div>
 
@@ -73,32 +127,40 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             aria-label='Close chat'
             className='-mt-1 -mr-1 size-11 shrink-0 rounded-lg text-secondary-foreground hover:bg-secondary-foreground/10 hover:text-secondary-foreground focus-visible:border-secondary-foreground focus-visible:ring-secondary-foreground/50 sm:size-10'
           >
-            <X className='size-5' strokeWidth={1.75} aria-hidden='true' />
+            <X className='size-5' strokeWidth={1.5} aria-hidden='true' />
           </Button>
         </div>
       </header>
 
-      <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4'>
+      <div
+        ref={scrollContainerRef}
+        className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5'
+      >
         <p className='flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3.5 py-2.5 text-xs leading-relaxed text-foreground'>
           <Info
             className='mt-0.5 size-4 shrink-0 text-muted-foreground'
-            strokeWidth={1.75}
+            strokeWidth={1.5}
             aria-hidden='true'
           />
           <span>General donation information, not medical advice.</span>
         </p>
 
-        <div className='mt-5 flex items-start gap-2.5'>
+        <div className='mt-4 flex items-start gap-2.5'>
           <span className='flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground'>
             <HeartPulse
               className='size-4'
-              strokeWidth={1.75}
+              strokeWidth={1.5}
               aria-hidden='true'
             />
           </span>
           <div className='min-w-0 rounded-2xl rounded-tl-sm border border-border bg-muted/50 px-4 py-3 text-sm leading-relaxed text-foreground'>
-            Hello. I can help you learn about blood donation. Start with one of
-            the topics below.
+            <p>
+              Hi there. I can help you learn about blood donation in a simple,
+              friendly way.
+            </p>
+            <p className='mt-1.5 text-muted-foreground'>
+              Choose a suggested question or type your own below.
+            </p>
           </div>
         </div>
 
@@ -109,52 +171,85 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
           >
             Suggested questions
           </h3>
-          <ul className='mt-2.5 grid gap-2'>
+          <div className='mt-2.5 grid gap-2 min-[380px]:grid-cols-2'>
             {SUGGESTED_QUESTIONS.map((question) => (
-              <li
+              <Button
                 key={question}
-                className='flex items-start gap-2.5 rounded-lg border border-secondary/25 bg-secondary/10 px-3.5 py-2.5 text-sm leading-snug text-foreground'
+                type='button'
+                variant='outline'
+                onClick={() => sendQuestion(question)}
+                className='h-auto min-h-10 w-full items-start justify-start gap-2 rounded-lg border-secondary/25 bg-secondary/10 px-3 py-2 text-left text-sm leading-snug font-medium whitespace-normal text-foreground hover:border-secondary/40 hover:bg-secondary/15 hover:text-foreground dark:border-secondary/40 dark:bg-secondary/15 dark:hover:bg-secondary/25'
               >
                 <MessageCircle
-                  className='mt-0.5 size-4 shrink-0 text-muted-foreground'
-                  strokeWidth={1.75}
+                  className='mt-0.5 size-4 shrink-0 text-secondary dark:text-chart-2'
+                  strokeWidth={1.5}
                   aria-hidden='true'
                 />
                 <span>{question}</span>
+              </Button>
+            ))}
+          </div>
+        </section>
+
+        {hasSentQuestions && (
+          <ol
+            aria-label='Your questions'
+            aria-live='polite'
+            className='mt-5 grid gap-2.5'
+          >
+            {sentQuestions.map((question) => (
+              <li
+                key={question.id}
+                className='flex justify-end motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150'
+              >
+                <p className='max-w-[85%] rounded-2xl rounded-br-sm bg-secondary px-4 py-2.5 text-sm leading-relaxed break-words text-secondary-foreground'>
+                  {question.text}
+                </p>
               </li>
             ))}
-          </ul>
-        </section>
+          </ol>
+        )}
       </div>
 
-      <div className='shrink-0 border-t border-border bg-muted/30 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]'>
+      <form
+        onSubmit={handleSubmit}
+        className='shrink-0 border-t border-border bg-muted/30 px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5'
+      >
         <label htmlFor={messageInputId} className='sr-only'>
           Ask about blood donation
         </label>
         <div className='flex items-center gap-2'>
           <Input
+            ref={inputRef}
             id={messageInputId}
+            name='message'
             type='text'
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
             placeholder='Ask about blood donation'
-            disabled
-            className='h-10 bg-background text-sm'
+            autoComplete='off'
+            enterKeyHint='send'
+            aria-describedby={messageHelpId}
+            className='h-10 bg-background'
           />
           <Button
-            type='button'
+            type='submit'
             variant='secondary'
             size='icon'
-            disabled
+            disabled={!draft.trim()}
             aria-label='Send message'
             className='size-10 shrink-0'
           >
-            <Send className='size-4' strokeWidth={1.75} aria-hidden='true' />
+            <Send className='size-4' strokeWidth={1.5} aria-hidden='true' />
           </Button>
         </div>
-        <p className='mt-2 text-xs leading-relaxed text-muted-foreground'>
-          Chat is not connected yet. AI answers will be available in a later
-          phase.
+        <p
+          id={messageHelpId}
+          className='mt-2 text-xs leading-relaxed text-muted-foreground'
+        >
+          Preview only. AI responses aren’t connected yet.
         </p>
-      </div>
+      </form>
     </div>
   )
 }
