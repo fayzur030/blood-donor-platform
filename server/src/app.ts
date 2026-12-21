@@ -3,6 +3,7 @@ import express, { type Application, type Request, type Response } from 'express'
 import { toNodeHandler } from 'better-auth/node'
 
 import { auth } from './config/better-auth.js'
+import { chatbotRouter } from './modules/chatbot/chatbot.route.js'
 import { connectDatabase } from './config/database.js'
 import { env } from './config/env.js'
 import { errorHandler } from './middlewares/errorHandler.js'
@@ -63,6 +64,7 @@ export const createApp = (): Application => {
   app.use('/api/v1/funding', fundingRouter)
   app.use('/api/v1/donations', donationsRouter)
   app.use('/api/v1/donors', donorsRouter)
+  app.use('/api/v1/chatbot', chatbotRouter)
 
   app.get('/', (_req: Request, res: Response) => {
     res.status(200).json({

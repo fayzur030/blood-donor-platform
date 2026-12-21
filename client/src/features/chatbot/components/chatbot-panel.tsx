@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { sendChatbotMessage } from '../services/chatbot'
 
 const SUGGESTED_QUESTIONS = [
   'Who can donate blood?',
@@ -34,6 +35,8 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState('')
   const [sentQuestions, setSentQuestions] = useState<SentQuestion[]>([])
+  const [replies, setReplies] = useState<SentQuestion[]>([])
+  const [isLoading, setIsLoading] = useState(false)
   const hasSentQuestions = sentQuestions.length > 0
 
   useEffect(() => {
@@ -45,19 +48,29 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
     if (container) {
       container.scrollTop = container.scrollHeight
     }
-  }, [hasSentQuestions, sentQuestions])
+  }, [hasSentQuestions, sentQuestions, replies])
 
-  const sendQuestion = (question: string) => {
+  const sendQuestion = async (question: string) => {
     const text = question.trim()
-    if (!text) {
+    if (!text || isLoading || text.length > 500) {
       return
     }
 
+    setIsLoading(true)
     setSentQuestions((current) => [
       ...current,
       { id: nextQuestionId.current++, text },
     ])
     setDraft('')
+    try {
+      const reply = await sendChatbotMessage(text)
+      setReplies((current) => [...current, { id: nextQuestionId.current++, text: reply }])
+    } catch {
+      setReplies((current) => [...current, { id: nextQuestionId.current++, text: 'Sorry, I could not get an answer right now. Please try again.' }])
+    } finally {
+      setIsLoading(false)
+      requestAnimationFrame(() => inputRef.current?.focus())
+    }
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -66,8 +79,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
       return
     }
 
-    sendQuestion(draft)
-    requestAnimationFrame(() => inputRef.current?.focus())
+    void sendQuestion(draft)
   }
 
   return (
@@ -114,7 +126,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
                   className='size-1.5 rounded-full bg-secondary-foreground/70'
                   aria-hidden='true'
                 />
-                Preview
+                Blood donation help
               </Badge>
             </div>
           </div>
@@ -180,7 +192,8 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
                 key={question}
                 type='button'
                 variant='outline'
-                onClick={() => sendQuestion(question)}
+                onClick={() => void sendQuestion(question)}
+                disabled={isLoading}
                 className='h-auto min-h-11 w-full touch-manipulation items-start justify-start gap-2 rounded-lg border-secondary/25 bg-secondary/10 px-3 py-2 text-left text-label font-medium whitespace-normal text-pretty text-foreground transition-[background-color,border-color,color,transform] duration-150 hover:border-secondary/40 hover:bg-secondary/15 hover:text-foreground active:translate-y-px motion-reduce:transition-none dark:border-secondary/40 dark:bg-secondary/15 dark:hover:bg-secondary/25 sm:min-h-10 sm:py-1'
               >
                 <MessageCircle
@@ -194,6 +207,13 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
           </div>
         </section>
 
+        {replies.map((reply) => (
+          <div key={reply.id} className='mt-2 flex items-start gap-2.5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-[120ms]'>
+            <span className='flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground'><HeartPulse className='size-4' aria-hidden='true' /></span>
+            <p className='max-w-[85%] rounded-2xl rounded-tl-sm border border-border bg-muted/50 px-4 py-2.5 text-body-sm break-words text-pretty text-foreground'>{reply.text}</p>
+          </div>
+        ))}
+        {isLoading && <p role='status' className='mt-3 text-caption text-muted-foreground'>RoktoBondhu is preparing a reply…</p>}
         {hasSentQuestions && (
           <ol
             aria-label='Your questions'
@@ -229,6 +249,8 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             type='text'
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
+            maxLength={500}
+            disabled={isLoading}
             placeholder='Ask about blood donation'
             autoComplete='off'
             enterKeyHint='send'
@@ -239,7 +261,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             type='submit'
             variant='secondary'
             size='icon'
-            disabled={!draft.trim()}
+            disabled={!draft.trim() || isLoading}
             aria-label='Send message'
             className='size-11 shrink-0 touch-manipulation transition-[background-color,transform] duration-150 active:translate-y-px motion-reduce:transition-none sm:size-10'
           >
@@ -250,7 +272,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
           id={messageHelpId}
           className='mt-1.5 text-caption text-pretty text-muted-foreground'
         >
-          Preview only. AI responses aren’t connected yet.
+          Ask about eligibility, preparation, donation, or aftercare.
         </p>
       </form>
     </div>
