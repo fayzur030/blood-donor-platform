@@ -2,14 +2,37 @@ import { gemini, geminiFlashModel } from "../../config/gemini.js";
 
 const systemInstruction = `You are RoktoBondhu, a blood donation information assistant. Answer only questions about blood donation eligibility, preparation, the donation process, and aftercare. If asked about anything else, politely say you can only help with those topics. Use simple English. Do not diagnose or make personal eligibility decisions; advise users to consult donation center staff or a healthcare professional when appropriate. Include this disclaimer in every response: "This is general information, not medical advice. Follow guidance from a healthcare professional or donation center."`;
 
-export async function getChatbotReply(message: string): Promise<string> {
-  const response = await gemini.models.generateContent({
-    model: geminiFlashModel,
-    contents: message,
-    config: { systemInstruction },
-  });
+const maxRetries = 2;
+const initialRetryDelayMs = 250;
 
-  const reply = response.text?.trim();
-  if (!reply) throw new Error("Gemini returned an empty response.");
-  return reply;
+function isGeminiUnavailable(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    error.status === 503
+  );
+}
+
+export async function getChatbotReply(message: string): Promise<string> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const response = await gemini.models.generateContent({
+        model: geminiFlashModel,
+        contents: message,
+        config: { systemInstruction },
+      });
+
+      const reply = response.text?.trim();
+      if (!reply) throw new Error("Gemini returned an empty response.");
+      return reply;
+    } catch (error) {
+      if (!isGeminiUnavailable(error) || attempt >= maxRetries) {
+        throw error;
+      }
+
+      const delayMs = initialRetryDelayMs * 2 ** attempt;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
 }
