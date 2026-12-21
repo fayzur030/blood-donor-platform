@@ -94,6 +94,9 @@
   --radius-2xl: var(--radius-2xl-value);
   --radius-3xl: var(--radius-3xl-value);
   --radius-4xl: var(--radius-4xl-value);
+
+  /* Slow, calm horizontal marquee (see @keyframes marquee below) */
+  --animate-marquee: marquee 40s linear infinite;
 }
 
 :root {
@@ -287,5 +290,18 @@
   nav,
   [role="navigation"] {
     @apply font-heading;
+  }
+}
+
+/*
+ * Marquee track: moves exactly one half of the duplicated track so the loop
+ * restarts with no jump. Used with `animate-marquee` (globals.css @theme).
+ */
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
   }
 }
