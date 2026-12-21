@@ -56,6 +56,8 @@ if (!stripeWebhookSecret.startsWith("whsec_")) {
   );
 }
 
+const aiApiKey = requiredEnv("AI_API_KEY");
+
 const isProduction =
   process.env.NODE_ENV === "production" ||
   process.env.VERCEL_ENV === "production";
@@ -123,6 +125,7 @@ export const env = {
   imagebbApiKey,
   stripeSecretKey,
   stripeWebhookSecret,
+  aiApiKey,
   betterAuthSecret,
   betterAuthUrl: parseHttpUrl(
     "BETTER_AUTH_URL",
