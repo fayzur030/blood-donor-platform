@@ -172,6 +172,7 @@ function CreateDonationRequestContent() {
                       >
                         <SelectTrigger
                           id='req-blood-group'
+                          className='min-h-11 sm:min-h-8'
                           aria-invalid={Boolean(fieldState.error)}
                           aria-describedby={
                             fieldState.error
@@ -216,6 +217,7 @@ function CreateDonationRequestContent() {
                       >
                         <SelectTrigger
                           id='req-district'
+                          className='min-h-11 sm:min-h-8'
                           aria-invalid={Boolean(fieldState.error)}
                           aria-describedby={
                             fieldState.error ? 'req-district-error' : undefined
@@ -254,6 +256,7 @@ function CreateDonationRequestContent() {
                       >
                         <SelectTrigger
                           id='req-upazila'
+                          className='min-h-11 sm:min-h-8'
                           aria-invalid={Boolean(fieldState.error)}
                           aria-describedby={
                             fieldState.error ? 'req-upazila-error' : undefined

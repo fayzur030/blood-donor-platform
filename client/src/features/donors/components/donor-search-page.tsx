@@ -286,7 +286,7 @@ export function DonorSearchPage() {
                 >
                   <SelectTrigger
                     id='donor-search-blood-group'
-                    className='w-full'
+                    className='min-h-11 w-full sm:min-h-8'
                   >
                     <SelectValue placeholder='Any blood group' />
                   </SelectTrigger>
@@ -304,7 +304,10 @@ export function DonorSearchPage() {
               <div className='space-y-2'>
                 <Label htmlFor='donor-search-district'>District</Label>
                 <Select value={district} onValueChange={handleDistrictChange}>
-                  <SelectTrigger id='donor-search-district' className='w-full'>
+                  <SelectTrigger
+                    id='donor-search-district'
+                    className='min-h-11 w-full sm:min-h-8'
+                  >
                     <SelectValue placeholder='Any district' />
                   </SelectTrigger>
                   <SelectContent>
@@ -325,7 +328,10 @@ export function DonorSearchPage() {
                   onValueChange={handleUpazilaChange}
                   disabled={!district}
                 >
-                  <SelectTrigger id='donor-search-upazila' className='w-full'>
+                  <SelectTrigger
+                    id='donor-search-upazila'
+                    className='min-h-11 w-full sm:min-h-8'
+                  >
                     <SelectValue
                       placeholder={
                         district ? 'Any upazila' : 'Select a district first'

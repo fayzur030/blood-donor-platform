@@ -333,7 +333,11 @@ function ProfileManagementContent() {
                       }}
                       disabled={isSubmitting}
                     >
-                      <SelectTrigger id='profile-district' aria-invalid={Boolean(fieldErrors.district)}>
+                      <SelectTrigger
+                        id='profile-district'
+                        className='min-h-11 sm:min-h-8'
+                        aria-invalid={Boolean(fieldErrors.district)}
+                      >
                         <SelectValue placeholder='Select district' />
                       </SelectTrigger>
                       <SelectContent>
@@ -361,7 +365,11 @@ function ProfileManagementContent() {
                       }}
                       disabled={!district || isSubmitting}
                     >
-                      <SelectTrigger id='profile-upazila' aria-invalid={Boolean(fieldErrors.upazila)}>
+                      <SelectTrigger
+                        id='profile-upazila'
+                        className='min-h-11 sm:min-h-8'
+                        aria-invalid={Boolean(fieldErrors.upazila)}
+                      >
                         <SelectValue placeholder='Select upazila' />
                       </SelectTrigger>
                       <SelectContent>
