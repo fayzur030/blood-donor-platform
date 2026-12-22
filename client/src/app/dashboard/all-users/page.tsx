@@ -173,6 +173,71 @@ function UserAvatar({
   )
 }
 
+function UserActions({
+  user,
+  isCurrentUser,
+  isUpdatingThisUser,
+  disabled,
+  onChangeRole,
+  onChangeStatus,
+}: {
+  user: ManagedUserItem
+  isCurrentUser: boolean
+  isUpdatingThisUser: boolean
+  disabled: boolean
+  onChangeRole: (user: ManagedUserItem) => void
+  onChangeStatus: (user: ManagedUserItem) => void
+}) {
+  if (isCurrentUser) return null
+
+  const allowedRoles = ALLOWED_ROLE_CHANGES[user.role]
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon-sm'
+            className='text-muted-foreground hover:text-foreground'
+            aria-label={`Open actions for ${user.name || 'Unnamed user'}`}
+            disabled={disabled}
+          />
+        }
+      >
+        {isUpdatingThisUser ? (
+          <LoaderCircle className='size-4 animate-spin' aria-hidden='true' />
+        ) : (
+          <MoreHorizontal className='size-4' aria-hidden='true' />
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end' className='w-44'>
+        {allowedRoles.length > 0 && (
+          <>
+            <DropdownMenuItem onClick={() => onChangeRole(user)}>
+              <UserCog aria-hidden='true' />
+              Change Role
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuItem
+          variant={user.status === 'active' ? 'destructive' : 'default'}
+          onClick={() => onChangeStatus(user)}
+        >
+          {user.status === 'active' ? (
+            <Ban aria-hidden='true' />
+          ) : (
+            <ShieldCheck aria-hidden='true' />
+          )}
+          {user.status === 'active' ? 'Block User' : 'Unblock User'}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function AllUsersContent() {
   const { user: currentUser } = useDashboard()
   const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>('all')
@@ -401,6 +466,22 @@ function AllUsersContent() {
               aria-live='polite'
               aria-label='Loading users'
             >
+              <div className='space-y-3 md:hidden'>
+                {[0, 1, 2].map((item) => (
+                  <div
+                    key={item}
+                    className='space-y-3 rounded-xl border border-border/80 bg-background/60 p-4'
+                  >
+                    <Skeleton className='h-5 w-36' />
+                    <Skeleton className='h-4 w-48 max-w-full' />
+                    <div className='flex gap-2'>
+                      <Skeleton className='h-6 w-20 rounded-full' />
+                      <Skeleton className='h-6 w-20 rounded-full' />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className='hidden md:block'>
               <Table>
                 <UsersTableHeader />
                 <TableBody>
@@ -430,6 +511,7 @@ function AllUsersContent() {
                   ))}
                 </TableBody>
               </Table>
+              </div>
             </div>
           ) : error ? (
             <div
@@ -475,7 +557,51 @@ function AllUsersContent() {
             <>
               <div
                 className={cn(
-                  'overflow-x-auto transition-opacity',
+                  'space-y-3 transition-opacity md:hidden',
+                  isRefreshing && 'opacity-60'
+                )}
+              >
+                {users.map((user) => {
+                  const displayName = user.name || 'Unnamed user'
+                  const isCurrentUser = currentUser?.id === user.id
+
+                  return (
+                    <div
+                      key={user.id}
+                      className='rounded-xl border border-border/80 bg-background/60 p-4'
+                    >
+                      <div className='flex items-start justify-between gap-3'>
+                        <div className='flex min-w-0 items-center gap-3'>
+                          <UserAvatar name={displayName} avatar={user.avatar} />
+                          <div className='min-w-0'>
+                            <p className='truncate font-heading text-sm font-semibold text-foreground'>
+                              {displayName}
+                            </p>
+                            <p className='mt-1 break-all text-xs text-muted-foreground'>
+                              {user.email || '—'}
+                            </p>
+                          </div>
+                        </div>
+                        <UserActions
+                          user={user}
+                          isCurrentUser={isCurrentUser}
+                          isUpdatingThisUser={updatingUserId === user.id}
+                          disabled={isLoading || isUpdating}
+                          onChangeRole={openRoleDialog}
+                          onChangeStatus={setStatusDialogUser}
+                        />
+                      </div>
+                      <div className='mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3'>
+                        <RoleBadge role={user.role} />
+                        <AccountStatusBadge status={user.status} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div
+                className={cn(
+                  'hidden overflow-x-auto transition-opacity md:block',
                   isRefreshing && 'opacity-60'
                 )}
               >
@@ -485,10 +611,7 @@ function AllUsersContent() {
                   {users.map((user) => {
                     const isUpdatingThisUser = updatingUserId === user.id
                     const displayName = user.name || 'Unnamed user'
-                    const allowedRoles = ALLOWED_ROLE_CHANGES[user.role]
                     const isCurrentUser = currentUser?.id === user.id
-                    const canChangeRole = !isCurrentUser
-                    const canManageStatus = !isCurrentUser
 
                     return (
                       <TableRow key={user.id}>
@@ -521,70 +644,14 @@ function AllUsersContent() {
 
                         <TableCell className='pr-0 align-top'>
                           <div className='flex justify-end'>
-                            {((allowedRoles.length > 0 && canChangeRole) ||
-                              canManageStatus) && (
-                              <DropdownMenu>
-                                <DropdownMenuTrigger
-                                  render={
-                                    <Button
-                                      type='button'
-                                      variant='ghost'
-                                      size='icon-sm'
-                                      className='text-muted-foreground hover:text-foreground'
-                                      aria-label={`Open actions for ${displayName}`}
-                                      disabled={isLoading || isUpdating}
-                                    />
-                                  }
-                                >
-                                  {isUpdatingThisUser ? (
-                                    <LoaderCircle
-                                      className='size-4 animate-spin'
-                                      aria-hidden='true'
-                                    />
-                                  ) : (
-                                    <MoreHorizontal
-                                      className='size-4'
-                                      aria-hidden='true'
-                                    />
-                                  )}
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent
-                                  align='end'
-                                  className='w-44'
-                                >
-                                  {allowedRoles.length > 0 && canChangeRole && (
-                                    <>
-                                      <DropdownMenuItem
-                                        onClick={() => openRoleDialog(user)}
-                                      >
-                                        <UserCog aria-hidden='true' />
-                                        Change Role
-                                      </DropdownMenuItem>
-                                      <DropdownMenuSeparator />
-                                    </>
-                                  )}
-                                  {canManageStatus && (
-                                    <DropdownMenuItem
-                                      variant={
-                                        user.status === 'active'
-                                          ? 'destructive'
-                                          : 'default'
-                                      }
-                                      onClick={() => setStatusDialogUser(user)}
-                                    >
-                                      {user.status === 'active' ? (
-                                        <Ban aria-hidden='true' />
-                                      ) : (
-                                        <ShieldCheck aria-hidden='true' />
-                                      )}
-                                      {user.status === 'active'
-                                        ? 'Block User'
-                                        : 'Unblock User'}
-                                    </DropdownMenuItem>
-                                  )}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            )}
+                            <UserActions
+                              user={user}
+                              isCurrentUser={isCurrentUser}
+                              isUpdatingThisUser={isUpdatingThisUser}
+                              disabled={isLoading || isUpdating}
+                              onChangeRole={openRoleDialog}
+                              onChangeStatus={setStatusDialogUser}
+                            />
                           </div>
                         </TableCell>
                       </TableRow>

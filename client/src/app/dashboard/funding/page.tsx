@@ -410,32 +410,46 @@ function FundingContent() {
               aria-live='polite'
               aria-label='Loading funding history'
             >
-              <Table>
-                <FundingHistoryTableHeader />
-                <TableBody>
-                  {[0, 1, 2, 3].map((item) => (
-                    <TableRow key={item} className='hover:bg-transparent'>
-                      <TableCell className='pl-0'>
-                        <Skeleton className='h-4 w-28' />
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className='h-4 w-24' />
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className='h-4 w-16' />
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className='h-5 w-24 rounded-full' />
-                      </TableCell>
-                      <TableCell className='pr-0'>
-                        <div className='flex justify-end'>
-                          <Skeleton className='h-7 w-16 rounded-md' />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <div className='space-y-3 md:hidden'>
+                {[0, 1, 2].map((item) => (
+                  <div
+                    key={item}
+                    className='space-y-3 rounded-xl border border-border/80 bg-background/60 p-4'
+                  >
+                    <Skeleton className='h-5 w-32' />
+                    <Skeleton className='h-4 w-24' />
+                    <Skeleton className='h-7 w-24 rounded-full' />
+                  </div>
+                ))}
+              </div>
+              <div className='hidden md:block'>
+                <Table>
+                  <FundingHistoryTableHeader />
+                  <TableBody>
+                    {[0, 1, 2, 3].map((item) => (
+                      <TableRow key={item} className='hover:bg-transparent'>
+                        <TableCell className='pl-0'>
+                          <Skeleton className='h-4 w-28' />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className='h-4 w-24' />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className='h-4 w-16' />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className='h-5 w-24 rounded-full' />
+                        </TableCell>
+                        <TableCell className='pr-0'>
+                          <div className='flex justify-end'>
+                            <Skeleton className='h-7 w-16 rounded-md' />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
           ) : error ? (
             <div
@@ -475,7 +489,48 @@ function FundingContent() {
             <>
               <div
                 className={cn(
-                  'overflow-x-auto transition-opacity',
+                  'space-y-3 transition-opacity md:hidden',
+                  isRefreshing && 'opacity-60'
+                )}
+              >
+                {fundings.map((funding) => (
+                  <div
+                    key={funding.id}
+                    className='rounded-xl border border-border/80 bg-background/60 p-4'
+                  >
+                    <div className='flex items-start justify-between gap-3'>
+                      <div className='min-w-0'>
+                        <p className='font-heading text-base font-semibold text-foreground tabular-nums'>
+                          {formatBdtAmount(funding.amount)}
+                        </p>
+                        <p className='mt-1 text-xs text-muted-foreground'>
+                          {funding.currency}
+                        </p>
+                      </div>
+                      <FundingStatusBadge status={funding.status} />
+                    </div>
+                    <p className='mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums'>
+                      <Calendar className='size-3.5 shrink-0' aria-hidden='true' />
+                      {formatFundingDate(funding.createdAt)}
+                    </p>
+                    {funding.status === 'pending' && (
+                      <Button
+                        type='button'
+                        variant='outline'
+                        className='mt-3 min-h-10 w-full gap-1.5 text-destructive hover:text-destructive'
+                        disabled={isLoading || isCanceling}
+                        onClick={() => setCancelingFunding(funding)}
+                      >
+                        <XCircle className='size-3.5' aria-hidden='true' />
+                        Cancel
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div
+                className={cn(
+                  'hidden overflow-x-auto transition-opacity md:block',
                   isRefreshing && 'opacity-60'
                 )}
               >
