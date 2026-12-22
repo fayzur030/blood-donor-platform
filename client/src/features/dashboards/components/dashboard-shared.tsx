@@ -11,12 +11,14 @@ import {
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import type { AccountStatus, DonationRequestStatus } from '../types'
 
 interface StatCardProps {
   title: string
   value: string | number
+  isLoading?: boolean
   description?: string
   icon: LucideIcon
   tone?: 'primary' | 'secondary' | 'amber' | 'neutral'
@@ -33,6 +35,7 @@ const TONE_CLASSES: Record<NonNullable<StatCardProps['tone']>, string> = {
 export function StatCard({
   title,
   value,
+  isLoading = false,
   description,
   icon: Icon,
   tone = 'primary',
@@ -44,6 +47,7 @@ export function StatCard({
         'h-full border-border/80 bg-card shadow-none transition-colors hover:border-border',
         className
       )}
+      aria-busy={isLoading}
     >
       <CardContent className='flex h-full flex-col justify-between gap-4 p-5'>
         <div className='flex items-start justify-between gap-3'>
@@ -62,9 +66,15 @@ export function StatCard({
         </div>
 
         <div>
-          <p className='font-heading text-metric font-semibold tracking-tight text-foreground tabular-nums'>
-            {value}
-          </p>
+          {isLoading ? (
+            <div role='status' aria-label={`Loading ${title.toLowerCase()}`}>
+              <Skeleton className='h-[clamp(2rem,4vw,3.25rem)] w-32' />
+            </div>
+          ) : (
+            <p className='font-heading text-metric font-semibold tracking-tight text-foreground tabular-nums'>
+              {value}
+            </p>
+          )}
           {description && (
             <p className='mt-1.5 text-caption text-muted-foreground'>
               {description}

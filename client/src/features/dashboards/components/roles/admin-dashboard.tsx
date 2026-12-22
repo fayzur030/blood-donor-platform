@@ -99,19 +99,14 @@ export function AdminDashboardHome() {
 
   const unavailableDescription =
     statsError ?? 'Dashboard statistics are unavailable.'
-  const totalUsersValue = isLoadingStats
-    ? 'Loading...'
-    : statsError || !stats
-      ? 'Unavailable'
-      : stats.totalUsers.toLocaleString()
-  const totalFundingValue = isLoadingStats
-    ? 'Loading...'
-    : statsError || !stats || stats.totalFunding === null
+  const totalUsersValue =
+    statsError || !stats ? 'Unavailable' : stats.totalUsers.toLocaleString()
+  const totalFundingValue =
+    statsError || !stats || stats.totalFunding === null
       ? 'Unavailable'
       : formatBdtAmount(stats.totalFunding)
-  const totalDonationRequestsValue = isLoadingStats
-    ? 'Loading...'
-    : statsError || !stats
+  const totalDonationRequestsValue =
+    statsError || !stats
       ? 'Unavailable'
       : stats.totalDonationRequests.toLocaleString()
 
@@ -151,6 +146,7 @@ export function AdminDashboardHome() {
         <StatCard
           title='Total Users'
           value={totalUsersValue}
+          isLoading={isLoadingStats}
           description={
             statsError
               ? unavailableDescription
@@ -162,6 +158,7 @@ export function AdminDashboardHome() {
         <StatCard
           title='Total Funding'
           value={totalFundingValue}
+          isLoading={isLoadingStats}
           description={
             statsError
               ? unavailableDescription
@@ -175,6 +172,7 @@ export function AdminDashboardHome() {
         <StatCard
           title='Total Donation Requests'
           value={totalDonationRequestsValue}
+          isLoading={isLoadingStats}
           description={
             statsError
               ? unavailableDescription

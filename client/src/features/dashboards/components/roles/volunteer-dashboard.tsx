@@ -90,7 +90,7 @@ export function VolunteerDashboardHome() {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           })}`
-      : 'Loading…'
+      : 'Unavailable'
 
   const totalFundingDescription = dashboard
     ? dashboard.totalFunding === null
@@ -104,7 +104,7 @@ export function VolunteerDashboardHome() {
     ? 'Unavailable'
     : dashboard
       ? dashboard.totalDonationRequests.toLocaleString()
-      : 'Loading…'
+      : 'Unavailable'
 
   return (
     <div className='space-y-6'>
@@ -183,8 +183,9 @@ export function VolunteerDashboardHome() {
               ? 'Unavailable'
               : dashboard
                 ? dashboard.totalDonors.toLocaleString()
-                : 'Loading…'
+                : 'Unavailable'
           }
+          isLoading={isLoading && !dashboard}
           description='Registered donors'
           icon={Users}
           tone='primary'
@@ -192,6 +193,7 @@ export function VolunteerDashboardHome() {
         <StatCard
           title='Total Amount'
           value={totalFundingValue}
+          isLoading={isLoading && !dashboard}
           description={totalFundingDescription}
           icon={DollarSign}
           tone='secondary'
@@ -199,6 +201,7 @@ export function VolunteerDashboardHome() {
         <StatCard
           title='Total Donation Requests'
           value={totalDonationRequestsValue}
+          isLoading={isLoading && !dashboard}
           description='All blood requests across the platform'
           icon={Droplets}
           tone='amber'
