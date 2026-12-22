@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
+import { parseApiResponse } from '@/lib/api-response'
 
 import type {
   CancellationResponse,
@@ -21,13 +22,6 @@ export interface FundingHistoryParams {
   limit?: number
 }
 
-interface ApiResponse<T> {
-  success: boolean
-  message?: string
-  errors?: Record<string, string>
-  data?: T
-}
-
 export class FundingApiError extends Error {
   constructor(
     message: string,
@@ -45,19 +39,12 @@ async function requestData<T>(
   fallbackMessage: string
 ): Promise<T> {
   const response = await apiFetch(url, options)
-  const result = (await response
-    .json()
-    .catch(() => null)) as ApiResponse<T> | null
-
-  if (!response.ok || !result?.success) {
-    throw new FundingApiError(
-      result?.message ?? fallbackMessage,
-      response.status,
-      result?.errors
-    )
-  }
-
-  return result.data as T
+  return parseApiResponse(
+    response,
+    fallbackMessage,
+    (message, statusCode, fieldErrors) =>
+      new FundingApiError(message, statusCode, fieldErrors)
+  )
 }
 
 export async function createFundingCheckout(

@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
+import { parseApiResponse } from '@/lib/api-response'
 
 import type {
   DonationRequestApiStatus,
@@ -36,13 +37,6 @@ export interface ListMyDonationRequestsParams {
   limit?: number
 }
 
-interface ApiResponse<T> {
-  success: boolean
-  message?: string
-  errors?: Record<string, string>
-  data?: T
-}
-
 export class DonationRequestApiError extends Error {
   constructor(
     message: string,
@@ -65,19 +59,12 @@ async function requestData<T>(
   const response = requiresAuth
     ? await apiFetch(url, options)
     : await fetch(url, options)
-  const result = (await response
-    .json()
-    .catch(() => null)) as ApiResponse<T> | null
-
-  if (!response.ok || !result?.success) {
-    throw new DonationRequestApiError(
-      result?.message ?? fallbackMessage,
-      response.status,
-      result?.errors,
-    )
-  }
-
-  return result.data as T
+  return parseApiResponse(
+    response,
+    fallbackMessage,
+    (message, statusCode, fieldErrors) =>
+      new DonationRequestApiError(message, statusCode, fieldErrors)
+  )
 }
 
 export async function createDonationRequest(
