@@ -307,6 +307,141 @@ function RequestRowActionsMenu({
   )
 }
 
+function MobileDonationRequestCard({
+  request,
+  displayStatus,
+  actions,
+}: {
+  request: DonationRequestRecord
+  displayStatus: DonationRequestStatus
+  actions: ReactNode
+}) {
+  return (
+    <li
+      className={cn(
+        'rounded-xl border border-border/80 border-l-4 bg-background/60 p-4',
+        displayStatus === 'Pending' && 'border-l-status-pending-fg',
+        displayStatus === 'inprogress' && 'border-l-status-inprogress-fg',
+        displayStatus === 'Done' && 'border-l-status-done-fg',
+        displayStatus === 'Canceled' && 'border-l-status-canceled-fg'
+      )}
+    >
+      <article aria-labelledby={`mobile-request-${request.id}-recipient`}>
+        <div className='flex items-start justify-between gap-3'>
+          <div className='min-w-0'>
+            <h3
+              id={`mobile-request-${request.id}-recipient`}
+              className='break-words font-heading text-base font-semibold text-foreground'
+            >
+              {request.recipientName}
+            </h3>
+            <p className='mt-0.5 break-words text-xs text-muted-foreground'>
+              {request.hospitalName}
+            </p>
+          </div>
+          <RequestStatusBadge status={displayStatus} />
+        </div>
+
+        <dl className='mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2'>
+          <div>
+            <dt className='text-muted-foreground'>Blood group</dt>
+            <dd className='mt-1'>
+              <BloodGroupChip value={request.bloodGroup} />
+            </dd>
+          </div>
+          <div>
+            <dt className='text-muted-foreground'>Date &amp; time</dt>
+            <dd className='mt-1 inline-flex items-center gap-1 text-foreground tabular-nums'>
+              <Calendar
+                className='size-3.5 shrink-0 text-muted-foreground'
+                aria-hidden='true'
+              />
+              {request.donationDate} at {request.donationTime}
+            </dd>
+          </div>
+          <div className='sm:col-span-2'>
+            <dt className='text-muted-foreground'>Location</dt>
+            <dd className='mt-1 inline-flex items-start gap-1 text-foreground'>
+              <MapPin
+                className='mt-0.5 size-3.5 shrink-0 text-muted-foreground'
+                aria-hidden='true'
+              />
+              <span>
+                {request.district}, {request.upazila}
+              </span>
+            </dd>
+          </div>
+          <div className='sm:col-span-2'>
+            <dt className='text-muted-foreground'>Full address</dt>
+            <dd className='mt-1 break-words text-foreground'>
+              {request.fullAddress}
+            </dd>
+          </div>
+        </dl>
+
+        {actions}
+      </article>
+    </li>
+  )
+}
+
+function DesktopDonationRequestRow({
+  request,
+  displayStatus,
+  actions,
+}: {
+  request: DonationRequestRecord
+  displayStatus: DonationRequestStatus
+  actions: ReactNode
+}) {
+  return (
+    <TableRow>
+      <TableCell className='pl-0 align-top'>
+        <span className='font-heading text-sm font-semibold text-foreground'>
+          {request.recipientName}
+        </span>
+      </TableCell>
+      <TableCell className='align-top'>
+        <BloodGroupChip value={request.bloodGroup} />
+      </TableCell>
+      <TableCell className='whitespace-normal align-top'>
+        <p className='font-medium text-foreground'>{request.hospitalName}</p>
+      </TableCell>
+      <TableCell className='whitespace-normal align-top'>
+        <p className='inline-flex items-start gap-1 text-xs text-muted-foreground'>
+          <MapPin
+            className='mt-0.5 size-3.5 shrink-0'
+            aria-hidden='true'
+          />
+          <span>
+            {request.district}, {request.upazila}
+          </span>
+        </p>
+      </TableCell>
+      <TableCell className='whitespace-normal align-top'>
+        <p className='text-xs text-muted-foreground'>{request.fullAddress}</p>
+      </TableCell>
+      <TableCell className='align-top'>
+        <span className='inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums'>
+          <Calendar className='size-3.5 shrink-0' aria-hidden='true' />
+          {request.donationDate}
+        </span>
+      </TableCell>
+      <TableCell className='align-top'>
+        <span className='text-xs text-muted-foreground tabular-nums'>
+          {request.donationTime}
+        </span>
+      </TableCell>
+      <TableCell className='align-top'>
+        <RequestStatusBadge status={displayStatus} />
+      </TableCell>
+      <TableCell className='pr-0 align-top'>
+        <div className='flex justify-end'>{actions}</div>
+      </TableCell>
+    </TableRow>
+  )
+}
+
 export function RequestWorkQueue({
   title = 'Request Work Queue',
   description = 'Filter blood donation requests and update in-progress statuses.',
@@ -740,130 +875,64 @@ export function RequestWorkQueue({
                   Boolean(updatingStatus) ||
                   isDeleting ||
                   Boolean(editingRequest)
+                const actions = isAllRequestsView ? (
+                  <div className='mt-4 flex items-center justify-between gap-3 border-t border-border/60 pt-4'>
+                    <p className='text-xs text-muted-foreground'>
+                      Open actions for {request.recipientName}.
+                    </p>
+                    <div className='flex flex-wrap items-center justify-end gap-2'>
+                      <RequestRowActionsMenu
+                        request={request}
+                        canManageRequests={canManageRequests}
+                        showStatusActions={false}
+                        volunteerStatusActions={isVolunteerAllRequestsView}
+                        updatingStatus={updatingStatus}
+                        disabled={isActionDisabled}
+                        onView={setViewingRequest}
+                        onEdit={setEditingRequest}
+                        onDelete={setDeletingRequest}
+                        onRequestStatusChange={(requestRecord, status) =>
+                          setPendingStatusChange({
+                            request: requestRecord,
+                            status,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                ) : request.status === 'inprogress' ? (
+                  <div className='mt-4 border-t border-border/60 pt-4'>
+                    <StatusActionButtons
+                      request={request}
+                      updatingStatus={updatingStatus}
+                      disabled={isActionDisabled}
+                      onRequestStatusChange={(requestRecord, status) =>
+                        setPendingStatusChange({
+                          request: requestRecord,
+                          status,
+                        })
+                      }
+                    />
+                    {isUpdatingThisRow && (
+                      <span className='sr-only'>
+                        Updating status for {request.recipientName}…
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <p className='mt-4 border-t border-border/60 pt-3 text-xs text-muted-foreground'>
+                    Status actions are available only while a request is in
+                    progress.
+                  </p>
+                )
 
                 return (
-                  <li
+                  <MobileDonationRequestCard
                     key={request.id}
-                    className={cn(
-                      'rounded-xl border border-border/80 border-l-4 bg-background/60 p-4',
-                      displayStatus === 'Pending' &&
-                        'border-l-status-pending-fg',
-                      displayStatus === 'inprogress' &&
-                        'border-l-status-inprogress-fg',
-                      displayStatus === 'Done' && 'border-l-status-done-fg',
-                      displayStatus === 'Canceled' &&
-                        'border-l-status-canceled-fg'
-                    )}
-                  >
-                    <article
-                      aria-labelledby={`mobile-request-${request.id}-recipient`}
-                    >
-                      <div className='flex items-start justify-between gap-3'>
-                        <div className='min-w-0'>
-                          <h3
-                            id={`mobile-request-${request.id}-recipient`}
-                            className='break-words font-heading text-base font-semibold text-foreground'
-                          >
-                            {request.recipientName}
-                          </h3>
-                          <p className='mt-0.5 break-words text-xs text-muted-foreground'>
-                            {request.hospitalName}
-                          </p>
-                        </div>
-                        <RequestStatusBadge status={displayStatus} />
-                      </div>
-
-                      <dl className='mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2'>
-                        <div>
-                          <dt className='text-muted-foreground'>Blood group</dt>
-                          <dd className='mt-1'>
-                            <BloodGroupChip value={request.bloodGroup} />
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className='text-muted-foreground'>Date &amp; time</dt>
-                          <dd className='mt-1 inline-flex items-center gap-1 text-foreground tabular-nums'>
-                            <Calendar
-                              className='size-3.5 shrink-0 text-muted-foreground'
-                              aria-hidden='true'
-                            />
-                            {request.donationDate} at {request.donationTime}
-                          </dd>
-                        </div>
-                        <div className='sm:col-span-2'>
-                          <dt className='text-muted-foreground'>Location</dt>
-                          <dd className='mt-1 inline-flex items-start gap-1 text-foreground'>
-                            <MapPin
-                              className='mt-0.5 size-3.5 shrink-0 text-muted-foreground'
-                              aria-hidden='true'
-                            />
-                            <span>
-                              {request.district}, {request.upazila}
-                            </span>
-                          </dd>
-                        </div>
-                        <div className='sm:col-span-2'>
-                          <dt className='text-muted-foreground'>
-                            Full address
-                          </dt>
-                          <dd className='mt-1 break-words text-foreground'>
-                            {request.fullAddress}
-                          </dd>
-                        </div>
-                      </dl>
-
-                      {isAllRequestsView ? (
-                        <div className='mt-4 flex items-center justify-between gap-3 border-t border-border/60 pt-4'>
-                          <p className='text-xs text-muted-foreground'>
-                            Open actions for {request.recipientName}.
-                          </p>
-                          <div className='flex flex-wrap items-center justify-end gap-2'>
-                            <RequestRowActionsMenu
-                              request={request}
-                              canManageRequests={canManageRequests}
-                              showStatusActions={false}
-                              volunteerStatusActions={isVolunteerAllRequestsView}
-                              updatingStatus={updatingStatus}
-                              disabled={isActionDisabled}
-                              onView={setViewingRequest}
-                              onEdit={setEditingRequest}
-                              onDelete={setDeletingRequest}
-                              onRequestStatusChange={(requestRecord, status) =>
-                                setPendingStatusChange({
-                                  request: requestRecord,
-                                  status,
-                                })
-                              }
-                            />
-                          </div>
-                        </div>
-                      ) : request.status === 'inprogress' ? (
-                        <div className='mt-4 border-t border-border/60 pt-4'>
-                          <StatusActionButtons
-                            request={request}
-                            updatingStatus={updatingStatus}
-                            disabled={isActionDisabled}
-                            onRequestStatusChange={(requestRecord, status) =>
-                              setPendingStatusChange({
-                                request: requestRecord,
-                                status,
-                              })
-                            }
-                          />
-                          {isUpdatingThisRow && (
-                            <span className='sr-only'>
-                              Updating status for {request.recipientName}…
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <p className='mt-4 border-t border-border/60 pt-3 text-xs text-muted-foreground'>
-                          Status actions are available only while a request is
-                          in progress.
-                        </p>
-                      )}
-                    </article>
-                  </li>
+                    request={request}
+                    displayStatus={displayStatus}
+                    actions={actions}
+                  />
                 )
               })}
             </ul>
@@ -905,115 +974,54 @@ export function RequestWorkQueue({
                       Boolean(updatingStatus) ||
                       isDeleting ||
                       Boolean(editingRequest)
+                    const actions = isAllRequestsView ? (
+                      <div className='flex flex-wrap items-center justify-end gap-2'>
+                        <RequestRowActionsMenu
+                          request={request}
+                          canManageRequests={canManageRequests}
+                          showStatusActions={false}
+                          volunteerStatusActions={isVolunteerAllRequestsView}
+                          updatingStatus={updatingStatus}
+                          disabled={isActionDisabled}
+                          onView={setViewingRequest}
+                          onEdit={setEditingRequest}
+                          onDelete={setDeletingRequest}
+                          onRequestStatusChange={(requestRecord, status) =>
+                            setPendingStatusChange({
+                              request: requestRecord,
+                              status,
+                            })
+                          }
+                        />
+                      </div>
+                    ) : request.status === 'inprogress' ? (
+                      <StatusActionButtons
+                        request={request}
+                        updatingStatus={updatingStatus}
+                        disabled={isActionDisabled}
+                        onRequestStatusChange={(requestRecord, status) =>
+                          setPendingStatusChange({
+                            request: requestRecord,
+                            status,
+                          })
+                        }
+                      />
+                    ) : (
+                      <span className='text-xs text-muted-foreground'>
+                        <span className='sr-only'>
+                          No status actions available for {request.recipientName}
+                        </span>
+                        <span aria-hidden='true'>&mdash;</span>
+                      </span>
+                    )
 
                     return (
-                      <TableRow key={request.id}>
-                        <TableCell className='pl-0 align-top'>
-                          <span className='font-heading text-sm font-semibold text-foreground'>
-                            {request.recipientName}
-                          </span>
-                        </TableCell>
-
-                        <TableCell className='align-top'>
-                          <BloodGroupChip value={request.bloodGroup} />
-                        </TableCell>
-
-                        <TableCell className='whitespace-normal align-top'>
-                          <p className='font-medium text-foreground'>
-                            {request.hospitalName}
-                          </p>
-                        </TableCell>
-
-                        <TableCell className='whitespace-normal align-top'>
-                          <p className='inline-flex items-start gap-1 text-xs text-muted-foreground'>
-                            <MapPin
-                              className='mt-0.5 size-3.5 shrink-0'
-                              aria-hidden='true'
-                            />
-                            <span>
-                              {request.district}, {request.upazila}
-                            </span>
-                          </p>
-                        </TableCell>
-
-                        <TableCell className='whitespace-normal align-top'>
-                          <p className='text-xs text-muted-foreground'>
-                            {request.fullAddress}
-                          </p>
-                        </TableCell>
-
-                        <TableCell className='align-top'>
-                          <span className='inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums'>
-                            <Calendar
-                              className='size-3.5 shrink-0'
-                              aria-hidden='true'
-                            />
-                            {request.donationDate}
-                          </span>
-                        </TableCell>
-
-                        <TableCell className='align-top'>
-                          <span className='text-xs text-muted-foreground tabular-nums'>
-                            {request.donationTime}
-                          </span>
-                        </TableCell>
-
-                        <TableCell className='align-top'>
-                          <RequestStatusBadge status={displayStatus} />
-                        </TableCell>
-
-                        <TableCell className='pr-0 align-top'>
-                          <div className='flex justify-end'>
-                            {isAllRequestsView ? (
-                              <div className='flex flex-wrap items-center justify-end gap-2'>
-                                <RequestRowActionsMenu
-                                  request={request}
-                                  canManageRequests={canManageRequests}
-                                  showStatusActions={false}
-                                  volunteerStatusActions={isVolunteerAllRequestsView}
-                                  updatingStatus={updatingStatus}
-                                  disabled={isActionDisabled}
-                                  onView={setViewingRequest}
-                                  onEdit={setEditingRequest}
-                                  onDelete={setDeletingRequest}
-                                  onRequestStatusChange={(
-                                    requestRecord,
-                                    status
-                                  ) =>
-                                    setPendingStatusChange({
-                                      request: requestRecord,
-                                      status,
-                                    })
-                                  }
-                                />
-                              </div>
-                            ) : request.status === 'inprogress' ? (
-                              <StatusActionButtons
-                                request={request}
-                                updatingStatus={updatingStatus}
-                                disabled={isActionDisabled}
-                                onRequestStatusChange={(
-                                  requestRecord,
-                                  status
-                                ) =>
-                                  setPendingStatusChange({
-                                    request: requestRecord,
-                                    status,
-                                  })
-                                }
-                              />
-                            ) : (
-                              <span className='text-xs text-muted-foreground'>
-                                <span className='sr-only'>
-                                  No status actions available for{' '}
-                                  {request.recipientName}
-                                </span>
-                                <span aria-hidden='true'>&mdash;</span>
-                              </span>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
+                      <DesktopDonationRequestRow
+                        key={request.id}
+                        request={request}
+                        displayStatus={displayStatus}
+                        actions={actions}
+                      />
                     )
                   })}
                 </TableBody>

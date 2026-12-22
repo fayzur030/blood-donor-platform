@@ -24,6 +24,7 @@ import {
   FundingApiError,
   getFundingCheckoutStatus,
 } from '@/features/funding/services/funding'
+import { formatBdtAmount } from '@/features/funding/components/funding-presentation'
 import type {
   FundingCheckoutStatusResponse,
   FundingStatus,
@@ -34,13 +35,6 @@ type VerificationState =
   | { state: 'invalid' }
   | { state: 'error'; message: string }
   | { state: 'verified'; payment: FundingCheckoutStatusResponse }
-
-function formatBdtAmount(amount: number) {
-  return `৳${amount.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
-}
 
 function PaymentSuccessContent() {
   const searchParams = useSearchParams()

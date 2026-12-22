@@ -43,6 +43,7 @@ import {
   getAdminDashboardStats,
   type AdminDashboardStats,
 } from '../../services/admin-dashboard'
+import { formatBdtAmount } from '@/features/funding/components/funding-presentation'
 
 export function AdminDashboardHome() {
   const { user, profile } = useDashboard()
@@ -107,10 +108,7 @@ export function AdminDashboardHome() {
     ? 'Loading...'
     : statsError || !stats || stats.totalFunding === null
       ? 'Unavailable'
-      : `BDT ${stats.totalFunding.toLocaleString('en-US', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}`
+      : formatBdtAmount(stats.totalFunding)
   const totalDonationRequestsValue = isLoadingStats
     ? 'Loading...'
     : statsError || !stats
