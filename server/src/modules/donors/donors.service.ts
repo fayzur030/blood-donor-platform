@@ -47,7 +47,9 @@ function parseOptionalLocation(value: unknown, field: string) {
     typeof value !== "string" ||
     value.trim().length === 0 ||
     value.trim().length > 100 ||
-    !/^[\p{L}\p{M} .'-]+$/u.test(value.trim())
+    // Allow parentheses because some valid upazila names use them,
+    // such as "Nesarabad (Swarupkati)".
+    !/^[\p{L}\p{M} .'()-]+$/u.test(value.trim())
   ) {
     throw new DonorSearchServiceError(
       "Select valid donor search filters.",

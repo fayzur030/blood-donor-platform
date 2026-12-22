@@ -1,0 +1,288 @@
+import assert from "node:assert/strict";
+import { afterEach, test, mock } from "node:test";
+
+import { Profile } from "../src/modules/users/profile.model.js";
+import { DonationRequest } from "../src/modules/donations/donation.model.js";
+import {
+  DonationRequestServiceError,
+  createDonationRequest,
+  deleteDonationRequest,
+  updateDonationRequest,
+  updateDonationRequestStatus,
+} from "../src/modules/donations/donation.service.js";
+
+const donor = {
+  authUserId: "donor-user-1",
+  name: "Test Donor",
+  email: "donor@example.com",
+};
+
+const donationId = "507f1f77bcf86cd799439011";
+
+function getFutureDate() {
+  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+function createValidDonationBody() {
+  return {
+    recipientName: "Test Recipient",
+    bloodGroup: "A+",
+    district: "Bagerhat",
+    upazila: "Bagerhat Sadar",
+    hospitalName: "Test Hospital",
+    fullAddress: "Test Address",
+    donationDate: getFutureDate(),
+    donationTime: "10:30",
+    requestMessage: "Please help.",
+  };
+}
+
+function stubProfile(profile: unknown) {
+  mock.method(
+    Profile,
+    "findOne",
+    (async () => profile) as unknown as typeof Profile.findOne,
+  );
+}
+
+afterEach(() => {
+  mock.restoreAll();
+});
+
+test("creating a donation request uses pending status and valid input", async () => {
+  stubProfile({ role: "donor", status: "active" });
+
+  let createdData: Record<string, unknown> | undefined;
+  mock.method(DonationRequest, "create", (async (
+    data: Record<string, unknown>,
+  ) => {
+    createdData = data;
+    return data;
+  }) as unknown as typeof DonationRequest.create);
+
+  const result = await createDonationRequest(donor, createValidDonationBody());
+
+  assert.equal(result.status, "pending");
+  assert.equal(createdData?.requesterAuthUserId, donor.authUserId);
+  assert.equal(createdData?.requesterName, donor.name);
+  assert.equal(createdData?.bloodGroup, "A+");
+  assert.equal(createdData?.status, "pending");
+});
+
+test("donation requests reject invalid location, date, time, and blood group", async () => {
+  stubProfile({ role: "donor", status: "active" });
+
+  await assert.rejects(
+    () =>
+      createDonationRequest(donor, {
+        ...createValidDonationBody(),
+        bloodGroup: "Z+",
+        district: "Bagerhat",
+        upazila: "Dhaka Sadar",
+        donationDate: "2000-01-01",
+        donationTime: "99:99",
+      }),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 400);
+      assert.equal(
+        error.fieldErrors?.bloodGroup,
+        "Select a valid blood group.",
+      );
+      assert.equal(
+        error.fieldErrors?.upazila,
+        "Select a valid upazila for the selected district.",
+      );
+      assert.equal(
+        error.fieldErrors?.donationDate,
+        "Donation date must be today or a future date.",
+      );
+      assert.equal(
+        error.fieldErrors?.donationTime,
+        "Enter a valid donation time.",
+      );
+      return true;
+    },
+  );
+});
+
+test("admins cannot update donation request statuses", async () => {
+  stubProfile({ role: "admin", status: "active" });
+
+  await assert.rejects(
+    () =>
+      updateDonationRequestStatus(
+        { authUserId: "admin-1", name: "Admin", email: "admin@example.com" },
+        donationId,
+        { status: "done" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 403);
+      assert.equal(
+        error.message,
+        "Admins cannot update donation request statuses.",
+      );
+      return true;
+    },
+  );
+});
+
+test("donors cannot update requests they do not own", async () => {
+  stubProfile({ role: "donor", status: "active" });
+
+  let capturedFilter: unknown;
+  mock.method(DonationRequest, "findOne", (async (filter: unknown) => {
+    capturedFilter = filter;
+    return null;
+  }) as unknown as typeof DonationRequest.findOne);
+
+  await assert.rejects(
+    () =>
+      updateDonationRequestStatus(donor, donationId, { status: "done" }),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 404);
+      return true;
+    },
+  );
+
+  assert.deepEqual(capturedFilter, {
+    _id: donationId,
+    requesterAuthUserId: donor.authUserId,
+  });
+});
+
+test("donors cannot mark a pending request as done", async () => {
+  stubProfile({ role: "donor", status: "active" });
+
+  let saved = false;
+  mock.method(DonationRequest, "findOne", (async () => ({
+    status: "pending",
+    save: async () => {
+      saved = true;
+    },
+  })) as unknown as typeof DonationRequest.findOne);
+
+  await assert.rejects(
+    () =>
+      updateDonationRequestStatus(donor, donationId, { status: "done" }),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 400);
+      assert.equal(
+        error.message,
+        "Only inprogress donation requests can be marked as done or canceled.",
+      );
+      return true;
+    },
+  );
+
+  assert.equal(saved, false);
+});
+
+test("donors can mark their inprogress request as done", async () => {
+  stubProfile({ role: "donor", status: "active" });
+
+  let saved = false;
+  const request = {
+    status: "inprogress",
+    save: async () => {
+      saved = true;
+      return request;
+    },
+  };
+  mock.method(
+    DonationRequest,
+    "findOne",
+    (async () => request) as unknown as typeof DonationRequest.findOne,
+  );
+
+  const result = await updateDonationRequestStatus(donor, donationId, {
+    status: "done",
+  });
+
+  assert.equal(saved, true);
+  assert.equal(result.status, "done");
+});
+
+test("volunteers can update any donation request status", async () => {
+  stubProfile({ role: "volunteer", status: "active" });
+
+  let capturedFilter: unknown;
+  const request = {
+    status: "pending",
+    save: async () => request,
+  };
+  mock.method(DonationRequest, "findOne", (async (filter: unknown) => {
+    capturedFilter = filter;
+    return request;
+  }) as unknown as typeof DonationRequest.findOne);
+
+  const result = await updateDonationRequestStatus(
+    {
+      authUserId: "volunteer-1",
+      name: "Volunteer",
+      email: "volunteer@example.com",
+    },
+    donationId,
+    { status: "inprogress" },
+  );
+
+  assert.equal(result.status, "inprogress");
+  assert.deepEqual(capturedFilter, { _id: donationId });
+});
+
+test("donation request update uses the owner filter for donors", async () => {
+  stubProfile({ role: "donor", status: "active" });
+
+  let capturedFilter: unknown;
+  mock.method(DonationRequest, "findOne", (async (filter: unknown) => {
+    capturedFilter = filter;
+    return null;
+  }) as unknown as typeof DonationRequest.findOne);
+
+  await assert.rejects(
+    () =>
+      updateDonationRequest(donor, donationId, createValidDonationBody()),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 404);
+      return true;
+    },
+  );
+
+  assert.deepEqual(capturedFilter, {
+    _id: donationId,
+    requesterAuthUserId: donor.authUserId,
+  });
+});
+
+test("donation request deletion uses owner filters for donors and admins", async () => {
+  let currentProfile = { role: "donor", status: "active" };
+  mock.method(Profile, "findOne", (async () =>
+    currentProfile) as unknown as typeof Profile.findOne);
+
+  const capturedFilters: unknown[] = [];
+  mock.method(DonationRequest, "findOneAndDelete", (async (
+    filter: unknown,
+  ) => {
+    capturedFilters.push(filter);
+    return { _id: donationId };
+  }) as unknown as typeof DonationRequest.findOneAndDelete);
+
+  await deleteDonationRequest(donor, donationId);
+
+  currentProfile = { role: "admin", status: "active" };
+  await deleteDonationRequest(
+    { authUserId: "admin-1", name: "Admin", email: "admin@example.com" },
+    donationId,
+  );
+
+  assert.deepEqual(capturedFilters, [
+    { _id: donationId, requesterAuthUserId: donor.authUserId },
+    { _id: donationId },
+  ]);
+});

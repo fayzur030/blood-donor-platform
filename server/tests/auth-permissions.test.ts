@@ -1,0 +1,340 @@
+import assert from "node:assert/strict";
+import { afterEach, test, mock } from "node:test";
+import type { NextFunction, Request, Response } from "express";
+
+import { authDatabase } from "../src/config/database.js";
+import { Profile } from "../src/modules/users/profile.model.js";
+import {
+  AdminUserServiceError,
+  updateUserRole,
+  updateUserStatus,
+} from "../src/modules/admin/admin.service.js";
+
+const fakeAuth = {
+  api: {
+    getSession: async (_options: unknown): Promise<unknown> => null,
+  },
+};
+
+mock.module("../src/config/better-auth.js", {
+  namedExports: { auth: fakeAuth },
+});
+
+const { authenticate, authenticateIfPresent } = await import(
+  "../src/middlewares/authenticate.js"
+);
+
+function createMockResponse() {
+  const res = {
+    statusCode: 0,
+    body: undefined as unknown,
+    locals: {} as Record<string, unknown>,
+    status(code: number) {
+      res.statusCode = code;
+      return res;
+    },
+    json(body: unknown) {
+      res.body = body;
+      return res;
+    },
+  };
+
+  return res;
+}
+
+function createNext() {
+  let called = false;
+
+  return {
+    next: () => {
+      called = true;
+    },
+    wasCalled: () => called,
+  };
+}
+
+function stubProfileLean(profile: unknown) {
+  mock.method(Profile, "findOne", (() => ({
+    lean: async () => profile,
+  })) as unknown as typeof Profile.findOne);
+}
+
+afterEach(() => {
+  mock.restoreAll();
+});
+
+test("authenticate rejects a request without a session", async () => {
+  mock.method(fakeAuth.api, "getSession", async () => null);
+  const res = createMockResponse();
+  const next = createNext();
+
+  await authenticate(
+    { headers: {} } as Request,
+    res as unknown as Response,
+    next.next as NextFunction,
+  );
+
+  assert.equal(res.statusCode, 401);
+  assert.deepEqual(res.body, {
+    success: false,
+    message: "Authentication is required.",
+  });
+  assert.equal(next.wasCalled(), false);
+});
+
+test("authenticateIfPresent allows an anonymous request", async () => {
+  mock.method(fakeAuth.api, "getSession", async () => null);
+  const res = createMockResponse();
+  const next = createNext();
+
+  await authenticateIfPresent(
+    { headers: {} } as Request,
+    res as unknown as Response,
+    next.next as NextFunction,
+  );
+
+  assert.equal(next.wasCalled(), true);
+  assert.equal(res.statusCode, 0);
+});
+
+test("authenticate sets the active user and continues", async () => {
+  mock.method(fakeAuth.api, "getSession", async () => ({
+    user: {
+      id: "user-1",
+      name: "Test User",
+      email: "test@example.com",
+    },
+  }));
+  stubProfileLean({ status: "active" });
+  const res = createMockResponse();
+  const next = createNext();
+
+  await authenticate(
+    { headers: {} } as Request,
+    res as unknown as Response,
+    next.next as NextFunction,
+  );
+
+  assert.equal(next.wasCalled(), true);
+  assert.deepEqual(res.locals.authUser, {
+    authUserId: "user-1",
+    name: "Test User",
+    email: "test@example.com",
+  });
+});
+
+test("authenticate rejects a blocked account", async () => {
+  mock.method(fakeAuth.api, "getSession", async () => ({
+    user: {
+      id: "user-1",
+      name: "Blocked User",
+      email: "blocked@example.com",
+    },
+  }));
+  stubProfileLean({ status: "blocked" });
+  const res = createMockResponse();
+  const next = createNext();
+
+  await authenticate(
+    { headers: {} } as Request,
+    res as unknown as Response,
+    next.next as NextFunction,
+  );
+
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(res.body, {
+    success: false,
+    message: "Your account is blocked and cannot access this resource.",
+  });
+  assert.equal(next.wasCalled(), false);
+});
+
+test("authenticate rejects a missing profile", async () => {
+  mock.method(fakeAuth.api, "getSession", async () => ({
+    user: {
+      id: "user-1",
+      name: "Missing User",
+      email: "missing@example.com",
+    },
+  }));
+  stubProfileLean(null);
+  const res = createMockResponse();
+  const next = createNext();
+
+  await authenticate(
+    { headers: {} } as Request,
+    res as unknown as Response,
+    next.next as NextFunction,
+  );
+
+  assert.equal(res.statusCode, 403);
+  assert.deepEqual(res.body, {
+    success: false,
+    message: "Your profile could not be found.",
+  });
+  assert.equal(next.wasCalled(), false);
+});
+
+test("authenticate returns a safe error when session lookup fails", async () => {
+  mock.method(fakeAuth.api, "getSession", async () => {
+    throw new Error("Auth service unavailable");
+  });
+  const res = createMockResponse();
+  const next = createNext();
+
+  await authenticate(
+    { headers: {} } as Request,
+    res as unknown as Response,
+    next.next as NextFunction,
+  );
+
+  assert.equal(res.statusCode, 500);
+  assert.deepEqual(res.body, {
+    success: false,
+    message: "Authentication could not be verified. Please try again.",
+  });
+  assert.equal(next.wasCalled(), false);
+});
+
+test("non-admin users cannot manage users", async () => {
+  mock.method(Profile, "findOne", (async () => ({
+    role: "donor",
+    status: "active",
+  })) as unknown as typeof Profile.findOne);
+
+  await assert.rejects(
+    () =>
+      updateUserStatus(
+        { authUserId: "user-1", name: "Donor", email: "donor@example.com" },
+        "user-2",
+        { status: "blocked" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof AdminUserServiceError);
+      assert.equal(error.statusCode, 403);
+      assert.equal(error.message, "Only admins can manage users.");
+      return true;
+    },
+  );
+});
+
+test("admins cannot block their own account", async () => {
+  const admin = {
+    authUserId: "507f1f77bcf86cd799439012",
+    role: "admin",
+    status: "active",
+  };
+
+  mock.method(Profile, "findOne", (async () => admin) as unknown as typeof Profile.findOne);
+
+  await assert.rejects(
+    () =>
+      updateUserStatus(
+        { authUserId: admin.authUserId, name: "Admin", email: "admin@example.com" },
+        admin.authUserId,
+        { status: "blocked" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof AdminUserServiceError);
+      assert.equal(error.statusCode, 403);
+      assert.equal(error.message, "Admins cannot block their own account.");
+      return true;
+    },
+  );
+});
+
+test("admins cannot change their own role", async () => {
+  const admin = {
+    authUserId: "507f1f77bcf86cd799439012",
+    role: "admin",
+    status: "active",
+  };
+
+  mock.method(Profile, "findOne", (async () => admin) as unknown as typeof Profile.findOne);
+
+  await assert.rejects(
+    () =>
+      updateUserRole(
+        { authUserId: admin.authUserId, name: "Admin", email: "admin@example.com" },
+        admin.authUserId,
+        { role: "donor" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof AdminUserServiceError);
+      assert.equal(error.statusCode, 403);
+      assert.equal(error.message, "Admins cannot change their own role.");
+      return true;
+    },
+  );
+});
+
+test("invalid role transitions are rejected", async () => {
+  const admin = {
+    authUserId: "507f1f77bcf86cd799439012",
+    role: "admin",
+    status: "active",
+  };
+  const target = {
+    authUserId: "507f1f77bcf86cd799439011",
+    role: "donor",
+    status: "active",
+  };
+
+  mock.method(Profile, "findOne", (async (query: { authUserId: string }) =>
+    query.authUserId === admin.authUserId ? admin : target) as unknown as typeof Profile.findOne);
+
+  await assert.rejects(
+    () =>
+      updateUserRole(
+        { authUserId: admin.authUserId, name: "Admin", email: "admin@example.com" },
+        target.authUserId,
+        { role: "donor" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof AdminUserServiceError);
+      assert.equal(error.statusCode, 400);
+      assert.match(error.fieldErrors?.role ?? "", /Allowed role changes/);
+      return true;
+    },
+  );
+});
+
+test("admins can apply an allowed role transition", async () => {
+  const admin = {
+    authUserId: "507f1f77bcf86cd799439012",
+    role: "admin",
+    status: "active",
+  };
+  let saved = false;
+  const target = {
+    authUserId: "507f1f77bcf86cd799439011",
+    avatar: null,
+    bloodGroup: null,
+    role: "donor",
+    status: "active",
+    save: async () => {
+      saved = true;
+    },
+  };
+
+  mock.method(Profile, "findOne", (async (query: { authUserId: string }) =>
+    query.authUserId === admin.authUserId ? admin : target) as unknown as typeof Profile.findOne);
+  mock.method(authDatabase, "collection", (() => ({
+    findOne: async () => ({
+      name: "Target User",
+      email: "target@example.com",
+    }),
+  })) as unknown as typeof authDatabase.collection);
+
+  const result = await updateUserRole(
+    { authUserId: admin.authUserId, name: "Admin", email: "admin@example.com" },
+    target.authUserId,
+    { role: "volunteer" },
+  );
+
+  assert.equal(saved, true);
+  assert.equal(result.id, target.authUserId);
+  assert.equal(result.role, "volunteer");
+  assert.equal(result.name, "Target User");
+  assert.equal(result.email, "target@example.com");
+});

@@ -1,0 +1,9 @@
+process.env.NODE_ENV = "test";
+process.env.BETTER_AUTH_SECRET = "test-better-auth-secret-that-is-long-enough";
+process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/roktobondhu-test";
+process.env.IMAGEBB_API_KEY = "test-imagebb-key";
+process.env.STRIPE_SECRET_KEY = "sk_test_roktobondhu";
+process.env.STRIPE_WEBHOOK_SECRET = "whsec_roktobondhu_test";
+process.env.AI_API_KEY = "test-ai-key";
+process.env.CLIENT_URL = "http://localhost:3000";
+process.env.BETTER_AUTH_URL = "http://localhost:5000";
