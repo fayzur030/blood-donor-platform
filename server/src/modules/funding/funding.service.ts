@@ -16,6 +16,8 @@ import {
 } from "./funding.model.js";
 
 const BDT_MINOR_UNIT_FACTOR = 100;
+const PROCESSING_PAYMENT_CANCEL_MESSAGE =
+  "The Checkout Session is complete and its payment is still processing, so it cannot be canceled.";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
@@ -451,6 +453,17 @@ async function retrieveFundingSession(funding: FundingDocument) {
   }
 }
 
+async function cancelPendingFunding(funding: FundingDocument) {
+  return Funding.findOneAndUpdate(
+    {
+      stripeCheckoutSessionId: funding.stripeCheckoutSessionId,
+      status: "pending",
+    },
+    { $set: { status: "canceled" } },
+    { new: true, runValidators: true },
+  );
+}
+
 export async function getFundingCheckoutStatus(
   funder: AuthenticatedUser,
   sessionId: unknown,
@@ -485,14 +498,7 @@ export async function getFundingCheckoutStatus(
   }
 
   if (session.status === "expired") {
-    const updated = await Funding.findOneAndUpdate(
-      {
-        stripeCheckoutSessionId: funding.stripeCheckoutSessionId,
-        status: "pending",
-      },
-      { $set: { status: "canceled" } },
-      { new: true, runValidators: true },
-    );
+    const updated = await cancelPendingFunding(funding);
 
     return updated ?? (await reloadFunding(funding));
   }
@@ -613,22 +619,10 @@ async function reconcileCompletedFundingSession(
   };
 }
 
-async function reconcileExpiredFundingSession(
+async function getCancellationResultAfterReload(
   funding: FundingDocument,
+  fallbackOutcome: "canceled" | "already_expired",
 ): Promise<FundingCancellationResult> {
-  const updated = await Funding.findOneAndUpdate(
-    {
-      stripeCheckoutSessionId: funding.stripeCheckoutSessionId,
-      status: "pending",
-    },
-    { $set: { status: "canceled" } },
-    { new: true, runValidators: true },
-  );
-
-  if (updated) {
-    return { outcome: "already_expired", funding: updated };
-  }
-
   const latest = await reloadFunding(funding);
 
   if (latest.status === "completed") {
@@ -642,7 +636,42 @@ async function reconcileExpiredFundingSession(
     );
   }
 
-  return { outcome: "already_expired", funding: latest };
+  return { outcome: fallbackOutcome, funding: latest };
+}
+
+async function reconcileExpiredFundingSession(
+  funding: FundingDocument,
+): Promise<FundingCancellationResult> {
+  const updated = await cancelPendingFunding(funding);
+
+  if (updated) {
+    return { outcome: "already_expired", funding: updated };
+  }
+
+  return getCancellationResultAfterReload(funding, "already_expired");
+}
+
+async function getCheckedSessionCancelResult(
+  session: Stripe.Checkout.Session,
+  funding: FundingDocument,
+): Promise<FundingCancellationResult | null> {
+  if (session.status === "complete") {
+    if (session.payment_status === "paid") {
+      return reconcileCompletedFundingSession(session, funding);
+    }
+
+    throw new FundingServiceError(PROCESSING_PAYMENT_CANCEL_MESSAGE, 409);
+  }
+
+  if (session.status === "expired") {
+    if (session.payment_status === "paid") {
+      return reconcileCompletedFundingSession(session, funding);
+    }
+
+    return reconcileExpiredFundingSession(funding);
+  }
+
+  return null;
 }
 
 async function cancelOpenFundingSession(
@@ -656,24 +685,13 @@ async function cancelOpenFundingSession(
     );
   } catch {
     const refreshedSession = await retrieveFundingSession(funding);
+    const result = await getCheckedSessionCancelResult(
+      refreshedSession,
+      funding,
+    );
 
-    if (refreshedSession.status === "complete") {
-      if (refreshedSession.payment_status === "paid") {
-        return reconcileCompletedFundingSession(refreshedSession, funding);
-      }
-
-      throw new FundingServiceError(
-        "The Checkout Session is complete and its payment is still processing, so it cannot be canceled.",
-        409,
-      );
-    }
-
-    if (refreshedSession.status === "expired") {
-      if (refreshedSession.payment_status === "paid") {
-        return reconcileCompletedFundingSession(refreshedSession, funding);
-      }
-
-      return reconcileExpiredFundingSession(funding);
+    if (result) {
+      return result;
     }
 
     throw new FundingServiceError(
@@ -692,33 +710,13 @@ async function cancelOpenFundingSession(
     );
   }
 
-  const updated = await Funding.findOneAndUpdate(
-    {
-      stripeCheckoutSessionId: funding.stripeCheckoutSessionId,
-      status: "pending",
-    },
-    { $set: { status: "canceled" } },
-    { new: true, runValidators: true },
-  );
+  const updated = await cancelPendingFunding(funding);
 
   if (updated) {
     return { outcome: "canceled", funding: updated };
   }
 
-  const latest = await reloadFunding(funding);
-
-  if (latest.status === "completed") {
-    return { outcome: "already_completed", funding: latest };
-  }
-
-  if (latest.status === "failed") {
-    throw new FundingServiceError(
-      "Failed funding payments cannot be canceled.",
-      409,
-    );
-  }
-
-  return { outcome: "canceled", funding: latest };
+  return getCancellationResultAfterReload(funding, "canceled");
 }
 
 export async function cancelFundingPayment(
@@ -751,20 +749,18 @@ export async function cancelFundingPayment(
     case "open":
       return cancelOpenFundingSession(funding);
     case "complete":
-      if (session.payment_status === "paid") {
-        return reconcileCompletedFundingSession(session, funding);
+    case "expired": {
+      const result = await getCheckedSessionCancelResult(session, funding);
+
+      if (result) {
+        return result;
       }
 
       throw new FundingServiceError(
-        "The Checkout Session is complete and its payment is still processing, so it cannot be canceled.",
-        409,
+        "The Stripe Checkout Session is in an unsupported state.",
+        502,
       );
-    case "expired":
-      if (session.payment_status === "paid") {
-        return reconcileCompletedFundingSession(session, funding);
-      }
-
-      return reconcileExpiredFundingSession(funding);
+    }
     default:
       throw new FundingServiceError(
         "The Stripe Checkout Session is in an unsupported state.",

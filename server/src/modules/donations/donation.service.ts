@@ -33,6 +33,16 @@ type DonationRequestInput = {
   requestMessage: string
 }
 
+type DonationRequestPage = {
+  requests: DonationRequestDocument[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
+}
+
 type FieldErrors = Record<string, string>
 
 export type MyDonationRequestsQuery = {
@@ -255,6 +265,32 @@ async function assertActiveProfile(
   return profile
 }
 
+async function assertCanManageDonationRequests(authUserId: string) {
+  const profile = await assertActiveProfile(
+    authUserId,
+    'Your account is blocked and cannot manage donation requests.'
+  )
+
+  if (profile.role !== 'donor' && profile.role !== 'admin') {
+    throw new DonationRequestServiceError(
+      'Only donors and admins can manage donation requests.',
+      403
+    )
+  }
+
+  return profile
+}
+
+function getDonationRequestFilter(
+  role: string,
+  authUserId: string,
+  donationId: string
+) {
+  return role === 'donor'
+    ? { _id: donationId, requesterAuthUserId: authUserId }
+    : { _id: donationId }
+}
+
 function parseDonationRequestId(donationId: unknown): string {
   if (typeof donationId !== 'string' || !isValidObjectId(donationId)) {
     throw new DonationRequestServiceError('Donation request not found.', 404)
@@ -287,6 +323,32 @@ function parsePaginationQuery(query: MyDonationRequestsQuery) {
   const limit = parsePositiveInteger(query.limit, 'limit', DEFAULT_LIMIT, MAX_LIMIT)
 
   return { page, limit }
+}
+
+async function getDonationRequestPage(
+  filter: Record<string, unknown>,
+  page: number,
+  limit: number
+): Promise<DonationRequestPage> {
+  const skip = (page - 1) * limit
+
+  const [requests, total] = await Promise.all([
+    DonationRequest.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit),
+    DonationRequest.countDocuments(filter),
+  ])
+
+  return {
+    requests,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  }
 }
 
 function parseMyDonationRequestsQuery(query: MyDonationRequestsQuery) {
@@ -384,15 +446,7 @@ export async function createDonationRequest(
 export async function listMyDonationRequests(
   donor: AuthenticatedUser,
   query: MyDonationRequestsQuery
-): Promise<{
-  requests: DonationRequestDocument[]
-  pagination: {
-    page: number
-    limit: number
-    total: number
-    totalPages: number
-  }
-}> {
+): Promise<DonationRequestPage> {
   await assertActiveDonor(donor.authUserId)
 
   const { status, bloodGroup, page, limit } =
@@ -409,50 +463,21 @@ export async function listMyDonationRequests(
     filter.bloodGroup = bloodGroup
   }
 
-  const skip = (page - 1) * limit
-
-  const [requests, total] = await Promise.all([
-    DonationRequest.find(filter)
-      .sort({ createdAt: -1, _id: -1 })
-      .skip(skip)
-      .limit(limit),
-    DonationRequest.countDocuments(filter),
-  ])
-
-  return {
-    requests,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-    },
-  }
+  return getDonationRequestPage(filter, page, limit)
 }
-
-//todo: update Donation request
 
 export async function updateDonationRequest(
   requester: AuthenticatedUser,
   donationId: unknown,
   body: unknown
 ): Promise<DonationRequestDocument> {
-  const profile = await assertActiveProfile(
-    requester.authUserId,
-    'Your account is blocked and cannot manage donation requests.'
-  )
-
-  if (profile.role !== 'donor' && profile.role !== 'admin') {
-    throw new DonationRequestServiceError(
-      'Only donors and admins can manage donation requests.',
-      403
-    )
-  }
-
+  const profile = await assertCanManageDonationRequests(requester.authUserId)
   const id = parseDonationRequestId(donationId)
-  const filter = profile.role === 'donor'
-    ? { _id: id, requesterAuthUserId: requester.authUserId }
-    : { _id: id }
+  const filter = getDonationRequestFilter(
+    profile.role,
+    requester.authUserId,
+    id
+  )
   const request = await DonationRequest.findOne(filter)
 
   if (!request) {
@@ -465,27 +490,17 @@ export async function updateDonationRequest(
   return request.save()
 }
 
-//todo: update Donation request
 export async function deleteDonationRequest(
   requester: AuthenticatedUser,
   donationId: unknown
 ): Promise<void> {
-  const profile = await assertActiveProfile(
-    requester.authUserId,
-    'Your account is blocked and cannot manage donation requests.'
-  )
-
-  if (profile.role !== 'donor' && profile.role !== 'admin') {
-    throw new DonationRequestServiceError(
-      'Only donors and admins can manage donation requests.',
-      403
-    )
-  }
-
+  const profile = await assertCanManageDonationRequests(requester.authUserId)
   const id = parseDonationRequestId(donationId)
-  const filter = profile.role === 'donor'
-    ? { _id: id, requesterAuthUserId: requester.authUserId }
-    : { _id: id }
+  const filter = getDonationRequestFilter(
+    profile.role,
+    requester.authUserId,
+    id
+  )
   const deleted = await DonationRequest.findOneAndDelete(filter)
 
   if (!deleted) {
@@ -495,36 +510,11 @@ export async function deleteDonationRequest(
 
 export async function listPendingDonationRequests(
   query: MyDonationRequestsQuery
-): Promise<{
-  requests: DonationRequestDocument[]
-  pagination: {
-    page: number
-    limit: number
-    total: number
-    totalPages: number
-  }
-}> {
+): Promise<DonationRequestPage> {
   const { page, limit } = parsePaginationQuery(query)
   const filter = { status: 'pending' as const }
-  const skip = (page - 1) * limit
 
-  const [requests, total] = await Promise.all([
-    DonationRequest.find(filter)
-      .sort({ createdAt: -1, _id: -1 })
-      .skip(skip)
-      .limit(limit),
-    DonationRequest.countDocuments(filter),
-  ])
-
-  return {
-    requests,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-    },
-  }
+  return getDonationRequestPage(filter, page, limit)
 }
 
 export async function getDonationRequest(
@@ -608,15 +598,7 @@ export async function confirmDonationInterest(
 export async function listAllDonationRequests(
   viewer: AuthenticatedUser,
   query: MyDonationRequestsQuery
-): Promise<{
-  requests: DonationRequestDocument[]
-  pagination: {
-    page: number
-    limit: number
-    total: number
-    totalPages: number
-  }
-}> {
+): Promise<DonationRequestPage> {
   const profile = await assertActiveProfile(
     viewer.authUserId,
     'Your account is blocked and cannot view all donation requests.'
@@ -641,25 +623,7 @@ export async function listAllDonationRequests(
     filter.bloodGroup = bloodGroup
   }
 
-  const skip = (page - 1) * limit
-
-  const [requests, total] = await Promise.all([
-    DonationRequest.find(filter)
-      .sort({ createdAt: -1, _id: -1 })
-      .skip(skip)
-      .limit(limit),
-    DonationRequest.countDocuments(filter),
-  ])
-
-  return {
-    requests,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-    },
-  }
+  return getDonationRequestPage(filter, page, limit)
 }
 
 export async function updateDonationRequestStatus(
@@ -687,10 +651,11 @@ export async function updateDonationRequestStatus(
   }
 
   const id = parseDonationRequestId(donationId)
-  const filter =
-    profile.role === 'donor'
-      ? { _id: id, requesterAuthUserId: requester.authUserId }
-      : { _id: id }
+  const filter = getDonationRequestFilter(
+    profile.role,
+    requester.authUserId,
+    id
+  )
   const request = await DonationRequest.findOne(filter)
 
   if (!request) {

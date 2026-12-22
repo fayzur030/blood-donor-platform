@@ -29,7 +29,7 @@ function sendAdminUserError(
   });
 }
 
-export async function handleGetDashboardStats(req: Request, res: Response) {
+export async function handleGetDashboardStats(_req: Request, res: Response) {
   try {
     const viewer = res.locals.authUser as AuthenticatedUser;
     const stats = await getAdminDashboardStats(viewer);
