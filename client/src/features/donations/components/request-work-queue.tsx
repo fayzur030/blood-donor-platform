@@ -154,7 +154,7 @@ function StatusActionButtons({
       <Button
         type='button'
         size='sm'
-        className='gap-1.5'
+        className='min-h-10 gap-1.5 md:min-h-7'
         disabled={disabled}
         aria-label={`Mark donation request for ${request.recipientName} as done`}
         aria-busy={isUpdatingThisRow}
@@ -171,7 +171,7 @@ function StatusActionButtons({
         type='button'
         size='sm'
         variant='outline'
-        className='gap-1.5'
+        className='min-h-10 gap-1.5 md:min-h-7'
         disabled={disabled}
         aria-label={`Cancel donation request for ${request.recipientName}`}
         aria-busy={isCancelingThisRow}
@@ -225,7 +225,7 @@ function RequestRowActionsMenu({
             type='button'
             variant='ghost'
             size='icon-sm'
-            className='text-muted-foreground hover:text-foreground'
+            className='min-h-10 min-w-10 text-muted-foreground hover:text-foreground md:min-h-7 md:min-w-7'
             aria-label={`Open actions for ${request.recipientName}`}
             disabled={disabled}
           />
@@ -720,7 +720,7 @@ export function RequestWorkQueue({
                   onClick={() => handleStatusFilterChange(status)}
                   aria-pressed={selectedStatus === status}
                   className={cn(
-                    'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                    'min-h-10 rounded-full border px-3 py-1 text-xs font-medium transition-colors md:min-h-0',
                     selectedStatus === status
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -825,7 +825,7 @@ export function RequestWorkQueue({
               variant='outline'
               size='sm'
               onClick={reloadCurrentPage}
-              className='mt-5 gap-2'
+              className='mt-5 min-h-10 gap-2 md:min-h-7'
             >
               <RefreshCw className='size-3.5' aria-hidden='true' />
               Try Again
@@ -851,6 +851,7 @@ export function RequestWorkQueue({
                   variant='outline'
                   size='sm'
                   onClick={resetFilters}
+                  className='min-h-10 md:min-h-7'
                 >
                   Reset Filters
                 </Button>
@@ -1043,6 +1044,7 @@ export function RequestWorkQueue({
                     type='button'
                     variant='outline'
                     size='sm'
+                    className='min-h-10 md:min-h-7'
                     disabled={page <= 1 || isLoading}
                     onClick={() => handlePageChange(page - 1)}
                   >
@@ -1055,6 +1057,7 @@ export function RequestWorkQueue({
                     type='button'
                     variant='outline'
                     size='sm'
+                    className='min-h-10 md:min-h-7'
                     disabled={page >= pagination.totalPages || isLoading}
                     onClick={() => handlePageChange(page + 1)}
                   >

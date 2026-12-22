@@ -214,7 +214,7 @@ function FundingHistoryContent() {
                   onClick={() => handleFilterChange(status)}
                   aria-pressed={statusFilter === status}
                   className={cn(
-                    'rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors',
+                    'min-h-10 rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors md:min-h-0',
                     statusFilter === status
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -232,7 +232,7 @@ function FundingHistoryContent() {
               onClick={reloadFundingHistory}
               disabled={isLoading}
               aria-busy={isLoading}
-              className='gap-1.5'
+              className='min-h-10 gap-1.5 md:min-h-7'
             >
               <RefreshCw
                 className={cn('size-3.5', isLoading && 'animate-spin')}
@@ -311,7 +311,7 @@ function FundingHistoryContent() {
                 variant='outline'
                 size='sm'
                 onClick={reloadFundingHistory}
-                className='mt-5 gap-2'
+                className='mt-5 min-h-10 gap-2 md:min-h-7'
               >
                 <RefreshCw className='size-3.5' aria-hidden='true' />
                 Try Again
@@ -444,6 +444,7 @@ function FundingHistoryContent() {
                         type='button'
                         variant='outline'
                         size='sm'
+                        className='min-h-10 md:min-h-7'
                         disabled={page <= 1 || isLoading}
                         onClick={() => handlePageChange(page - 1)}
                       >
@@ -456,6 +457,7 @@ function FundingHistoryContent() {
                         type='button'
                         variant='outline'
                         size='sm'
+                        className='min-h-10 md:min-h-7'
                         disabled={page >= pagination.totalPages || isLoading}
                         onClick={() => handlePageChange(page + 1)}
                       >

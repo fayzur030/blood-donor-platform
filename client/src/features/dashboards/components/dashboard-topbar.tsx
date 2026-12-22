@@ -61,7 +61,7 @@ export function DashboardTopbar({
           size='icon-sm'
           onClick={onOpenMobileSidebar}
           aria-label='Open navigation menu'
-          className='md:hidden'
+          className='min-h-10 min-w-10 md:hidden'
         >
           <Menu className='size-5' aria-hidden='true' />
         </Button>
@@ -132,7 +132,7 @@ export function DashboardTopbar({
                 variant='ghost'
                 size='icon-sm'
                 aria-label='Notifications'
-                className='relative text-muted-foreground hover:text-foreground'
+                className='relative min-h-10 min-w-10 text-muted-foreground hover:text-foreground md:min-h-7 md:min-w-7'
               />
             }
           >

@@ -200,7 +200,7 @@ function UserActions({
             type='button'
             variant='ghost'
             size='icon-sm'
-            className='text-muted-foreground hover:text-foreground'
+            className='min-h-10 min-w-10 text-muted-foreground hover:text-foreground md:min-h-7 md:min-w-7'
             aria-label={`Open actions for ${user.name || 'Unnamed user'}`}
             disabled={disabled}
           />
@@ -447,7 +447,7 @@ function AllUsersContent() {
                 onClick={() => handleFilterChange(status)}
                 aria-pressed={statusFilter === status}
                 className={cn(
-                  'rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors',
+                  'min-h-10 rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors md:min-h-0',
                   statusFilter === status
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -535,7 +535,7 @@ function AllUsersContent() {
                 variant='outline'
                 size='sm'
                 onClick={reloadUsers}
-                className='mt-5 gap-2'
+                className='mt-5 min-h-10 gap-2 md:min-h-7'
               >
                 <RefreshCw className='size-3.5' aria-hidden='true' />
                 Try Again
@@ -696,6 +696,7 @@ function AllUsersContent() {
                       type='button'
                       variant='outline'
                       size='sm'
+                      className='min-h-10 md:min-h-7'
                       disabled={page <= 1 || isLoading}
                       onClick={() => handlePageChange(page - 1)}
                     >
@@ -708,6 +709,7 @@ function AllUsersContent() {
                       type='button'
                       variant='outline'
                       size='sm'
+                      className='min-h-10 md:min-h-7'
                       disabled={page >= pagination.totalPages || isLoading}
                       onClick={() => handlePageChange(page + 1)}
                     >
