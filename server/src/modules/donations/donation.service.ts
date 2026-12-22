@@ -1,7 +1,12 @@
 import { isValidObjectId } from 'mongoose'
 
 import type { AuthenticatedUser } from '../../middlewares/authenticate.js'
+import {
+  findDistrictByName,
+  isValidDistrictAndUpazila,
+} from '../../shared/bangladesh-locations.js'
 import { isAllowedBloodGroup } from '../../utils/blood-groups.js'
+import { parsePositiveIntegerValue } from '../../utils/pagination.js'
 import { Profile } from '../users/profile.model.js'
 import {
   DONATION_REQUEST_STATUSES,
@@ -146,6 +151,16 @@ function validateDonationRequestInput(body: unknown): DonationRequestInput {
     errors.bloodGroup = 'Select a valid blood group.'
   }
 
+  if (district && !findDistrictByName(district)) {
+    errors.district = 'Select a valid district.'
+  } else if (
+    district &&
+    upazila &&
+    !isValidDistrictAndUpazila(district, upazila)
+  ) {
+    errors.upazila = 'Select a valid upazila for the selected district.'
+  }
+
   if (donationTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(donationTime)) {
     errors.donationTime = 'Enter a valid donation time.'
   }
@@ -254,31 +269,17 @@ function parsePositiveInteger(
   fallback: number,
   max?: number
 ): number {
-  if (value === undefined) return fallback
+  const result = parsePositiveIntegerValue(value, field, fallback, max)
 
-  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
+  if (typeof result === 'string') {
     throw new DonationRequestServiceError(
       'Please correct the highlighted fields.',
       400,
-      { [field]: `Enter a valid ${field}.` }
+      { [field]: result }
     )
   }
 
-  const parsed = Number(value)
-
-  if (!Number.isSafeInteger(parsed) || parsed < 1 || (max && parsed > max)) {
-    throw new DonationRequestServiceError(
-      'Please correct the highlighted fields.',
-      400,
-      {
-        [field]: max
-          ? `${field} must be between 1 and ${max}.`
-          : `${field} must be a positive number.`,
-      }
-    )
-  }
-
-  return parsed
+  return result
 }
 
 function parsePaginationQuery(query: MyDonationRequestsQuery) {

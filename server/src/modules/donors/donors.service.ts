@@ -1,6 +1,9 @@
 import { ObjectId } from "mongodb";
 
-import { BANGLADESH_DISTRICTS } from "../../shared/bangladesh-locations.js";
+import {
+  findDistrictByName,
+  isValidDistrictAndUpazila,
+} from "../../shared/bangladesh-locations.js";
 import { authDatabase } from "../../config/database.js";
 import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
 import { Profile } from "../users/profile.model.js";
@@ -83,11 +86,7 @@ function parseDonorSearchFilters(query: DonorSearchQuery): DonorSearchFilters {
   const district = parseOptionalLocation(query.district, "district");
   const upazila = parseOptionalLocation(query.upazila, "upazila");
 
-  const districtEntry = district
-    ? BANGLADESH_DISTRICTS.find((item) => item.name === district)
-    : undefined;
-
-  if (district && !districtEntry) {
+  if (district && !findDistrictByName(district)) {
     throw new DonorSearchServiceError(
       "Select a valid district.",
       400,
@@ -111,7 +110,11 @@ function parseDonorSearchFilters(query: DonorSearchQuery): DonorSearchFilters {
     );
   }
 
-  if (upazila && !districtEntry?.upazilas.includes(upazila)) {
+  if (
+    upazila &&
+    district &&
+    !isValidDistrictAndUpazila(district, upazila)
+  ) {
     throw new DonorSearchServiceError(
       "Select a valid upazila for the selected district.",
       400,

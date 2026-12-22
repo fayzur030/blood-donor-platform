@@ -775,3 +775,15 @@ export const BANGLADESH_DISTRICTS: readonly DistrictOption[] = [
     ],
   },
 ] as const
+
+export function findDistrictByName(name: string): DistrictOption | undefined {
+  return BANGLADESH_DISTRICTS.find((district) => district.name === name)
+}
+
+export function isValidDistrictAndUpazila(
+  districtName: string,
+  upazilaName: string,
+): boolean {
+  const district = findDistrictByName(districtName)
+  return district !== undefined && district.upazilas.includes(upazilaName)
+}

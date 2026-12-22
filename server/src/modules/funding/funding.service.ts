@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { env } from "../../config/env.js";
 import { stripe } from "../../config/stripe.js";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
+import { parsePositiveIntegerValue } from "../../utils/pagination.js";
 import { Profile } from "../users/profile.model.js";
 import {
   FUNDING_CURRENCY,
@@ -137,31 +138,17 @@ function parsePositiveInteger(
   fallback: number,
   max?: number,
 ): number {
-  if (value === undefined) return fallback;
+  const result = parsePositiveIntegerValue(value, field, fallback, max);
 
-  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+  if (typeof result === "string") {
     throw new FundingServiceError(
       "Please correct the highlighted fields.",
       400,
-      { [field]: `Enter a valid ${field}.` },
+      { [field]: result },
     );
   }
 
-  const parsed = Number(value);
-
-  if (!Number.isSafeInteger(parsed) || parsed < 1 || (max && parsed > max)) {
-    throw new FundingServiceError(
-      "Please correct the highlighted fields.",
-      400,
-      {
-        [field]: max
-          ? `${field} must be between 1 and ${max}.`
-          : `${field} must be a positive number.`,
-      },
-    );
-  }
-
-  return parsed;
+  return result;
 }
 
 function parseFundingHistoryQuery(query: FundingHistoryQuery) {

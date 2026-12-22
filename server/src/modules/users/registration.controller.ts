@@ -3,6 +3,7 @@ import { fromNodeHeaders } from "better-auth/node";
 
 import { auth } from "../../config/better-auth.js";
 import { env } from "../../config/env.js";
+import { isValidDistrictAndUpazila } from "../../shared/bangladesh-locations.js";
 import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
 import { createProfile } from "./profile.service.js";
 
@@ -37,14 +38,17 @@ export async function registerUser(req: Request, res: ExpressResponse) {
 
   if (
     !isNonEmptyString(name) ||
+    name.trim().length > 120 ||
     !isNonEmptyString(email) ||
     !isNonEmptyString(password) ||
     !isNonEmptyString(avatar) ||
+    avatar.trim().length > 2048 ||
     !isNonEmptyString(bloodGroup) ||
     !isNonEmptyString(district) ||
     !isNonEmptyString(upazila) ||
     !isAllowedBloodGroup(bloodGroup.trim()) ||
-    !isHttpsUrl(avatar)
+    !isValidDistrictAndUpazila(district.trim(), upazila.trim()) ||
+    !isHttpsUrl(avatar.trim())
   ) {
     return res.status(400).json({
       success: false,

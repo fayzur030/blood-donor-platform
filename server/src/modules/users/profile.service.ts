@@ -1,5 +1,6 @@
 import { auth } from "../../config/better-auth.js";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
+import { isValidDistrictAndUpazila } from "../../shared/bangladesh-locations.js";
 import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
 import { Profile, type IProfile, type ProfileDocument } from "./profile.model.js";
 
@@ -180,6 +181,22 @@ export async function updateOwnProfile(
     }
 
     updates[field] = value.trim();
+  }
+
+  if ("district" in input || "upazila" in input) {
+    const district = updates.district ?? profile.district;
+    const upazila = updates.upazila ?? profile.upazila;
+
+    if (
+      !district ||
+      !upazila ||
+      !isValidDistrictAndUpazila(district, upazila)
+    ) {
+      throw new ProfileServiceError(
+        "Select a valid district and upazila.",
+        400,
+      );
+    }
   }
 
   if ("avatar" in input) {
