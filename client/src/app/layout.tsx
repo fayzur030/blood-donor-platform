@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { ThemeProvider } from '@/components/theme-provider'
 import { API_BASE_URL } from '@/config/env'
 import { ChatbotWidget } from '@/features/chatbot/components/chatbot-widget'
-import { barlow } from '@/lib/fonts'
+import { geistMono, geistSans } from '@/lib/fonts'
 import { Toaster } from 'sonner'
 import './globals.css'
 
@@ -34,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html
       lang='en'
       suppressHydrationWarning
-      className={`${barlow.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body data-api-url={API_BASE_URL} className='min-h-full flex flex-col'>
         <ThemeProvider>

@@ -3,14 +3,14 @@ import Link from 'next/link'
 import { Search, UserRoundPlus } from 'lucide-react'
 
 import { buttonVariants } from '@/components/ui/button'
-import { barlow } from '@/lib/fonts'
+import { geistSans } from '@/lib/fonts'
 import { cn } from '@/lib/utils'
 
 export function HeroBanner() {
   return (
     <section
       aria-labelledby='hero-heading'
-      className={cn(barlow.className, 'relative overflow-hidden bg-background')}
+      className={cn(geistSans.className, 'relative overflow-hidden bg-background')}
     >
       {/* Right Background Gradient */}
       <div className='pointer-events-none absolute inset-y-0 right-0 hidden w-[48%] bg-linear-to-l from-primary/10 via-primary/5 to-transparent lg:block' />
