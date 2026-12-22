@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express'
 
 import type { AuthenticatedUser } from '../../middlewares/authenticate.js'
+import type { MyDonationRequestsQuery } from '../../types/donation.types.js'
 import {
   DonationRequestServiceError,
   confirmDonationInterest,
@@ -12,7 +13,6 @@ import {
   listPendingDonationRequests,
   updateDonationRequest,
   updateDonationRequestStatus,
-  type MyDonationRequestsQuery,
 } from './donation.service.js'
 import type { DonationRequestDocument } from './donation.model.js'
 

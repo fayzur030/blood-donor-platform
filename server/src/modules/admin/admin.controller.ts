@@ -1,13 +1,13 @@
 import type { Request, Response } from "express";
 
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
+import type { AdminUsersQuery } from "../../types/admin.types.js";
 import {
   AdminUserServiceError,
   getAdminDashboardStats,
   listUsers,
   updateUserRole,
   updateUserStatus,
-  type AdminUsersQuery,
 } from "./admin.service.js";
 
 function sendAdminUserError(

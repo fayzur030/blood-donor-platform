@@ -1,6 +1,10 @@
 import type { Request, Response } from "express";
 
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
+import type {
+  FundingCancellationOutcome,
+  FundingHistoryQuery,
+} from "../../types/funding.types.js";
 import {
   FundingServiceError,
   cancelFundingPayment,
@@ -9,8 +13,6 @@ import {
   listAllFunding,
   listMyFunding,
   processStripeWebhook,
-  type FundingCancellationOutcome,
-  type FundingHistoryQuery,
 } from "./funding.service.js";
 import type { FundingDocument } from "./funding.model.js";
 

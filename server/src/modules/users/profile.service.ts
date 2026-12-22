@@ -2,10 +2,12 @@ import { auth } from "../../config/better-auth.js";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
 import { isValidDistrictAndUpazila } from "../../shared/bangladesh-locations.js";
 import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
+import type {
+  CreateProfileInput,
+  OwnProfile,
+  UpdateOwnProfileResult,
+} from "../../types/user.types.js";
 import { Profile, type IProfile, type ProfileDocument } from "./profile.model.js";
-
-export type CreateProfileInput = Pick<IProfile, "authUserId"> &
-  Partial<Pick<IProfile, "avatar" | "bloodGroup" | "district" | "upazila">>;
 
 export class ProfileServiceError extends Error {
   constructor(message: string, readonly statusCode: number) {
@@ -13,21 +15,6 @@ export class ProfileServiceError extends Error {
     this.name = "ProfileServiceError";
   }
 }
-
-export type OwnProfile = {
-  name: string;
-  avatar: string | null;
-  bloodGroup: string | null;
-  district: string | null;
-  upazila: string | null;
-  role: IProfile["role"];
-  status: IProfile["status"];
-};
-
-export type UpdateOwnProfileResult = {
-  profile: OwnProfile;
-  setCookies: string[];
-};
 
 function formatOwnProfile(
   profile: ProfileDocument,

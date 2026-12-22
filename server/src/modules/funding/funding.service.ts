@@ -4,6 +4,13 @@ import type Stripe from "stripe";
 import { env } from "../../config/env.js";
 import { stripe } from "../../config/stripe.js";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
+import type { FieldErrors } from "../../types/common.types.js";
+import type {
+  FundingCancellationResult,
+  FundingCheckoutResult,
+  FundingHistoryQuery,
+  FundingHistoryResult,
+} from "../../types/funding.types.js";
 import { parsePositiveIntegerValue } from "../../utils/pagination.js";
 import { Profile } from "../users/profile.model.js";
 import {
@@ -22,24 +29,6 @@ const PROCESSING_PAYMENT_CANCEL_MESSAGE =
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
-
-type FieldErrors = Record<string, string>;
-
-export type FundingHistoryQuery = {
-  status?: unknown;
-  page?: unknown;
-  limit?: unknown;
-};
-
-export type FundingHistoryResult = {
-  fundings: FundingDocument[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-};
 
 export async function getTotalCompletedFunding(): Promise<number> {
   const [result] = await Funding.aggregate<{ _id: null; total: number }>([
@@ -61,21 +50,6 @@ export class FundingServiceError extends Error {
     this.name = "FundingServiceError";
   }
 }
-
-export type FundingCheckoutResult = {
-  funding: FundingDocument;
-  checkoutUrl: string;
-};
-
-export type FundingCancellationOutcome =
-  | "canceled"
-  | "already_completed"
-  | "already_expired";
-
-export type FundingCancellationResult = {
-  outcome: FundingCancellationOutcome;
-  funding: FundingDocument;
-};
 
 function parseCheckoutSessionId(sessionId: unknown): string {
   if (typeof sessionId !== "string" || sessionId.trim().length === 0) {

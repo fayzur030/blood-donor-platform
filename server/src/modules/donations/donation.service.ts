@@ -5,6 +5,12 @@ import {
   findDistrictByName,
   isValidDistrictAndUpazila,
 } from '../../shared/bangladesh-locations.js'
+import type { FieldErrors } from '../../types/common.types.js'
+import type {
+  DonationRequestInput,
+  DonationRequestPage,
+  MyDonationRequestsQuery,
+} from '../../types/donation.types.js'
 import { isAllowedBloodGroup } from '../../utils/blood-groups.js'
 import { parsePositiveIntegerValue } from '../../utils/pagination.js'
 import { Profile } from '../users/profile.model.js'
@@ -20,37 +26,6 @@ const STATUS_UPDATE_TARGETS = ['done', 'canceled'] as const
 const DEFAULT_PAGE = 1
 const DEFAULT_LIMIT = 10
 const MAX_LIMIT = 50
-
-type DonationRequestInput = {
-  recipientName: string
-  bloodGroup: string
-  district: string
-  upazila: string
-  hospitalName: string
-  fullAddress: string
-  donationDate: Date
-  donationTime: string
-  requestMessage: string
-}
-
-type DonationRequestPage = {
-  requests: DonationRequestDocument[]
-  pagination: {
-    page: number
-    limit: number
-    total: number
-    totalPages: number
-  }
-}
-
-type FieldErrors = Record<string, string>
-
-export type MyDonationRequestsQuery = {
-  status?: unknown
-  bloodGroup?: unknown
-  page?: unknown
-  limit?: unknown
-}
 
 export class DonationRequestServiceError extends Error {
   constructor(

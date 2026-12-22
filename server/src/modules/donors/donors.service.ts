@@ -5,6 +5,7 @@ import {
   isValidDistrictAndUpazila,
 } from "../../shared/bangladesh-locations.js";
 import { authDatabase } from "../../config/database.js";
+import type { FieldErrors } from "../../types/common.types.js";
 import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
 import { Profile } from "../users/profile.model.js";
 
@@ -32,7 +33,7 @@ export class DonorSearchServiceError extends Error {
   constructor(
     message: string,
     readonly statusCode: number,
-    readonly fieldErrors?: Record<string, string>,
+    readonly fieldErrors?: FieldErrors,
   ) {
     super(message);
     this.name = "DonorSearchServiceError";

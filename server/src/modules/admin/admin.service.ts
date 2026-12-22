@@ -2,6 +2,13 @@ import { ObjectId } from "mongodb";
 
 import { authDatabase } from "../../config/database.js";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
+import type {
+  AdminDashboardStats,
+  AdminUserRecord,
+  AdminUsersPage,
+  AdminUsersQuery,
+} from "../../types/admin.types.js";
+import type { FieldErrors } from "../../types/common.types.js";
 import { parsePositiveIntegerValue } from "../../utils/pagination.js";
 import {
   DONATION_REQUEST_STATUSES,
@@ -18,54 +25,13 @@ import {
   type ProfileStatus,
 } from "../users/profile.model.js";
 
-type FieldErrors = Record<string, string>;
-
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 
-export type AdminUsersQuery = {
-  status?: unknown;
-  page?: unknown;
-  limit?: unknown;
-};
-
 type AuthUserSummary = {
   name: string;
   email: string;
-};
-
-export type AdminUsersPage = {
-  users: AdminUserRecord[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-};
-
-export type AdminUserRecord = {
-  id: string;
-  name: string;
-  email: string;
-  avatar: string | null;
-  bloodGroup: string | null;
-  role: ProfileRole;
-  status: ProfileStatus;
-};
-
-export type AdminDashboardStats = {
-  totalUsers: number;
-  totalDonationRequests: number;
-  requestStatusDistribution: Array<{
-    status: DonationRequestStatus;
-    count: number;
-  }>;
-  requestCreationByMonth: Array<{
-    year: number;
-    month: number;
-    count: number;
-  }>;
-  totalFunding: number;
 };
 
 export class AdminUserServiceError extends Error {
