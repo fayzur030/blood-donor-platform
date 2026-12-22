@@ -1,7 +1,6 @@
 import express, {
   Router,
   type ErrorRequestHandler,
-  type NextFunction,
   type Request,
   type Response,
 } from "express";
@@ -9,6 +8,7 @@ import {
   authenticate,
   authenticateIfPresent,
 } from "../../middlewares/authenticate.js";
+import { createRateLimiter } from "../../middlewares/rateLimit.js";
 import {
   handleGetOwnProfile,
   handleUpdateOwnProfile,
@@ -23,52 +23,20 @@ import { registerUser } from "./registration.controller.js";
 
 export const usersRouter = Router();
 
-const AVATAR_UPLOAD_WINDOW_MS = 15 * 60 * 1000;
-const AVATAR_UPLOAD_LIMIT = 10;
-const MAX_AVATAR_UPLOAD_BUCKETS = 10_000;
-const avatarUploadWindows = new Map<string, { count: number; resetAt: number }>();
+const avatarUploadRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  message: "Avatar upload limit reached. Try again later.",
+  keyPrefix: "ip",
+  useAuthenticatedUser: true,
+});
 
-function rateLimitAvatarUploads(req: Request, res: Response, next: NextFunction) {
-  const now = Date.now();
-  const bucketKey = res.locals.authUser?.authUserId
-    ? `user:${res.locals.authUser.authUserId}`
-    : `ip:${req.ip ?? req.socket.remoteAddress ?? "unknown"}`;
-  let bucket = avatarUploadWindows.get(bucketKey);
-
-  if (!bucket || bucket.resetAt <= now) {
-    if (avatarUploadWindows.size >= MAX_AVATAR_UPLOAD_BUCKETS) {
-      for (const [key, entry] of avatarUploadWindows) {
-        if (entry.resetAt <= now) avatarUploadWindows.delete(key);
-      }
-
-      if (avatarUploadWindows.size >= MAX_AVATAR_UPLOAD_BUCKETS) {
-        res.status(429).json({
-          success: false,
-          message: "Avatar upload limit reached. Try again later.",
-        });
-        return;
-      }
-    }
-
-    bucket = { count: 0, resetAt: now + AVATAR_UPLOAD_WINDOW_MS };
-    avatarUploadWindows.set(bucketKey, bucket);
-  }
-
-  if (bucket.count >= AVATAR_UPLOAD_LIMIT) {
-    res.setHeader(
-      "Retry-After",
-      Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
-    );
-    res.status(429).json({
-      success: false,
-      message: "Avatar upload limit reached. Try again later.",
-    });
-    return;
-  }
-
-  bucket.count += 1;
-  next();
-}
+const registrationRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  message: "Too many registration attempts. Please try again later.",
+  keyPrefix: "ip",
+});
 
 const handleAvatarBodyError: ErrorRequestHandler = (
   error: unknown,
@@ -94,7 +62,7 @@ const handleAvatarBodyError: ErrorRequestHandler = (
 usersRouter.post(
   "/avatar",
   authenticateIfPresent,
-  rateLimitAvatarUploads,
+  avatarUploadRateLimit,
   express.raw({
     type: [...AVATAR_CONTENT_TYPES],
     limit: MAX_AVATAR_SIZE_BYTES,
@@ -127,7 +95,7 @@ usersRouter.post(
   },
 );
 
-usersRouter.post("/register", registerUser);
+usersRouter.post("/register", registrationRateLimit, registerUser);
 
 usersRouter.get("/profile", authenticate, handleGetOwnProfile);
 usersRouter.patch("/profile", authenticate, handleUpdateOwnProfile);

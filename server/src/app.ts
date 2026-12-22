@@ -18,6 +18,10 @@ import { usersRouter } from './modules/users/users.route.js'
 export const createApp = (): Application => {
   const app = express()
 
+  // Vercel forwards requests through one trusted proxy hop. Trust only that hop
+  // so clients cannot spoof X-Forwarded-For with trust proxy = true.
+  app.set('trust proxy', process.env.VERCEL === '1' ? 1 : false)
+
   const allowedOrigins = new Set(env.allowedOrigins)
 
   app.use(

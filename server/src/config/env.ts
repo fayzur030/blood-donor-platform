@@ -66,27 +66,38 @@ const isProduction =
   process.env.NODE_ENV === "production" ||
   process.env.VERCEL_ENV === "production";
 
-function configuredOriginOrDefault(
-  configuredValue: string | undefined,
-  productionDefault: string,
-  developmentDefault: string,
-) {
-  const value = configuredValue?.trim();
+function isLocalhostHostname(hostname: string): boolean {
+  const normalized = hostname.toLowerCase().replace(/\.$/, "");
 
-  if (!value) return isProduction ? productionDefault : developmentDefault;
+  return (
+    normalized === "localhost" ||
+    normalized.endsWith(".localhost") ||
+    normalized.startsWith("127.") ||
+    normalized === "0.0.0.0" ||
+    normalized === "[::1]" ||
+    normalized === "::1" ||
+    normalized === "[::]"
+  );
+}
 
-  if (isProduction) {
-    try {
-      const hostname = new URL(value).hostname;
-      if (["localhost", "127.0.0.1", "[::1]"].includes(hostname)) {
-        return productionDefault;
-      }
-    } catch {
-      // Let parseHttpUrl return the configuration error for malformed values.
+function getConfiguredOrigin(name: string, developmentDefault: string): string {
+  const configuredValue = process.env[name]?.trim();
+
+  if (!configuredValue) {
+    if (isProduction) {
+      throw new Error(`Missing required environment variable: ${name}`);
     }
+
+    return parseHttpUrl(name, developmentDefault);
   }
 
-  return value;
+  const origin = parseHttpUrl(name, configuredValue);
+
+  if (isProduction && isLocalhostHostname(new URL(origin).hostname)) {
+    throw new Error(`${name} must not use a localhost origin in production.`);
+  }
+
+  return origin;
 }
 let parsedMongoUri: URL;
 
@@ -103,22 +114,17 @@ if (
   throw new Error("MONGODB_URI must use mongodb:// or mongodb+srv://.");
 }
 
-const clientUrl = parseHttpUrl(
+const clientUrl = getConfiguredOrigin(
   "CLIENT_URL",
-  configuredOriginOrDefault(
-    process.env.CLIENT_URL,
-    "https://rokto-bondhu-client.vercel.app",
-    "http://localhost:3000",
-  ),
+  "http://localhost:3000",
 );
-
-const allowedOrigins = Array.from(
-  new Set([
-    clientUrl,
-    "https://rokto-bondhu-client.vercel.app",
-    "http://localhost:3000",
-  ]),
+const betterAuthUrl = getConfiguredOrigin(
+  "BETTER_AUTH_URL",
+  "http://localhost:5000",
 );
+const allowedOrigins = isProduction
+  ? [clientUrl]
+  : Array.from(new Set([clientUrl, "http://localhost:3000"]));
 
 export const env = {
   port,
@@ -131,13 +137,6 @@ export const env = {
   stripeWebhookSecret,
   aiApiKey,
   betterAuthSecret,
-  betterAuthUrl: parseHttpUrl(
-    "BETTER_AUTH_URL",
-    configuredOriginOrDefault(
-      process.env.BETTER_AUTH_URL,
-      "https://rokto-bondhu-server.vercel.app",
-      "http://localhost:5000",
-    ),
-  ),
+  betterAuthUrl,
   authBasePath: "/api/v1/auth",
 };

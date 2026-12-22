@@ -16,18 +16,25 @@ function isGeminiUnavailable(error: unknown): boolean {
 
 export async function* streamChatbotReply(
   message: string,
+  signal?: AbortSignal,
 ): AsyncGenerator<string> {
   for (let attempt = 0; ; attempt += 1) {
     let hasYieldedText = false;
+
+    if (signal?.aborted) return;
 
     try {
       const stream = await gemini.models.generateContentStream({
         model: geminiFlashModel,
         contents: message,
-        config: { systemInstruction },
+        config: {
+          systemInstruction,
+          ...(signal ? { abortSignal: signal } : {}),
+        },
       });
 
       for await (const chunk of stream) {
+        if (signal?.aborted) return;
         const text = chunk.text;
         if (text) {
           hasYieldedText = true;
@@ -36,6 +43,7 @@ export async function* streamChatbotReply(
       }
       return;
     } catch (error) {
+      if (signal?.aborted) return;
       if (
         hasYieldedText ||
         !isGeminiUnavailable(error) ||
@@ -46,6 +54,7 @@ export async function* streamChatbotReply(
 
       const delayMs = initialRetryDelayMs * 2 ** attempt;
       await new Promise((resolve) => setTimeout(resolve, delayMs));
+      if (signal?.aborted) return;
     }
   }
 }
