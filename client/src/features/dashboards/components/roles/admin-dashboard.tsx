@@ -96,6 +96,27 @@ export function AdminDashboardHome() {
       count,
     })) ?? []
 
+  const unavailableDescription =
+    statsError ?? 'Dashboard statistics are unavailable.'
+  const totalUsersValue = isLoadingStats
+    ? 'Loading...'
+    : statsError || !stats
+      ? 'Unavailable'
+      : stats.totalUsers.toLocaleString()
+  const totalFundingValue = isLoadingStats
+    ? 'Loading...'
+    : statsError || !stats || stats.totalFunding === null
+      ? 'Unavailable'
+      : `BDT ${stats.totalFunding.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}`
+  const totalDonationRequestsValue = isLoadingStats
+    ? 'Loading...'
+    : statsError || !stats
+      ? 'Unavailable'
+      : stats.totalDonationRequests.toLocaleString()
+
   return (
     <div className='space-y-6'>
       <DashboardWelcome
@@ -128,75 +149,39 @@ export function AdminDashboardHome() {
         }
       />
 
-      {/* Admin Statistics Row (Total Users, Total Funding, Total Requests) */}
-      {/* <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
-        <StatCard
-          title='Total Users'
-          value={
-            stats?.totalUsers.toLocaleString() ??
-            (statsError ? 'Unavailable' : 'Loading…')
-          }
-          description='Registered donors, volunteers & admins'
-          icon={Users}
-          tone='primary'
-        />
-        <StatCard
-          title='Total Funding'
-          value={
-            stats?.totalFunding === null
-              ? 'Unavailable'
-              : stats?.totalFunding !== undefined
-                ? `$${stats.totalFunding.toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`
-                : statsError
-                  ? 'Unavailable'
-                  : 'Loading…'
-          }
-          description={
-            stats?.totalFunding === null
-              ? 'Funding records are not implemented yet.'
-              : (statsError ?? 'Verified platform contributions')
-          }
-          icon={DollarSign}
-          tone='secondary'
-        />
-        <StatCard
-          title='Total Donation Requests'
-          value={
-            stats?.totalDonationRequests.toLocaleString() ??
-            (statsError ? 'Unavailable' : 'Loading…')
-          }
-          description='All blood requests across platform'
-          icon={Droplets}
-          tone='amber'
-        />
-      </div> */}
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
         <StatCard
           title='Total Users'
-          value={stats?.totalUsers.toLocaleString() ?? '0'}
-          description='Registered donors, volunteers & admins'
+          value={totalUsersValue}
+          description={
+            statsError
+              ? unavailableDescription
+              : 'Registered donors, volunteers & admins'
+          }
           icon={Users}
           tone='primary'
         />
-
         <StatCard
           title='Total Funding'
-          value={`৳${(stats?.totalFunding ?? 0).toLocaleString('en-US', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}`}
-          description='Verified platform contributions'
+          value={totalFundingValue}
+          description={
+            statsError
+              ? unavailableDescription
+              : stats?.totalFunding === null
+                ? 'Funding totals are unavailable.'
+                : 'Verified platform contributions'
+          }
           icon={DollarSign}
           tone='secondary'
         />
-
         <StatCard
           title='Total Donation Requests'
-          value={stats?.totalDonationRequests.toLocaleString() ?? '0'}
-          description='All blood requests across platform'
+          value={totalDonationRequestsValue}
+          description={
+            statsError
+              ? unavailableDescription
+              : 'All blood requests across platform'
+          }
           icon={Droplets}
           tone='amber'
         />
