@@ -321,7 +321,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             autoComplete='off'
             enterKeyHint='send'
             aria-describedby={messageHelpId}
-            className='h-11 min-w-0 flex-1 bg-background sm:h-10'
+            className='h-11 min-w-0 flex-1 bg-background'
           />
           <Button
             type='submit'

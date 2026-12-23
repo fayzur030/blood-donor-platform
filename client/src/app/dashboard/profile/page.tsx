@@ -370,7 +370,7 @@ function ProfileManagementContent() {
                       setFieldErrors((current) => ({ ...current, name: undefined }))
                     }}
                     disabled={!isEditing || isSubmitting}
-                    className='h-11 rounded-lg transition-colors'
+                    className='h-11 rounded-md transition-colors'
                     aria-invalid={Boolean(fieldErrors.name)}
                     aria-describedby={fieldErrors.name ? 'profile-name-error' : undefined}
                   />
@@ -384,7 +384,7 @@ function ProfileManagementContent() {
                     value={user?.email ?? ''}
                     disabled
                     readOnly
-                    className='h-11 rounded-lg bg-muted/40 text-muted-foreground'
+                    className='h-11 rounded-md bg-muted/40 text-muted-foreground'
                   />
                   <p className='text-xs text-muted-foreground'>Email is read-only.</p>
                 </div>
@@ -461,7 +461,7 @@ function ProfileManagementContent() {
                       >
                         <SelectTrigger
                           id='profile-district'
-                          className='min-h-11 w-full min-w-0 rounded-lg sm:min-h-10'
+                          className='min-h-11 w-full min-w-0 rounded-md sm:min-h-10'
                           aria-invalid={Boolean(fieldErrors.district)}
                         >
                           <SelectValue placeholder='Select district' />
@@ -493,7 +493,7 @@ function ProfileManagementContent() {
                       >
                         <SelectTrigger
                           id='profile-upazila'
-                          className='min-h-11 w-full min-w-0 rounded-lg sm:min-h-10'
+                          className='min-h-11 w-full min-w-0 rounded-md sm:min-h-10'
                           aria-invalid={Boolean(fieldErrors.upazila)}
                         >
                           <SelectValue placeholder='Select upazila' />

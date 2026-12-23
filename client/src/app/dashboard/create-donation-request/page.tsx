@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle, PlusCircle } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import RoleGuard from '@/components/auth/RoleGuard'
 import {
@@ -30,6 +31,8 @@ import {
   BLOOD_GROUPS,
 } from '@shared/bangladesh-locations'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
+import { AccountStatusBadge } from '@/features/dashboards/components/dashboard-shared'
+import { ROLE_META } from '@/features/dashboards/nav-config'
 import {
   createDonationRequestSchema,
   type CreateDonationRequestFormValues,
@@ -40,8 +43,9 @@ import {
 } from '@/features/donations/services/donations'
 
 function CreateDonationRequestContent() {
-  const { user, role } = useDashboard()
+  const { user, profile, role } = useDashboard()
   const router = useRouter()
+  const roleMeta = role ? ROLE_META[role] : null
 
   const {
     register,
@@ -172,7 +176,7 @@ function CreateDonationRequestContent() {
                       >
                         <SelectTrigger
                           id='req-blood-group'
-                          className='min-h-11 sm:min-h-8'
+                          className='min-h-11 w-full sm:min-h-8'
                           aria-invalid={Boolean(fieldState.error)}
                           aria-describedby={
                             fieldState.error
@@ -217,7 +221,7 @@ function CreateDonationRequestContent() {
                       >
                         <SelectTrigger
                           id='req-district'
-                          className='min-h-11 sm:min-h-8'
+                          className='min-h-11 w-full sm:min-h-8'
                           aria-invalid={Boolean(fieldState.error)}
                           aria-describedby={
                             fieldState.error ? 'req-district-error' : undefined
@@ -256,7 +260,7 @@ function CreateDonationRequestContent() {
                       >
                         <SelectTrigger
                           id='req-upazila'
-                          className='min-h-11 sm:min-h-8'
+                          className='min-h-11 w-full sm:min-h-8'
                           aria-invalid={Boolean(fieldState.error)}
                           aria-describedby={
                             fieldState.error ? 'req-upazila-error' : undefined
@@ -368,7 +372,7 @@ function CreateDonationRequestContent() {
                     errors.requestMessage ? 'request-message-error' : undefined
                   }
                   disabled={isSubmitting}
-                  className='w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+                  className='min-h-11 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
                   required
                   {...register('requestMessage')}
                 />
@@ -404,6 +408,35 @@ function CreateDonationRequestContent() {
               </Button>
             </div>
           </form>
+
+          <div className='mt-5 border-t border-border/60 pt-4'>
+            <h2 className='text-sm font-medium text-foreground'>
+              Account Information
+            </h2>
+            <dl className='mt-3 flex flex-wrap items-center gap-x-6 gap-y-3'>
+              <div className='flex items-center gap-2'>
+                <dt className='text-sm text-muted-foreground'>Role</dt>
+                <dd>
+                  {roleMeta && (
+                    <Badge
+                      variant='outline'
+                      className={roleMeta.badgeClassName}
+                    >
+                      {roleMeta.label}
+                    </Badge>
+                  )}
+                </dd>
+              </div>
+              <div className='flex items-center gap-2'>
+                <dt className='text-sm text-muted-foreground'>
+                  Account Status
+                </dt>
+                <dd>
+                  <AccountStatusBadge status={profile.status} />
+                </dd>
+              </div>
+            </dl>
+          </div>
         </CardContent>
       </Card>
     </div>

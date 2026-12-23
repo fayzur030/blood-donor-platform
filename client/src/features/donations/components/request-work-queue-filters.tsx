@@ -76,7 +76,7 @@ export function RequestWorkQueueFilters({
           >
             <SelectTrigger
               id={bloodGroupFilterId}
-              className='h-10 w-full min-w-44 sm:w-48'
+              className='h-11 w-full min-w-44 sm:w-48'
               aria-label='Filter requests by blood group'
             >
               <SelectValue placeholder='All blood groups' />
