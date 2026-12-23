@@ -22,13 +22,7 @@ import {
   BloodGroupLabel,
 } from '@/components/shared/blood-group-label'
 import { Button, buttonVariants } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -42,6 +36,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { authClient } from '@/lib/auth-client'
 import { cn } from '@/lib/utils'
+import { HomepageMotion } from '@/components/home/homepage-motion'
 import { RequestStatusBadge } from '@/features/dashboards/components/dashboard-shared'
 import { getOwnProfile } from '@/features/dashboards/services/profile'
 import type { DashboardRole } from '@/types/user'
@@ -63,18 +58,21 @@ function DetailItem({
   className?: string
 }) {
   return (
-    <div className={cn('space-y-1', className)}>
-      <p className='text-xs font-medium text-muted-foreground'>{label}</p>
-      <div className='text-sm text-foreground'>{children}</div>
+    <div
+      className={cn(
+        'min-w-0 rounded-xl border border-border/70 bg-background/70 p-4 sm:p-5',
+        className
+      )}
+    >
+      <p className='text-xs font-semibold text-muted-foreground'>{label}</p>
+      <div className='mt-2 break-words text-sm leading-relaxed text-foreground'>
+        {children}
+      </div>
     </div>
   )
 }
 
-export function DonationRequestDetails({
-  donationId,
-}: {
-  donationId: string
-}) {
+export function DonationRequestDetails({ donationId }: { donationId: string }) {
   const { data: session, isPending: isSessionPending } = authClient.useSession()
   const sessionUser = session?.user
   const userId = sessionUser?.id
@@ -265,9 +263,7 @@ export function DonationRequestDetails({
     )
   }
 
-  const requestError = !donationId
-    ? 'Donation request not found.'
-    : error
+  const requestError = !donationId ? 'Donation request not found.' : error
 
   if (requestError || !request) {
     return (
@@ -315,244 +311,294 @@ export function DonationRequestDetails({
 
   const isOwnRequest = Boolean(
     sessionUser?.email &&
-      request.requesterEmail &&
-      sessionUser.email.toLowerCase() === request.requesterEmail.toLowerCase()
+    request.requesterEmail &&
+    sessionUser.email.toLowerCase() === request.requesterEmail.toLowerCase()
   )
   const canDonate =
-    profileRole === 'donor' &&
-    request.status === 'pending' &&
-    !isOwnRequest
+    profileRole === 'donor' && request.status === 'pending' && !isOwnRequest
 
   return (
-    <div className='mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 lg:px-8'>
-      <Link
-        href='/donation-requests'
-        className='mb-5 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
-      >
-        <ArrowLeft className='size-4' aria-hidden='true' />
-        Back to Requests
-      </Link>
+    <HomepageMotion>
+      <main className='mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8'>
+        <Link
+          href='/donation-requests'
+          className='home-reveal home-hover-button mb-5 inline-flex items-center gap-2 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        >
+          <ArrowLeft className='size-4' aria-hidden='true' />
+          Back to Requests
+        </Link>
 
-      <Card className='border-border/80 bg-card shadow-none'>
-        <CardHeader className='border-b border-border/60 pb-5'>
-          <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-start'>
-            <div>
-              <CardTitle className='font-heading text-2xl font-semibold text-foreground'>
-                Donation Request Details
-              </CardTitle>
-              <CardDescription className='mt-1'>
-                Blood donation request for {request.recipientName}.
-              </CardDescription>
-            </div>
-
-            <div className='flex flex-wrap items-center gap-2'>
-              <BloodGroupChip value={request.bloodGroup} className='px-2.5 py-1' />
-              <RequestStatusBadge
-                status={API_TO_DISPLAY_STATUS[request.status]}
-              />
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent className='space-y-6 pt-6'>
-          <div className='grid grid-cols-1 gap-5 sm:grid-cols-2'>
-            <DetailItem label='Recipient Name'>
-              <p className='font-medium'>{request.recipientName}</p>
-            </DetailItem>
-
-            <DetailItem label='Blood Group'>
-              <p className='font-medium'>
-                <BloodGroupLabel value={request.bloodGroup} />
-              </p>
-            </DetailItem>
-
-            <DetailItem label='Donation Date & Time'>
-              <p className='inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground tabular-nums'>
-                <span className='inline-flex items-center gap-1'>
-                  <Calendar className='size-3.5' aria-hidden='true' />
-                  {request.donationDate}
-                </span>
-                <span className='inline-flex items-center gap-1'>
-                  <Clock className='size-3.5' aria-hidden='true' />
-                  {request.donationTime}
-                </span>
-              </p>
-            </DetailItem>
-
-            <DetailItem label='Hospital Name'>
-              <p>{request.hospitalName}</p>
-            </DetailItem>
-
-            <DetailItem label='Location'>
-              <p className='inline-flex items-start gap-1.5 text-muted-foreground'>
-                <MapPin
-                  className='mt-0.5 size-3.5 shrink-0'
-                  aria-hidden='true'
-                />
-                <span>
-                  {request.upazila}, {request.district}
-                </span>
-              </p>
-            </DetailItem>
-
-            <DetailItem label='Full Address'>
-              <p className='text-muted-foreground'>{request.fullAddress}</p>
-            </DetailItem>
-
-            <DetailItem label='Requester'>
-              <p>{request.requesterName}</p>
-            </DetailItem>
-
-            {request.donorName && (
-              <DetailItem label='Confirmed Donor'>
-                <p className='inline-flex items-center gap-1.5'>
-                  <CheckCircle2
-                    className='size-3.5 text-status-done-fg'
-                    aria-hidden='true'
-                  />
-                  {request.donorName}
+        <section className='home-reveal overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm'>
+          <div className='relative overflow-hidden border-b border-border/70 bg-gradient-to-br from-primary/10 via-card to-card px-5 py-7 sm:px-8 sm:py-9'>
+            <div className='relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between'>
+              <div className='max-w-2xl'>
+                <p className='mb-2 text-sm font-semibold text-primary'>
+                  Donation request
                 </p>
-              </DetailItem>
-            )}
-
-            <DetailItem label='Request Message' className='sm:col-span-2'>
-              <p className='whitespace-pre-line rounded-lg border border-border/80 bg-muted/30 p-4 text-muted-foreground'>
-                {request.requestMessage}
-              </p>
-            </DetailItem>
-          </div>
-
-          {request.status === 'inprogress' && request.donorName && (
-            <div className='flex items-start gap-3 rounded-lg border border-status-inprogress-border bg-status-inprogress-bg px-4 py-3 text-body-sm text-status-inprogress-fg'>
-              <UserRound className='mt-0.5 size-4 shrink-0' aria-hidden='true' />
-              <p>
-                A donor has confirmed this request. The requester can mark it
-                as Done or Cancel from their donation requests.
-              </p>
-            </div>
-          )}
-
-          {canDonate && (
-            <div className='flex flex-col justify-between gap-3 border-t border-border/60 pt-5 sm:flex-row sm:items-center'>
-              <div>
-                <p className='font-heading text-sm font-semibold text-foreground'>
-                  Interested in donating blood?
-                </p>
-                <p className='mt-1 text-xs text-muted-foreground'>
-                  Select Donate to review your details and confirm this
-                  request.
+                <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'>
+                  Help {request.recipientName}
+                </h1>
+                <p className='mt-2 text-sm leading-relaxed text-muted-foreground'>
+                  Review the request details and confirm your interest in
+                  donating blood.
                 </p>
               </div>
+              <div className='flex flex-wrap items-center gap-2'>
+                <BloodGroupChip
+                  value={request.bloodGroup}
+                  className='px-3 py-1.5 text-base'
+                />
+                <RequestStatusBadge
+                  status={API_TO_DISPLAY_STATUS[request.status]}
+                />
+              </div>
+            </div>
+          </div>
+
+          <CardContent className='p-5 sm:p-7 lg:p-8'>
+            <div className='grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(260px,0.85fr)]'>
+              <section
+                className='home-reveal'
+                aria-labelledby='request-information-heading'
+              >
+                <h2
+                  id='request-information-heading'
+                  className='font-heading text-lg font-semibold text-foreground'
+                >
+                  Request information
+                </h2>
+                <p className='mt-1 text-sm text-muted-foreground'>
+                  The details you need to plan your donation.
+                </p>
+                <div className='mt-4 grid gap-3 sm:grid-cols-2'>
+                  <DetailItem label='Recipient name'>
+                    <p className='font-medium'>{request.recipientName}</p>
+                  </DetailItem>
+                  <DetailItem label='Hospital name'>
+                    <p>{request.hospitalName}</p>
+                  </DetailItem>
+                  <DetailItem label='Donation date'>
+                    <p className='inline-flex items-center gap-2 font-semibold tabular-nums'>
+                      <Calendar
+                        className='size-4 text-primary'
+                        aria-hidden='true'
+                      />
+                      {request.donationDate}
+                    </p>
+                  </DetailItem>
+                  <DetailItem label='Donation time'>
+                    <p className='inline-flex items-center gap-2 font-semibold tabular-nums'>
+                      <Clock
+                        className='size-4 text-primary'
+                        aria-hidden='true'
+                      />
+                      {request.donationTime}
+                    </p>
+                  </DetailItem>
+                  <DetailItem label='Location' className='sm:col-span-2'>
+                    <p className='inline-flex items-start gap-2'>
+                      <MapPin
+                        className='mt-0.5 size-4 shrink-0 text-primary'
+                        aria-hidden='true'
+                      />
+                      <span>
+                        {request.upazila}, {request.district}
+                      </span>
+                    </p>
+                  </DetailItem>
+                  <DetailItem label='Full address' className='sm:col-span-2'>
+                    <p>{request.fullAddress}</p>
+                  </DetailItem>
+                  <DetailItem label='Requester'>
+                    <p>{request.requesterName}</p>
+                  </DetailItem>
+                  {request.donorName && (
+                    <DetailItem label='Confirmed donor'>
+                      <p className='inline-flex items-center gap-2 font-medium'>
+                        <CheckCircle2
+                          className='size-4 text-status-done-fg'
+                          aria-hidden='true'
+                        />
+                        {request.donorName}
+                      </p>
+                    </DetailItem>
+                  )}
+                </div>
+                <DetailItem label='Request message' className='mt-3'>
+                  <p className='whitespace-pre-line'>
+                    {request.requestMessage}
+                  </p>
+                </DetailItem>
+              </section>
+
+              <aside
+                className='home-reveal flex flex-col rounded-xl border border-border/80 bg-muted/25 p-5 sm:p-6'
+                aria-label='Donation action'
+              >
+                <div className='flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary'>
+                  <HeartHandshake className='size-5' aria-hidden='true' />
+                </div>
+                <h2 className='mt-4 font-heading text-lg font-semibold text-foreground'>
+                  Donation summary
+                </h2>
+                <div className='mt-4 space-y-3 border-t border-border/70 pt-4 text-sm'>
+                  <div className='flex items-center justify-between gap-3'>
+                    <span className='text-muted-foreground'>Blood group</span>
+                    <BloodGroupLabel value={request.bloodGroup} />
+                  </div>
+                  <div className='flex items-center justify-between gap-3'>
+                    <span className='text-muted-foreground'>Status</span>
+                    <RequestStatusBadge
+                      status={API_TO_DISPLAY_STATUS[request.status]}
+                    />
+                  </div>
+                  <div className='flex items-start gap-2 text-muted-foreground'>
+                    <MapPin
+                      className='mt-0.5 size-4 shrink-0 text-primary'
+                      aria-hidden='true'
+                    />
+                    <span>
+                      {request.upazila}, {request.district}
+                    </span>
+                  </div>
+                </div>
+
+                {request.status === 'inprogress' && request.donorName && (
+                  <div className='mt-4 flex items-start gap-2 rounded-lg border border-status-inprogress-border bg-status-inprogress-bg p-3 text-xs leading-relaxed text-status-inprogress-fg'>
+                    <UserRound
+                      className='mt-0.5 size-4 shrink-0'
+                      aria-hidden='true'
+                    />
+                    <p>
+                      A donor has confirmed this request. The requester can mark
+                      it as Done or Cancel from their donation requests.
+                    </p>
+                  </div>
+                )}
+
+                {canDonate ? (
+                  <div className='mt-5 border-t border-border/70 pt-5'>
+                    <p className='text-sm leading-relaxed text-muted-foreground'>
+                      Ready to help? Review your donor details and confirm your
+                      interest.
+                    </p>
+                    <Button
+                      type='button'
+                      size='lg'
+                      className='home-hover-button mt-4 w-full gap-2'
+                      onClick={() => setIsDonateDialogOpen(true)}
+                    >
+                      <HeartHandshake className='size-4' aria-hidden='true' />
+                      Donate
+                    </Button>
+                  </div>
+                ) : (
+                  <p className='mt-auto pt-5 text-xs leading-relaxed text-muted-foreground'>
+                    Donation availability depends on the request status and your
+                    account role.
+                  </p>
+                )}
+              </aside>
+            </div>
+          </CardContent>
+        </section>
+
+        <Dialog
+          open={isDonateDialogOpen}
+          onOpenChange={(open) => {
+            if (!open && isConfirmingDonation) return
+            setIsDonateDialogOpen(open)
+          }}
+        >
+          <DialogContent
+            showCloseButton={false}
+            className='max-h-[90vh] overflow-y-auto sm:max-w-lg'
+          >
+            <DialogHeader>
+              <DialogTitle className='font-heading text-lg font-semibold'>
+                Confirm Donation
+              </DialogTitle>
+              <DialogDescription>
+                Review your donor information and the request summary before
+                confirming.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+              <div className='space-y-2'>
+                <Label htmlFor='donate-donor-name'>Donor Name</Label>
+                <Input
+                  id='donate-donor-name'
+                  value={sessionUser?.name ?? ''}
+                  readOnly
+                  className='bg-muted/50'
+                />
+              </div>
+
+              <div className='space-y-2'>
+                <Label htmlFor='donate-donor-email'>Donor Email</Label>
+                <Input
+                  id='donate-donor-email'
+                  type='email'
+                  value={sessionUser?.email ?? ''}
+                  readOnly
+                  className='bg-muted/50'
+                />
+              </div>
+            </div>
+
+            <div className='space-y-2 rounded-lg border border-border/80 bg-muted/30 p-4 text-sm'>
+              <p className='font-heading text-sm font-semibold text-foreground'>
+                Request Summary
+              </p>
+              <p className='text-muted-foreground'>
+                <span className='font-medium text-foreground'>
+                  {request.recipientName}
+                </span>{' '}
+                • <BloodGroupLabel value={request.bloodGroup} /> •{' '}
+                {request.upazila}, {request.district}
+              </p>
+              <p className='text-muted-foreground'>{request.hospitalName}</p>
+              <p className='text-xs text-muted-foreground tabular-nums'>
+                {request.donationDate} at {request.donationTime}
+              </p>
+            </div>
+
+            <DialogFooter>
               <Button
                 type='button'
-                size='lg'
-                className='gap-2 self-start sm:self-auto'
-                onClick={() => setIsDonateDialogOpen(true)}
+                variant='outline'
+                disabled={isConfirmingDonation}
+                onClick={() => setIsDonateDialogOpen(false)}
               >
-                <HeartHandshake className='size-4' aria-hidden='true' />
-                Donate
+                Cancel
               </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Dialog
-        open={isDonateDialogOpen}
-        onOpenChange={(open) => {
-          if (!open && isConfirmingDonation) return
-          setIsDonateDialogOpen(open)
-        }}
-      >
-        <DialogContent
-          showCloseButton={false}
-          className='max-h-[90vh] overflow-y-auto sm:max-w-lg'
-        >
-          <DialogHeader>
-            <DialogTitle className='font-heading text-lg font-semibold'>
-              Confirm Donation
-            </DialogTitle>
-            <DialogDescription>
-              Review your donor information and the request summary before
-              confirming.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-            <div className='space-y-2'>
-              <Label htmlFor='donate-donor-name'>Donor Name</Label>
-              <Input
-                id='donate-donor-name'
-                value={sessionUser?.name ?? ''}
-                readOnly
-                className='bg-muted/50'
-              />
-            </div>
-
-            <div className='space-y-2'>
-              <Label htmlFor='donate-donor-email'>Donor Email</Label>
-              <Input
-                id='donate-donor-email'
-                type='email'
-                value={sessionUser?.email ?? ''}
-                readOnly
-                className='bg-muted/50'
-              />
-            </div>
-          </div>
-
-          <div className='space-y-2 rounded-lg border border-border/80 bg-muted/30 p-4 text-sm'>
-            <p className='font-heading text-sm font-semibold text-foreground'>
-              Request Summary
-            </p>
-            <p className='text-muted-foreground'>
-              <span className='font-medium text-foreground'>
-                {request.recipientName}
-              </span>{' '}
-              • <BloodGroupLabel value={request.bloodGroup} /> • {request.upazila}, {request.district}
-            </p>
-            <p className='text-muted-foreground'>
-              {request.hospitalName}
-            </p>
-            <p className='text-xs text-muted-foreground tabular-nums'>
-              {request.donationDate} at {request.donationTime}
-            </p>
-          </div>
-
-          <DialogFooter>
-            <Button
-              type='button'
-              variant='outline'
-              disabled={isConfirmingDonation}
-              onClick={() => setIsDonateDialogOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type='button'
-              className='gap-2'
-              disabled={isConfirmingDonation}
-              aria-busy={isConfirmingDonation}
-              onClick={handleConfirmDonation}
-            >
-              {isConfirmingDonation ? (
-                <>
-                  <LoaderCircle
-                    className='size-4 animate-spin'
-                    aria-hidden='true'
-                  />
-                  Confirming...
-                </>
-              ) : (
-                <>
-                  <HeartHandshake className='size-4' aria-hidden='true' />
-                  Confirm Donation
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+              <Button
+                type='button'
+                className='gap-2'
+                disabled={isConfirmingDonation}
+                aria-busy={isConfirmingDonation}
+                onClick={handleConfirmDonation}
+              >
+                {isConfirmingDonation ? (
+                  <>
+                    <LoaderCircle
+                      className='size-4 animate-spin'
+                      aria-hidden='true'
+                    />
+                    Confirming...
+                  </>
+                ) : (
+                  <>
+                    <HeartHandshake className='size-4' aria-hidden='true' />
+                    Confirm Donation
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </main>
+    </HomepageMotion>
   )
 }
