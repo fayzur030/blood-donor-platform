@@ -1,6 +1,5 @@
 import { API_BASE_URL } from '@/config/env'
-import { apiFetch } from '@/lib/api'
-import { parseApiResponse } from '@/lib/api-response'
+import { requestJson } from '@/lib/api-request'
 import type {
   AdminUsersPage,
   GetAllUsersParams,
@@ -21,20 +20,6 @@ export class AdminUserApiError extends Error {
   }
 }
 
-async function requestData<T>(
-  url: string,
-  options: RequestInit,
-  fallbackMessage: string
-): Promise<T> {
-  const response = await apiFetch(url, options)
-  return parseApiResponse(
-    response,
-    fallbackMessage,
-    (message, statusCode, fieldErrors) =>
-      new AdminUserApiError(message, statusCode, fieldErrors)
-  )
-}
-
 export async function getAllUsers(
   params: GetAllUsersParams = {},
   signal?: AbortSignal
@@ -46,14 +31,15 @@ export async function getAllUsers(
   if (params.limit) searchParams.set('limit', String(params.limit))
 
   const query = searchParams.toString()
-  const data = await requestData<AdminUsersPage>(
+  const data = await requestJson<AdminUsersPage>(
     `${ADMIN_USERS_API_URL}${query ? `?${query}` : ''}`,
     {
       method: 'GET',
       credentials: 'include',
       signal,
     },
-    'Users could not be loaded. Please try again.'
+    'Users could not be loaded. Please try again.',
+    AdminUserApiError
   )
 
   return (
@@ -71,7 +57,7 @@ export async function updateUserStatus(
   userId: string,
   status: AccountStatus
 ): Promise<ManagedUserItem> {
-  const data = await requestData<ManagedUserItem>(
+  const data = await requestJson<ManagedUserItem>(
     `${ADMIN_USERS_API_URL}/${encodeURIComponent(userId)}/status`,
     {
       method: 'PATCH',
@@ -81,7 +67,8 @@ export async function updateUserStatus(
       },
       body: JSON.stringify({ status }),
     },
-    'User status could not be updated. Please try again.'
+    'User status could not be updated. Please try again.',
+    AdminUserApiError
   )
 
   if (!data) {
@@ -98,7 +85,7 @@ export async function updateUserRole(
   userId: string,
   role: DashboardRole
 ): Promise<ManagedUserItem> {
-  const data = await requestData<ManagedUserItem>(
+  const data = await requestJson<ManagedUserItem>(
     `${ADMIN_USERS_API_URL}/${encodeURIComponent(userId)}/role`,
     {
       method: 'PATCH',
@@ -108,7 +95,8 @@ export async function updateUserRole(
       },
       body: JSON.stringify({ role }),
     },
-    'User role could not be updated. Please try again.'
+    'User role could not be updated. Please try again.',
+    AdminUserApiError
   )
 
   if (!data) {

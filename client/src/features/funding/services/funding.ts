@@ -1,6 +1,5 @@
 import { API_BASE_URL } from '@/config/env'
-import { apiFetch } from '@/lib/api'
-import { parseApiResponse } from '@/lib/api-response'
+import { requestJson } from '@/lib/api-request'
 import type {
   CancellationResponse,
   CheckoutResponse,
@@ -23,24 +22,10 @@ export class FundingApiError extends Error {
   }
 }
 
-async function requestData<T>(
-  url: string,
-  options: RequestInit,
-  fallbackMessage: string
-): Promise<T> {
-  const response = await apiFetch(url, options)
-  return parseApiResponse(
-    response,
-    fallbackMessage,
-    (message, statusCode, fieldErrors) =>
-      new FundingApiError(message, statusCode, fieldErrors)
-  )
-}
-
 export async function createFundingCheckout(
   input: CreateFundingCheckoutInput
 ): Promise<CheckoutResponse> {
-  const data = await requestData<CheckoutResponse>(
+  const data = await requestJson<CheckoutResponse>(
     `${FUNDING_API_URL}/checkout`,
     {
       method: 'POST',
@@ -50,7 +35,8 @@ export async function createFundingCheckout(
       },
       body: JSON.stringify(input),
     },
-    'Funding checkout session could not be created. Please try again.'
+    'Funding checkout session could not be created. Please try again.',
+    FundingApiError
   )
 
   if (!data) {
@@ -67,14 +53,15 @@ export async function getMyFunding(
   params: FundingHistoryParams = {},
   signal?: AbortSignal
 ): Promise<FundingHistoryResponse> {
-  const data = await requestData<FundingHistoryResponse>(
+  const data = await requestJson<FundingHistoryResponse>(
     `${FUNDING_API_URL}/my${buildFundingQuery(params)}`,
     {
       method: 'GET',
       credentials: 'include',
       signal,
     },
-    'Your funding history could not be loaded. Please try again.'
+    'Your funding history could not be loaded. Please try again.',
+    FundingApiError
   )
 
   return (
@@ -89,13 +76,14 @@ export async function getFundingCheckoutStatus(
   sessionId: string
 ): Promise<FundingCheckoutStatusResponse> {
   const query = new URLSearchParams({ session_id: sessionId })
-  const data = await requestData<FundingCheckoutStatusResponse>(
+  const data = await requestJson<FundingCheckoutStatusResponse>(
     `${FUNDING_API_URL}/checkout/status?${query.toString()}`,
     {
       method: 'GET',
       credentials: 'include',
     },
-    'Funding payment status could not be verified. Please try again.'
+    'Funding payment status could not be verified. Please try again.',
+    FundingApiError
   )
 
   if (!data) {
@@ -112,14 +100,15 @@ export async function getAllFunding(
   params: FundingHistoryParams = {},
   signal?: AbortSignal
 ): Promise<FundingHistoryResponse> {
-  const data = await requestData<FundingHistoryResponse>(
+  const data = await requestJson<FundingHistoryResponse>(
     `${FUNDING_API_URL}${buildFundingQuery(params)}`,
     {
       method: 'GET',
       credentials: 'include',
       signal,
     },
-    'Funding history could not be loaded. Please try again.'
+    'Funding history could not be loaded. Please try again.',
+    FundingApiError
   )
 
   return (
@@ -133,13 +122,14 @@ export async function getAllFunding(
 export async function cancelFunding(
   fundingId: string
 ): Promise<CancellationResponse> {
-  const data = await requestData<CancellationResponse>(
+  const data = await requestJson<CancellationResponse>(
     `${FUNDING_API_URL}/${encodeURIComponent(fundingId)}/cancel`,
     {
       method: 'POST',
       credentials: 'include',
     },
-    'Funding payment could not be canceled. Please try again.'
+    'Funding payment could not be canceled. Please try again.',
+    FundingApiError
   )
 
   if (!data) {

@@ -1,6 +1,5 @@
 import { API_BASE_URL } from '@/config/env'
-import { apiFetch } from '@/lib/api'
-import { parseApiResponse } from '@/lib/api-response'
+import { requestJson } from '@/lib/api-request'
 import type {
   CreateDonationRequestInput,
   DonationRequestApiStatus,
@@ -24,29 +23,10 @@ export class DonationRequestApiError extends Error {
   }
 }
 
-async function requestData<T>(
-  url: string,
-  options: RequestInit,
-  fallbackMessage: string,
-  requiresAuth = true,
-): Promise<T> {
-  // Protected requests use apiFetch so they include the JWT.
-  // Public requests keep using plain fetch.
-  const response = requiresAuth
-    ? await apiFetch(url, options)
-    : await fetch(url, options)
-  return parseApiResponse(
-    response,
-    fallbackMessage,
-    (message, statusCode, fieldErrors) =>
-      new DonationRequestApiError(message, statusCode, fieldErrors)
-  )
-}
-
 export async function createDonationRequest(
   input: CreateDonationRequestInput,
 ): Promise<void> {
-  await requestData(
+  await requestJson(
     DONATIONS_API_URL,
     {
       method: 'POST',
@@ -57,6 +37,7 @@ export async function createDonationRequest(
       body: JSON.stringify(input),
     },
     'The donation request could not be created.',
+    DonationRequestApiError,
   )
 }
 
@@ -72,7 +53,7 @@ export async function getMyDonationRequests(
   if (params.limit) searchParams.set('limit', String(params.limit))
 
   const query = searchParams.toString()
-  const data = await requestData<MyDonationRequestsResponse>(
+  const data = await requestJson<MyDonationRequestsResponse>(
     `${DONATIONS_API_URL}/my${query ? `?${query}` : ''}`,
     {
       method: 'GET',
@@ -80,6 +61,7 @@ export async function getMyDonationRequests(
       signal,
     },
     'Your donation requests could not be loaded.',
+    DonationRequestApiError,
   )
 
   return (
@@ -100,13 +82,14 @@ export async function getPendingDonationRequests(
   if (params.limit) searchParams.set('limit', String(params.limit))
 
   const query = searchParams.toString()
-  const data = await requestData<PublicDonationRequestsResponse>(
+  const data = await requestJson<PublicDonationRequestsResponse>(
     `${DONATIONS_API_URL}/pending${query ? `?${query}` : ''}`,
     {
       method: 'GET',
       signal,
     },
     'Pending donation requests could not be loaded.',
+    DonationRequestApiError,
     false,
   )
 
@@ -122,7 +105,7 @@ export async function getDonationRequest(
   donationId: string,
   signal?: AbortSignal,
 ): Promise<DonationRequestRecord> {
-  const data = await requestData<DonationRequestRecord>(
+  const data = await requestJson<DonationRequestRecord>(
     `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}`,
     {
       method: 'GET',
@@ -130,6 +113,7 @@ export async function getDonationRequest(
       signal,
     },
     'The donation request could not be loaded.',
+    DonationRequestApiError,
   )
 
   if (!data) {
@@ -145,7 +129,7 @@ export async function getDonationRequest(
 export async function confirmDonationInterest(
   donationId: string,
 ): Promise<DonationRequestRecord> {
-  const data = await requestData<DonationRequestRecord>(
+  const data = await requestJson<DonationRequestRecord>(
     `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}/donors`,
     {
       method: 'POST',
@@ -156,6 +140,7 @@ export async function confirmDonationInterest(
       body: JSON.stringify({}),
     },
     'Your donation interest could not be confirmed. Please try again.',
+    DonationRequestApiError,
   )
 
   if (!data) {
@@ -180,7 +165,7 @@ export async function getAllDonationRequests(
   if (params.limit) searchParams.set('limit', String(params.limit))
 
   const query = searchParams.toString()
-  const data = await requestData<MyDonationRequestsResponse>(
+  const data = await requestJson<MyDonationRequestsResponse>(
     `${DONATIONS_API_URL}${query ? `?${query}` : ''}`,
     {
       method: 'GET',
@@ -188,6 +173,7 @@ export async function getAllDonationRequests(
       signal,
     },
     'Donation requests could not be loaded.',
+    DonationRequestApiError,
   )
 
   return (
@@ -202,7 +188,7 @@ export async function updateDonationRequest(
   donationId: string,
   input: UpdateDonationRequestInput,
 ): Promise<void> {
-  await requestData(
+  await requestJson(
     `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}`,
     {
       method: 'PATCH',
@@ -213,19 +199,21 @@ export async function updateDonationRequest(
       body: JSON.stringify(input),
     },
     'The donation request could not be updated.',
+    DonationRequestApiError,
   )
 }
 
 export async function deleteDonationRequest(
   donationId: string,
 ): Promise<void> {
-  await requestData(
+  await requestJson(
     `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}`,
     {
       method: 'DELETE',
       credentials: 'include',
     },
     'The donation request could not be deleted.',
+    DonationRequestApiError,
   )
 }
 
@@ -233,7 +221,7 @@ export async function updateDonationRequestStatus(
   donationId: string,
   status: DonationRequestApiStatus,
 ): Promise<void> {
-  await requestData(
+  await requestJson(
     `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}/status`,
     {
       method: 'PATCH',
@@ -244,5 +232,6 @@ export async function updateDonationRequestStatus(
       body: JSON.stringify({ status }),
     },
     'The donation request status could not be updated.',
+    DonationRequestApiError,
   )
 }
