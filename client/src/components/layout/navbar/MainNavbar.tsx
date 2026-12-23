@@ -51,7 +51,7 @@ export function MainNavbar({
 
         <DesktopNavLinks />
 
-        <div className='hidden items-center justify-self-end md:flex'>
+        <div className='hidden items-center justify-self-end lg:flex'>
           <AuthButtons
             isAuthenticated={isAuthenticated}
             isLoading={isLoading}
@@ -62,7 +62,7 @@ export function MainNavbar({
           />
         </div>
 
-        <div className='flex items-center justify-self-end md:hidden'>
+        <div className='flex items-center justify-self-end lg:hidden'>
           <Button
             variant='outline'
             size='icon'

@@ -55,10 +55,10 @@ function SidebarNavList({
               onClick={onItemClick}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'relative flex h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring',
+                'relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-[background-color,color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring',
                 collapsed && 'justify-center px-0',
                 isActive
-                  ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
+                  ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm shadow-primary/5'
                   : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground'
               )}
             >
@@ -115,13 +115,13 @@ export function DashboardSidebar({
       {/* Desktop & Tablet Collapsible Sidebar */}
       <aside
         className={cn(
-          'hidden h-screen shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-in-out md:flex',
+          'hidden h-screen shrink-0 flex-col overflow-hidden border-r border-sidebar-border/80 bg-sidebar text-sidebar-foreground shadow-[8px_0_32px_-30px_var(--foreground)] transition-[width] duration-300 ease-in-out md:flex',
           collapsed ? 'w-[76px]' : 'w-[264px]'
         )}
       >
         <div
           className={cn(
-            'flex h-16 shrink-0 items-center border-b border-sidebar-border px-4',
+            'flex h-16 shrink-0 items-center border-b border-sidebar-border/80 bg-sidebar/95 px-4',
             collapsed ? 'justify-center px-2' : 'justify-between'
           )}
         >
@@ -157,7 +157,7 @@ export function DashboardSidebar({
           )}
         </div>
 
-        <div className='flex min-h-0 flex-1 flex-col justify-between overflow-hidden py-4'>
+        <div className='flex min-h-0 flex-1 flex-col justify-between overflow-hidden py-5'>
           <div>
             {collapsed && (
               <div className='mb-3 flex justify-center px-3'>
@@ -227,7 +227,7 @@ export function DashboardSidebar({
       <Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
         <SheetContent
           side='left'
-          className='w-[280px] bg-sidebar p-0 text-sidebar-foreground sm:max-w-[280px]'
+          className='w-[min(86vw,300px)] bg-sidebar p-0 text-sidebar-foreground shadow-2xl sm:max-w-[300px]'
         >
           <SheetHeader className='flex h-16 flex-row items-center justify-between border-b border-sidebar-border px-4'>
             <SheetTitle className='flex items-center'>
@@ -239,7 +239,7 @@ export function DashboardSidebar({
             </SheetTitle>
           </SheetHeader>
 
-          <div className='flex min-h-0 flex-1 flex-col justify-between overflow-hidden py-4'>
+          <div className='flex min-h-0 flex-1 flex-col justify-between overflow-hidden py-5'>
             <div>
               <div className='mb-3 flex items-center justify-between px-4'>
                 <span className='text-xs font-medium text-muted-foreground'>

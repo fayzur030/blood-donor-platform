@@ -12,7 +12,7 @@ export function DesktopNavLinks() {
   return (
     <nav
       aria-label='Primary'
-      className='hidden items-center justify-center gap-1 justify-self-center md:flex lg:gap-2'
+      className='hidden items-center justify-center gap-1 justify-self-center lg:flex lg:gap-2'
     >
       {NAV_LINKS.map(({ href, label }) => {
         const active = isActivePath(pathname, href)

@@ -52,7 +52,7 @@ export function DashboardTopbar({
   const displayEmail = user?.email ?? 'Sign in to sync your profile'
 
   return (
-    <header className='sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border bg-card/95 px-4 backdrop-blur-md sm:px-6 lg:px-8'>
+    <header className='sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border/80 bg-card/90 px-4 shadow-sm shadow-foreground/[0.02] backdrop-blur-xl sm:px-6 lg:px-8'>
       {/* Left: Sidebar Toggles & Breadcrumb Navigation */}
       <div className='flex min-w-0 items-center gap-3'>
         <Button
@@ -80,7 +80,7 @@ export function DashboardTopbar({
         <nav aria-label='Breadcrumb' className='flex min-w-0 items-center gap-1.5 text-sm'>
           <Link
             href={dashboardHomePath}
-            className='truncate font-medium text-muted-foreground transition-colors hover:text-foreground'
+            className='home-hover-button truncate rounded-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
           >
             Dashboard
           </Link>
@@ -114,7 +114,7 @@ export function DashboardTopbar({
         <Badge
           variant='outline'
           className={cn(
-            'hidden rounded-full px-2.5 py-0.5 text-xs font-medium sm:inline-flex',
+            'hidden rounded-full px-2.5 py-0.5 text-xs font-medium lg:inline-flex',
             roleMeta.badgeClassName
           )}
         >
@@ -132,7 +132,7 @@ export function DashboardTopbar({
                 variant='ghost'
                 size='icon-sm'
                 aria-label='Notifications'
-                className='relative min-h-10 min-w-10 text-muted-foreground hover:text-foreground md:min-h-7 md:min-w-7'
+                className='relative min-h-10 min-w-10 text-muted-foreground hover:text-foreground'
               />
             }
           >
@@ -174,7 +174,7 @@ export function DashboardTopbar({
                 <User className='size-4' aria-hidden='true' />
               </AvatarFallback>
             </Avatar>
-            <span className='hidden max-w-[140px] truncate text-sm font-medium text-foreground sm:inline'>
+            <span className='hidden max-w-[140px] truncate text-sm font-medium text-foreground lg:inline'>
               {displayName}
             </span>
           </DropdownMenuTrigger>

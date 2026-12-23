@@ -32,7 +32,6 @@ import {
 } from '@shared/bangladesh-locations'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import { AccountStatusBadge } from '@/features/dashboards/components/dashboard-shared'
-import { HomepageMotion } from '@/components/home/homepage-motion'
 import { ROLE_META } from '@/features/dashboards/nav-config'
 import {
   createDonationRequestSchema,
@@ -106,7 +105,6 @@ function CreateDonationRequestContent() {
   })
 
   return (
-    <HomepageMotion>
     <div className='space-y-6'>
       <div className='home-reveal rounded-2xl border border-border/70 bg-gradient-to-br from-primary/10 via-card to-card px-5 py-6 sm:px-7 sm:py-8'>
         <p className='mb-2 text-sm font-semibold text-primary'>New blood request</p>
@@ -485,7 +483,6 @@ function CreateDonationRequestContent() {
         </CardContent>
       </Card>
     </div>
-    </HomepageMotion>
   )
 }
 

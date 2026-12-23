@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 
-export function HomepageMotion({ children }: { children: ReactNode }) {
+export function HomepageMotion({
+  children,
+  revealSelector,
+}: {
+  children: ReactNode
+  revealSelector?: string
+}) {
   const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -12,6 +18,28 @@ export function HomepageMotion({ children }: { children: ReactNode }) {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     if (reduceMotion.matches || !('IntersectionObserver' in window)) return
 
+    const markAutomaticReveals = (container: ParentNode) => {
+      if (!revealSelector) return
+      if (container instanceof HTMLElement && container.matches(revealSelector)) {
+        container.classList.add('home-reveal')
+      }
+      container.querySelectorAll<HTMLElement>(revealSelector).forEach((item) => {
+        item.classList.add('home-reveal')
+      })
+
+      const groups = new Map<HTMLElement, HTMLElement[]>()
+      root.querySelectorAll<HTMLElement>(revealSelector).forEach((item) => {
+        if (!item.parentElement) return
+        const siblings = groups.get(item.parentElement) ?? []
+        siblings.push(item)
+        groups.set(item.parentElement, siblings)
+      })
+      groups.forEach((items, parent) => {
+        if (items.length > 1) parent.classList.add('home-reveal-stagger')
+      })
+    }
+
+    markAutomaticReveals(root)
     const items = root.querySelectorAll<HTMLElement>('.home-reveal')
     if (items.length === 0) return
 
@@ -33,6 +61,7 @@ export function HomepageMotion({ children }: { children: ReactNode }) {
       changes.forEach((change) => {
         change.addedNodes.forEach((node) => {
           if (!(node instanceof HTMLElement)) return
+          markAutomaticReveals(node)
           if (node.matches('.home-reveal')) observer.observe(node)
           node.querySelectorAll<HTMLElement>('.home-reveal').forEach((item) => {
             observer.observe(item)
@@ -47,7 +76,7 @@ export function HomepageMotion({ children }: { children: ReactNode }) {
       addedItems.disconnect()
       root.classList.remove('home-motion-ready')
     }
-  }, [])
+  }, [revealSelector])
 
   return <div ref={rootRef} className='home-motion-root'>{children}</div>
 }

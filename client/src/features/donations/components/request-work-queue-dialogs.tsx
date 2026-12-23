@@ -48,7 +48,7 @@ export function RequestWorkQueueDialogs({
           if (!open && !isUpdating) onCloseStatus()
         }}
       >
-        <DialogContent showCloseButton={false}>
+        <DialogContent className='max-h-[90dvh] overflow-x-hidden overflow-y-auto overscroll-contain' showCloseButton={false}>
           <DialogHeader>
             <DialogTitle className='font-heading text-base font-semibold'>
               {isVolunteerAllRequestsView
@@ -114,7 +114,7 @@ export function RequestWorkQueueDialogs({
             if (!open && !isDeleting) onCloseDelete()
           }}
         >
-          <DialogContent showCloseButton={false}>
+          <DialogContent className='max-h-[90dvh] overflow-x-hidden overflow-y-auto overscroll-contain' showCloseButton={false}>
             <DialogHeader>
               <DialogTitle className='font-heading text-base font-semibold'>
                 Delete Donation Request

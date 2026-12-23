@@ -24,8 +24,8 @@ export function DashboardWelcome({
   const locationParts = [profile.upazila, profile.district].filter(Boolean)
 
   return (
-    <Card className='border-border/80 bg-card shadow-none'>
-      <CardContent className='flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center'>
+    <Card className='dashboard-welcome-card relative overflow-hidden border-border/80 bg-gradient-to-br from-card via-card to-primary/[0.035] shadow-sm'>
+      <CardContent className='relative flex flex-col justify-between gap-5 p-5 sm:p-7 lg:flex-row lg:items-center'>
         <div className='min-w-0 space-y-2'>
           <div className='flex flex-wrap items-center gap-2'>
             <Badge
@@ -53,7 +53,7 @@ export function DashboardWelcome({
             )}
           </div>
 
-          <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]'>
+          <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'>
             Welcome back, {userName}! <span aria-hidden='true'>👋</span>
           </h1>
 

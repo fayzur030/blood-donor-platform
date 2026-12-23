@@ -52,7 +52,7 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
             variant='outline'
             size='icon'
             aria-label='Change theme'
-            className={cn(className)}
+            className={cn('size-10', className)}
           />
         }
       >

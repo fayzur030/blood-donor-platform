@@ -475,7 +475,85 @@
   }
 }
 
+@keyframes dashboard-route-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.dashboard-route-enter {
+  animation: dashboard-route-enter 360ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+
+.dashboard-route-enter [data-slot='card'] {
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.dashboard-route-enter [data-slot='card']:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: color-mix(in oklab, var(--primary) 24%, var(--border));
+  box-shadow: 0 14px 34px -28px color-mix(in oklab, var(--primary) 50%, transparent);
+}
+
+.dashboard-route-enter input:not([type='checkbox']):not([type='radio']),
+.dashboard-route-enter textarea,
+.dashboard-route-enter [data-slot='select-trigger'] {
+  min-height: 2.75rem;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.dashboard-route-enter [data-slot='table-row'] {
+  transition: background-color 160ms ease;
+}
+
+.dashboard-route-enter [class~='rounded-xl'][class~='border']:not([data-slot='card']) {
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.dashboard-route-enter [role='status'],
+.dashboard-route-enter [role='alert'] {
+  animation: dashboard-route-enter 300ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  [data-slot='dialog-overlay'],
+  [data-slot='dialog-content'],
+  [data-slot='sheet-overlay'],
+  [data-slot='sheet-content'],
+  [data-slot='dropdown-menu-content'] {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .dashboard-route-enter,
+  .dashboard-route-enter [data-slot='card'] {
+    transition-duration: 0.01ms !important;
+  }
+
+  .dashboard-route-enter [role='status'],
+  .dashboard-route-enter [role='alert'] {
+    animation: none !important;
+  }
+
+  .dashboard-route-enter [data-slot='card']:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
   .home-motion-root *,
   .home-motion-root *::before,
   .home-motion-root *::after {

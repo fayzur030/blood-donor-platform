@@ -45,7 +45,7 @@ export function StatCard({
   return (
     <Card
       className={cn(
-        'h-full border-border/80 bg-card shadow-none transition-colors hover:border-border',
+        'home-hover-lift h-full border-border/80 bg-card shadow-sm shadow-foreground/[0.025] hover:border-primary/25',
         className
       )}
       aria-busy={isLoading}
@@ -173,7 +173,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-6 py-10 text-center',
+        'home-reveal flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/25 px-6 py-10 text-center',
         className
       )}
     >

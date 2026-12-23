@@ -32,7 +32,7 @@ export function ViewDonationRequestDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-lg'>
+      <DialogContent className='max-h-[90dvh] overflow-x-hidden overflow-y-auto overscroll-contain sm:max-w-lg'>
         <DialogHeader>
           <DialogTitle className='font-heading text-lg font-semibold'>
             Donation Request Details
@@ -95,7 +95,7 @@ export function ViewDonationRequestDialog({
             <p className='text-xs font-medium text-muted-foreground'>
               Request Message
             </p>
-            <p className='whitespace-pre-line text-sm text-muted-foreground'>
+            <p className='whitespace-pre-line break-words text-sm text-muted-foreground'>
               {request.requestMessage}
             </p>
           </div>
