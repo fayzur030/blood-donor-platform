@@ -32,6 +32,7 @@ import {
 } from '@shared/bangladesh-locations'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import { AccountStatusBadge } from '@/features/dashboards/components/dashboard-shared'
+import { HomepageMotion } from '@/components/home/homepage-motion'
 import { ROLE_META } from '@/features/dashboards/nav-config'
 import {
   createDonationRequestSchema,
@@ -105,46 +106,61 @@ function CreateDonationRequestContent() {
   })
 
   return (
+    <HomepageMotion>
     <div className='space-y-6'>
-      <div>
+      <div className='home-reveal rounded-2xl border border-border/70 bg-gradient-to-br from-primary/10 via-card to-card px-5 py-6 sm:px-7 sm:py-8'>
+        <p className='mb-2 text-sm font-semibold text-primary'>New blood request</p>
         <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
           Create Donation Request
         </h1>
-        <p className='mt-1 text-body-sm text-muted-foreground'>
-          Provide recipient and hospital details to request an urgent blood
-          donation.
+        <p className='mt-2 max-w-2xl text-body-sm leading-relaxed text-muted-foreground'>
+          Share the patient, location, and timing details so nearby donors can understand how to help.
         </p>
       </div>
 
-      <Card className='border-border/80 bg-card shadow-none'>
-        <CardHeader className='border-b border-border/60 pb-4'>
+      <Card className='home-reveal overflow-hidden border-border/80 bg-card shadow-sm'>
+        <CardHeader className='border-b border-border/60 bg-muted/20 pb-5'>
           <CardTitle className='font-heading text-lg font-semibold'>
-            Request Details
+            Request information
           </CardTitle>
           <CardDescription>
-            Requester information is automatically linked to your account.
+            Fields marked <span className='font-semibold text-primary'>Required</span> must be completed before submitting.
           </CardDescription>
         </CardHeader>
 
         <CardContent className='pt-6'>
-          <form onSubmit={onSubmit} className='space-y-5' noValidate>
-            <div className='grid grid-cols-1 gap-5 sm:grid-cols-2'>
+          <form onSubmit={onSubmit} className='space-y-7' noValidate>
+            <section className='home-reveal space-y-4' aria-labelledby='requester-section-heading'>
+              <div>
+                <h2 id='requester-section-heading' className='font-heading text-base font-semibold text-foreground'>Requester</h2>
+                <p className='mt-1 text-xs text-muted-foreground'>Linked automatically to your account.</p>
+              </div>
+              <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='requester-name'>Requester Name</Label>
-                <Input id='requester-name' value={user?.name ?? ''} disabled />
+                <Label htmlFor='requester-name'>Requester name</Label>
+                <Input id='requester-name' value={user?.name ?? ''} disabled className='min-h-11 bg-muted/40 sm:min-h-10' />
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='requester-email'>Requester Email</Label>
+                <Label htmlFor='requester-email'>Requester email</Label>
                 <Input
                   id='requester-email'
                   value={user?.email ?? ''}
                   disabled
+                  className='min-h-11 bg-muted/40 sm:min-h-10'
                 />
               </div>
+              </div>
+            </section>
 
+            <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='patient-section-heading'>
+              <div>
+                <h2 id='patient-section-heading' className='font-heading text-base font-semibold text-foreground'>Patient details</h2>
+                <p className='mt-1 text-xs text-muted-foreground'>Tell donors who needs blood and which group is required.</p>
+              </div>
+              <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='recipient-name'>Recipient Name</Label>
+                <Label htmlFor='recipient-name' className='flex w-full items-center justify-between gap-2'>Recipient name <span className='text-[11px] font-medium text-primary'>Required</span></Label>
                 <Input
                   id='recipient-name'
                   placeholder='Enter patient or recipient name'
@@ -154,6 +170,7 @@ function CreateDonationRequestContent() {
                   }
                   disabled={isSubmitting}
                   required
+                  className='min-h-11'
                   {...register('recipientName')}
                 />
                 <FormFieldError
@@ -163,7 +180,7 @@ function CreateDonationRequestContent() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='req-blood-group'>Blood Group</Label>
+                <Label htmlFor='req-blood-group' className='flex w-full items-center justify-between gap-2'>Blood group <span className='text-[11px] font-medium text-primary'>Required</span></Label>
                 <Controller
                   control={control}
                   name='bloodGroup'
@@ -176,7 +193,7 @@ function CreateDonationRequestContent() {
                       >
                         <SelectTrigger
                           id='req-blood-group'
-                          className='min-h-11 w-full sm:min-h-8'
+                          className='min-h-11 w-full'
                           aria-invalid={Boolean(fieldState.error)}
                           aria-describedby={
                             fieldState.error
@@ -202,9 +219,17 @@ function CreateDonationRequestContent() {
                   )}
                 />
               </div>
+              </div>
+            </section>
 
+            <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='location-section-heading'>
+              <div>
+                <h2 id='location-section-heading' className='font-heading text-base font-semibold text-foreground'>Donation location</h2>
+                <p className='mt-1 text-xs text-muted-foreground'>Choose the district first to load its upazilas, then add the hospital address.</p>
+              </div>
+              <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='req-district'>Recipient District</Label>
+                <Label htmlFor='req-district' className='flex w-full items-center justify-between gap-2'>District <span className='text-[11px] font-medium text-primary'>Required</span></Label>
                 <Controller
                   control={control}
                   name='district'
@@ -221,7 +246,7 @@ function CreateDonationRequestContent() {
                       >
                         <SelectTrigger
                           id='req-district'
-                          className='min-h-11 w-full sm:min-h-8'
+                          className='min-h-11 w-full'
                           aria-invalid={Boolean(fieldState.error)}
                           aria-describedby={
                             fieldState.error ? 'req-district-error' : undefined
@@ -247,7 +272,7 @@ function CreateDonationRequestContent() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='req-upazila'>Recipient Upazila</Label>
+                <Label htmlFor='req-upazila' className='flex w-full items-center justify-between gap-2'>Upazila <span className='text-[11px] font-medium text-primary'>Required</span></Label>
                 <Controller
                   control={control}
                   name='upazila'
@@ -260,7 +285,7 @@ function CreateDonationRequestContent() {
                       >
                         <SelectTrigger
                           id='req-upazila'
-                          className='min-h-11 w-full sm:min-h-8'
+                          className='min-h-11 w-full'
                           aria-invalid={Boolean(fieldState.error)}
                           aria-describedby={
                             fieldState.error ? 'req-upazila-error' : undefined
@@ -286,7 +311,7 @@ function CreateDonationRequestContent() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='hospital-name'>Hospital Name</Label>
+                <Label htmlFor='hospital-name' className='flex w-full items-center justify-between gap-2'>Hospital name <span className='text-[11px] font-medium text-primary'>Required</span></Label>
                 <Input
                   id='hospital-name'
                   placeholder='e.g. Dhaka Medical College Hospital'
@@ -296,6 +321,7 @@ function CreateDonationRequestContent() {
                   }
                   disabled={isSubmitting}
                   required
+                  className='min-h-11'
                   {...register('hospitalName')}
                 />
                 <FormFieldError
@@ -305,7 +331,7 @@ function CreateDonationRequestContent() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='full-address'>Full Address Line</Label>
+                <Label htmlFor='full-address' className='flex w-full items-center justify-between gap-2'>Full address <span className='text-[11px] font-medium text-primary'>Required</span></Label>
                 <Input
                   id='full-address'
                   placeholder='Ward, road, or street address'
@@ -315,6 +341,7 @@ function CreateDonationRequestContent() {
                   }
                   disabled={isSubmitting}
                   required
+                  className='min-h-11'
                   {...register('fullAddress')}
                 />
                 <FormFieldError
@@ -322,9 +349,17 @@ function CreateDonationRequestContent() {
                   message={errors.fullAddress?.message}
                 />
               </div>
+              </div>
+            </section>
 
+            <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='timing-section-heading'>
+              <div>
+                <h2 id='timing-section-heading' className='font-heading text-base font-semibold text-foreground'>Donation timing</h2>
+                <p className='mt-1 text-xs text-muted-foreground'>Set the planned date and time for the donation.</p>
+              </div>
+              <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='donation-date'>Donation Date</Label>
+                <Label htmlFor='donation-date' className='flex w-full items-center justify-between gap-2'>Donation date <span className='text-[11px] font-medium text-primary'>Required</span></Label>
                 <Input
                   id='donation-date'
                   type='date'
@@ -334,6 +369,7 @@ function CreateDonationRequestContent() {
                   }
                   disabled={isSubmitting}
                   required
+                  className='min-h-11'
                   {...register('donationDate')}
                 />
                 <FormFieldError
@@ -343,7 +379,7 @@ function CreateDonationRequestContent() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='donation-time'>Donation Time</Label>
+                <Label htmlFor='donation-time' className='flex w-full items-center justify-between gap-2'>Donation time <span className='text-[11px] font-medium text-primary'>Required</span></Label>
                 <Input
                   id='donation-time'
                   type='time'
@@ -353,6 +389,7 @@ function CreateDonationRequestContent() {
                   }
                   disabled={isSubmitting}
                   required
+                  className='min-h-11'
                   {...register('donationTime')}
                 />
                 <FormFieldError
@@ -360,9 +397,16 @@ function CreateDonationRequestContent() {
                   message={errors.donationTime?.message}
                 />
               </div>
+              </div>
+            </section>
 
-              <div className='space-y-2 sm:col-span-2'>
-                <Label htmlFor='request-message'>Request Message</Label>
+            <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='message-section-heading'>
+              <div>
+                <h2 id='message-section-heading' className='font-heading text-base font-semibold text-foreground'>Message for donors</h2>
+                <p className='mt-1 text-xs text-muted-foreground'>Add any helpful context or instructions for people responding.</p>
+              </div>
+              <div className='space-y-2'>
+                <Label htmlFor='request-message' className='flex w-full items-center justify-between gap-2'>Request message <span className='text-[11px] font-medium text-primary'>Required</span></Label>
                 <textarea
                   id='request-message'
                   rows={3}
@@ -372,7 +416,7 @@ function CreateDonationRequestContent() {
                     errors.requestMessage ? 'request-message-error' : undefined
                   }
                   disabled={isSubmitting}
-                  className='min-h-11 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+                  className='min-h-28 w-full rounded-md border border-input bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
                   required
                   {...register('requestMessage')}
                 />
@@ -381,13 +425,14 @@ function CreateDonationRequestContent() {
                   message={errors.requestMessage?.message}
                 />
               </div>
-            </div>
+            </section>
 
-            <div className='flex justify-end border-t border-border/60 pt-4'>
+            <div className='home-reveal flex flex-col-reverse gap-3 border-t border-border/60 pt-5 sm:flex-row sm:items-center sm:justify-between'>
+              <p className='text-xs text-muted-foreground'>Your request will be reviewed according to the platform guidelines.</p>
               <Button
                 type='submit'
                 size='lg'
-                className='gap-2'
+                className='home-hover-button min-h-11 w-full gap-2 px-6 sm:w-auto'
                 disabled={isSubmitting}
                 aria-busy={isSubmitting}
               >
@@ -409,7 +454,7 @@ function CreateDonationRequestContent() {
             </div>
           </form>
 
-          <div className='mt-5 border-t border-border/60 pt-4'>
+          <div className='home-reveal mt-5 border-t border-border/60 pt-4'>
             <h2 className='text-sm font-medium text-foreground'>
               Account Information
             </h2>
@@ -440,6 +485,7 @@ function CreateDonationRequestContent() {
         </CardContent>
       </Card>
     </div>
+    </HomepageMotion>
   )
 }
 
