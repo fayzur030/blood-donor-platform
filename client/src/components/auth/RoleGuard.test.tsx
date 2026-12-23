@@ -52,7 +52,14 @@ describe('RoleGuard', () => {
       'window',
       new Proxy(originalWindow, {
         get(target, property) {
-          if (property === 'location') return { reload: mockReload }
+          if (property === 'location') {
+            return {
+              pathname: '/dashboard/my-donation-requests',
+              search: '?status=done',
+              hash: '#recent',
+              reload: mockReload,
+            }
+          }
           return Reflect.get(target, property, target)
         },
       })
@@ -76,6 +83,22 @@ describe('RoleGuard', () => {
 
     expect(screen.getByText('Protected content')).toBeInTheDocument()
     expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('preserves the requested page when redirecting an expired session to login', async () => {
+    setDashboardState({ isAuthenticated: false })
+
+    render(
+      <RoleGuard allowedRoles={['donor']}>
+        <p>Protected content</p>
+      </RoleGuard>
+    )
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith(
+        '/login?redirectTo=%2Fdashboard%2Fmy-donation-requests%3Fstatus%3Ddone%23recent'
+      )
+    })
   })
 
   it('prevents inactive users from accessing protected content', () => {

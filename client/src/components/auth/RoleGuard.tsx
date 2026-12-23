@@ -37,7 +37,8 @@ export default function RoleGuard({
     if (isLoading) return
 
     if (!isAuthenticated) {
-      router.replace('/login')
+      const requestedUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
+      router.replace(`/login?redirectTo=${encodeURIComponent(requestedUrl)}`)
       return
     }
 
