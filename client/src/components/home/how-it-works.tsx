@@ -105,7 +105,7 @@ export function HowItWorks() {
                         aria-controls='how-it-works-description'
                         onClick={() => setActiveStep(index)}
                         className={cn(
-                          'group relative z-10 flex w-full items-center gap-4 rounded-xl px-3 py-3 text-left transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:bg-accent/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transform-none md:flex-col md:gap-3 md:px-2 md:py-4 md:text-center',
+                          'group relative z-10 flex w-full cursor-pointer items-center gap-4 rounded-xl px-3 py-3 text-left transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:bg-accent/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transform-none md:flex-col md:gap-3 md:px-2 md:py-4 md:text-center',
                           isActive && 'bg-accent/70 shadow-sm'
                         )}
                       >

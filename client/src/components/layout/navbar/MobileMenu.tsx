@@ -104,7 +104,7 @@ export function MobileMenu({
                     onOpenChange(false)
                     onLogout?.()
                   }}
-                  className='flex items-center gap-3 rounded-md px-3 py-2.5 text-left font-heading text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                  className='flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-left font-heading text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
                 >
                   <LogOut className='size-[18px]' aria-hidden='true' />
                   Logout

@@ -55,7 +55,7 @@ export function RequestWorkQueueFilters({
               onClick={() => onStatusChange(status)}
               aria-pressed={selectedStatus === status}
               className={cn(
-                'min-h-10 rounded-full border px-3 py-1 text-xs font-medium transition-colors md:min-h-0',
+                'min-h-10 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors md:min-h-0',
                 selectedStatus === status
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'

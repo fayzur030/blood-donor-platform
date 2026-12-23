@@ -444,7 +444,7 @@ function AllUsersContent() {
                 onClick={() => handleFilterChange(status)}
                 aria-pressed={statusFilter === status}
                 className={cn(
-                  'min-h-10 rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors md:min-h-0',
+                  'min-h-10 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors md:min-h-0',
                   statusFilter === status
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -813,7 +813,7 @@ function AllUsersContent() {
                     disabled={isUpdating}
                     onClick={() => setSelectedRole(role)}
                     className={cn(
-                      'flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition-colors',
+                      'flex w-full cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed',
                       selectedRole === role
                         ? 'border-primary bg-accent text-accent-foreground'
                         : 'border-border bg-background text-foreground hover:bg-muted/50'

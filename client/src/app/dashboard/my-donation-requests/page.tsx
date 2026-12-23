@@ -298,7 +298,7 @@ function MyDonationRequestsContent() {
                 onClick={() => handleFilterChange(status)}
                 aria-pressed={selectedStatus === status}
                 className={cn(
-                  'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                  'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                   selectedStatus === status
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'

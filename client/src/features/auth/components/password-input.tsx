@@ -36,7 +36,7 @@ export function PasswordInput({
       <button
         type='button'
         onClick={() => setShowPassword((current) => !current)}
-        className='absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        className='absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
         aria-label={`${showPassword ? 'Hide' : 'Show'} ${toggleFieldLabel}`}
         aria-pressed={showPassword}
       >
