@@ -2,7 +2,16 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { Droplet, LoaderCircle, MapPin, Pencil, Save, User, X } from 'lucide-react'
+import {
+  Camera,
+  Droplet,
+  LoaderCircle,
+  MapPin,
+  Pencil,
+  Save,
+  User,
+  X,
+} from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -53,7 +62,9 @@ function ProfileManagementContent() {
   const { user, profile, role, isLoading, updateProfile } = useDashboard()
   const [isEditing, setIsEditing] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const submitStarted = useRef(false)
+  const avatarInputRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
   const [district, setDistrict] = useState('')
   const [upazila, setUpazila] = useState('')
@@ -168,6 +179,7 @@ function ProfileManagementContent() {
     setIsSubmitting(true)
 
     try {
+      setIsUploadingAvatar(Boolean(avatarFile))
       const avatar = avatarFile
         ? await uploadRegistrationAvatar(avatarFile)
         : (profile.avatar ?? null)
@@ -192,6 +204,7 @@ function ProfileManagementContent() {
       setFormError(message)
       toast.error(message)
     } finally {
+      setIsUploadingAvatar(false)
       submitStarted.current = false
       setIsSubmitting(false)
     }
@@ -210,8 +223,11 @@ function ProfileManagementContent() {
         </div>
 
         {!isEditing && profile.status === 'active' && (
-          <Button onClick={startEditing} className='gap-2 self-start sm:self-auto'>
-            <Pencil className='size-4' aria-hidden='true' />
+          <Button
+            onClick={startEditing}
+            className='h-10 gap-2 self-start rounded-lg px-4 text-sm font-medium transition-colors sm:h-11 sm:self-auto sm:px-5'
+          >
+            <Pencil className='size-4 shrink-0' aria-hidden='true' />
             Edit Profile
           </Button>
         )}
@@ -320,28 +336,32 @@ function ProfileManagementContent() {
         }}
       >
         <DialogContent
-          className='max-h-[90dvh] overflow-y-auto sm:max-w-2xl'
+          className='min-w-0 max-h-[min(90dvh,48rem)] overflow-x-hidden overflow-y-auto p-5 sm:max-w-2xl sm:p-7'
           showCloseButton={!isSubmitting}
         >
-          <DialogHeader>
-            <DialogTitle className='font-heading text-lg font-semibold'>Edit Profile</DialogTitle>
-            <DialogDescription>Update your personal profile information.</DialogDescription>
+          <DialogHeader className='pr-8'>
+            <DialogTitle className='font-heading text-xl font-semibold tracking-tight sm:text-2xl'>
+              Edit Profile
+            </DialogTitle>
+            <DialogDescription className='max-w-prose leading-relaxed'>
+              Update your personal details and where you are based.
+            </DialogDescription>
           </DialogHeader>
-          <Card className='w-full border-border/80 bg-card shadow-none'>
-            <CardHeader className='border-b border-border/60 pb-4'>
-              <CardTitle className='font-heading text-lg font-semibold'>
-                Account Details
+          <Card className='min-w-0 w-full border-border/70 bg-card shadow-none'>
+            <CardHeader className='border-b border-border/60 px-4 py-4 sm:px-5'>
+              <CardTitle className='font-heading text-base font-semibold'>
+                Personal information
               </CardTitle>
-              <CardDescription>
-                Email, role, and account status are managed by the system.
+              <CardDescription className='text-sm leading-relaxed'>
+                Your email address is read-only. Other details can be updated here.
               </CardDescription>
             </CardHeader>
 
-          <CardContent className='pt-6'>
-            <form onSubmit={handleSave} className='space-y-5' noValidate>
-              <div className='grid grid-cols-1 gap-5 sm:grid-cols-2'>
-                <div className='space-y-2'>
-                  <Label htmlFor='profile-name'>Full Name</Label>
+          <CardContent className='min-w-0 px-4 pt-5 pb-4 sm:px-5 sm:pb-5'>
+            <form onSubmit={handleSave} className='min-w-0 space-y-6' noValidate>
+              <div className='grid min-w-0 grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2'>
+                <div className='min-w-0 space-y-2'>
+                  <Label htmlFor='profile-name' className='text-sm font-medium'>Full Name</Label>
                   <Input
                     id='profile-name'
                     value={isEditing ? name : (profile.name ?? user?.name ?? '')}
@@ -350,44 +370,81 @@ function ProfileManagementContent() {
                       setFieldErrors((current) => ({ ...current, name: undefined }))
                     }}
                     disabled={!isEditing || isSubmitting}
+                    className='h-11 rounded-lg transition-colors'
                     aria-invalid={Boolean(fieldErrors.name)}
                     aria-describedby={fieldErrors.name ? 'profile-name-error' : undefined}
                   />
                   <FormFieldError id='profile-name-error' message={fieldErrors.name} />
                 </div>
 
-                <div className='space-y-2'>
-                  <Label htmlFor='profile-email'>Email Address</Label>
-                  <Input id='profile-email' value={user?.email ?? ''} disabled readOnly />
+                <div className='min-w-0 space-y-2'>
+                  <Label htmlFor='profile-email' className='text-sm font-medium'>Email Address</Label>
+                  <Input
+                    id='profile-email'
+                    value={user?.email ?? ''}
+                    disabled
+                    readOnly
+                    className='h-11 rounded-lg bg-muted/40 text-muted-foreground'
+                  />
                   <p className='text-xs text-muted-foreground'>Email is read-only.</p>
                 </div>
 
-                <div className='space-y-2 sm:col-span-2'>
-                  <Label htmlFor='profile-avatar'>Avatar</Label>
-                  {isEditing ? (
-                    <>
-                      <Input
-                        id='profile-avatar'
-                        type='file'
-                        accept='image/jpeg,image/png,image/webp'
-                        onChange={handleAvatarChange}
+                <div className='min-w-0 space-y-2 sm:col-span-2'>
+                  <Label htmlFor='profile-avatar' className='text-sm font-medium'>Profile photo</Label>
+                  <div className='flex items-center gap-4 rounded-xl border border-border/70 bg-muted/20 p-4 transition-colors hover:border-primary/30'>
+                    <div className='relative size-24 shrink-0'>
+                      <Avatar className='size-24 border-2 border-primary/25 ring-4 ring-primary/5'>
+                        <AvatarImage src={displayedAvatar ?? undefined} alt='' />
+                        <AvatarFallback>
+                          <User className='size-8' aria-hidden='true' />
+                        </AvatarFallback>
+                      </Avatar>
+                      <button
+                        type='button'
+                        aria-label='Choose a profile photo'
+                        aria-controls='profile-avatar'
+                        onClick={() => avatarInputRef.current?.click()}
                         disabled={isSubmitting}
-                        aria-invalid={Boolean(fieldErrors.avatar)}
-                        aria-describedby={fieldErrors.avatar ? 'profile-avatar-error' : undefined}
-                      />
+                        className='absolute right-0 bottom-0 flex size-10 cursor-pointer items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-md transition-all duration-200 hover:scale-105 hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60'
+                      >
+                        {isUploadingAvatar ? (
+                          <LoaderCircle className='size-4 animate-spin' aria-hidden='true' />
+                        ) : (
+                          <Camera className='size-4' aria-hidden='true' />
+                        )}
+                      </button>
+                    </div>
+                    <div className='min-w-0 space-y-1.5'>
+                      <p className='truncate text-sm font-semibold text-foreground'>
+                        {avatarFile ? avatarFile.name : 'Profile photo'}
+                      </p>
                       <p className='text-xs text-muted-foreground'>
                         JPG, PNG, or WEBP, up to 2 MB.
                       </p>
-                      <FormFieldError id='profile-avatar-error' message={fieldErrors.avatar} />
-                    </>
-                  ) : (
-                    <Input id='profile-avatar' value={profile.avatar ?? 'No avatar set'} disabled />
-                  )}
+                      {isUploadingAvatar && (
+                        <p role='status' className='text-xs text-primary'>
+                          Uploading avatar...
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <Input
+                    id='profile-avatar'
+                    ref={avatarInputRef}
+                    type='file'
+                    accept='image/jpeg,image/png,image/webp'
+                    onChange={handleAvatarChange}
+                    disabled={isSubmitting}
+                    className='sr-only'
+                    aria-invalid={Boolean(fieldErrors.avatar)}
+                    aria-describedby={fieldErrors.avatar ? 'profile-avatar-error' : undefined}
+                  />
+                  <FormFieldError id='profile-avatar-error' message={fieldErrors.avatar} />
                 </div>
 
-                <div className='grid grid-cols-2 gap-5 sm:col-span-2'>
-                  <div className='space-y-2'>
-                    <Label htmlFor='profile-district'>District</Label>
+                <div className='grid min-w-0 grid-cols-2 gap-3 sm:col-span-2 sm:gap-5'>
+                  <div className='min-w-0 space-y-2'>
+                    <Label htmlFor='profile-district' className='text-sm font-medium'>District</Label>
                     {isEditing ? (
                       <Select
                         value={district}
@@ -404,7 +461,7 @@ function ProfileManagementContent() {
                       >
                         <SelectTrigger
                           id='profile-district'
-                          className='min-h-11 w-full sm:min-h-8'
+                          className='min-h-11 w-full min-w-0 rounded-lg sm:min-h-10'
                           aria-invalid={Boolean(fieldErrors.district)}
                         >
                           <SelectValue placeholder='Select district' />
@@ -423,8 +480,8 @@ function ProfileManagementContent() {
                     <FormFieldError id='profile-district-error' message={fieldErrors.district} />
                   </div>
 
-                  <div className='space-y-2'>
-                    <Label htmlFor='profile-upazila'>Upazila</Label>
+                  <div className='min-w-0 space-y-2'>
+                    <Label htmlFor='profile-upazila' className='text-sm font-medium'>Upazila</Label>
                     {isEditing ? (
                       <Select
                         value={upazila}
@@ -436,7 +493,7 @@ function ProfileManagementContent() {
                       >
                         <SelectTrigger
                           id='profile-upazila'
-                          className='min-h-11 w-full sm:min-h-8'
+                          className='min-h-11 w-full min-w-0 rounded-lg sm:min-h-10'
                           aria-invalid={Boolean(fieldErrors.upazila)}
                         >
                           <SelectValue placeholder='Select upazila' />
@@ -464,18 +521,25 @@ function ProfileManagementContent() {
               )}
 
               {isEditing && (
-                <div className='flex flex-wrap items-center justify-end gap-3 border-t border-border/60 pt-4'>
+                <div className='flex flex-col-reverse gap-3 border-t border-border/60 pt-5 sm:flex-row sm:justify-end'>
                   <Button
                     type='button'
                     variant='outline'
                     onClick={cancelEditing}
                     disabled={isSubmitting}
-                    className='gap-1.5'
+                    size='lg'
+                    className='h-11 w-full gap-2 rounded-lg transition-colors sm:w-auto'
                   >
                     <X className='size-4' aria-hidden='true' />
                     Cancel
                   </Button>
-                  <Button type='submit' className='gap-1.5' disabled={isSubmitting} aria-busy={isSubmitting}>
+                  <Button
+                    type='submit'
+                    size='lg'
+                    className='h-11 w-full gap-2 rounded-lg shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md sm:w-auto'
+                    disabled={isSubmitting}
+                    aria-busy={isSubmitting}
+                  >
                     {isSubmitting ? (
                       <LoaderCircle className='size-4 animate-spin' aria-hidden='true' />
                     ) : (
