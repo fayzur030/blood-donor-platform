@@ -1,12 +1,16 @@
 'use client'
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Search, Users } from 'lucide-react'
+import { ArrowRight, MapPin, Search, Users } from 'lucide-react'
 
 import { BloodGroupChip } from '@/components/shared/blood-group-label'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
+import { HomepageMotion } from '@/components/home/homepage-motion'
+import { cn } from '@/lib/utils'
 import {
   Card,
   CardContent,
@@ -43,6 +47,28 @@ function formatSearchUrl(pathname: string, filters: DonorSearchFilters) {
   if (filters.upazila) params.set('upazila', filters.upazila)
   const query = params.toString()
   return query ? `${pathname}?${query}` : pathname
+}
+
+function donorDetailsHref(
+  donor: DonorSearchResult,
+  searchFilters: DonorSearchFilters,
+) {
+  const params = new URLSearchParams()
+  params.set('name', donor.name)
+  if (donor.avatar) params.set('avatar', donor.avatar)
+  if (donor.bloodGroup) params.set('bloodGroup', donor.bloodGroup)
+  if (donor.district) params.set('district', donor.district)
+  if (donor.upazila) params.set('upazila', donor.upazila)
+  const returnTo = formatSearchUrl('/search', searchFilters)
+  params.set('returnTo', returnTo)
+
+  const slug = donor.name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'donor'
+
+  return `/donors/${encodeURIComponent(slug)}?${params.toString()}`
 }
 
 export function DonorSearchPage() {
@@ -248,8 +274,10 @@ export function DonorSearchPage() {
   }
 
   return (
+    <HomepageMotion>
     <div className='mx-auto w-full max-w-6xl space-y-8'>
-      <header className='max-w-2xl'>
+      <header className='home-reveal max-w-2xl'>
+        <p className='mb-2 text-sm font-semibold text-primary'>Community donor directory</p>
         <h1 className='font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl'>
           Find a Blood Donor
         </h1>
@@ -259,8 +287,8 @@ export function DonorSearchPage() {
         </p>
       </header>
 
-      <Card className='border-border/80 bg-card shadow-none'>
-        <CardHeader className='border-b border-border/60 pb-4'>
+      <Card className='home-reveal overflow-hidden border-border/80 bg-card shadow-sm'>
+        <CardHeader className='border-b border-border/60 bg-muted/20 pb-5'>
           <CardTitle className='font-heading text-lg font-semibold'>
             Search filters
           </CardTitle>
@@ -279,7 +307,7 @@ export function DonorSearchPage() {
                 >
                   <SelectTrigger
                     id='donor-search-blood-group'
-                    className='min-h-11 w-full sm:min-h-8'
+                    className='min-h-11 w-full'
                   >
                     <SelectValue placeholder='Any blood group' />
                   </SelectTrigger>
@@ -299,7 +327,7 @@ export function DonorSearchPage() {
                 <Select value={district} onValueChange={handleDistrictChange}>
                   <SelectTrigger
                     id='donor-search-district'
-                    className='min-h-11 w-full sm:min-h-8'
+                    className='min-h-11 w-full'
                   >
                     <SelectValue placeholder='Any district' />
                   </SelectTrigger>
@@ -323,7 +351,7 @@ export function DonorSearchPage() {
                 >
                   <SelectTrigger
                     id='donor-search-upazila'
-                    className='min-h-11 w-full sm:min-h-8'
+                    className='min-h-11 w-full'
                   >
                     <SelectValue
                       placeholder={
@@ -353,7 +381,7 @@ export function DonorSearchPage() {
               <Button
                 type='submit'
                 size='lg'
-                className='min-h-11 gap-2'
+                className='home-hover-button min-h-11 w-full gap-2 sm:w-auto'
                 disabled={isLoading}
                 aria-busy={isLoading}
               >
@@ -370,7 +398,7 @@ export function DonorSearchPage() {
         aria-live='polite'
         aria-busy={isLoading}
       >
-        <div className='mb-4'>
+        <div className='home-reveal mb-4'>
           <h2
             id='donor-results-title'
             className='font-heading text-xl font-semibold text-foreground'
@@ -388,10 +416,10 @@ export function DonorSearchPage() {
           <div
             role='status'
             aria-label='Searching donors'
-            className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
+            className='home-reveal-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
           >
             {[0, 1, 2].map((item) => (
-              <Card key={item} className='border-border/80 shadow-none'>
+              <Card key={item} className='home-reveal border-border/80 bg-card shadow-none'>
                 <CardContent className='space-y-3 pt-5'>
                   <Skeleton className='h-5 w-36' />
                   <Skeleton className='h-4 w-24' />
@@ -403,7 +431,7 @@ export function DonorSearchPage() {
         ) : error ? (
           <div
             role='alert'
-            className='rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive'
+            className='home-reveal rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive'
           >
             <p>{error}</p>
             {canRetry && lastSearch && (
@@ -411,7 +439,7 @@ export function DonorSearchPage() {
                 type='button'
                 variant='outline'
                 size='sm'
-                className='mt-3'
+                className='home-hover-button mt-3'
                 onClick={() => setReloadTrigger((trigger) => trigger + 1)}
               >
                 Try again
@@ -419,7 +447,7 @@ export function DonorSearchPage() {
             )}
           </div>
         ) : !hasSearched ? (
-          <div className='rounded-xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center'>
+          <div className='home-reveal rounded-xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center'>
             <Search
               className='mx-auto size-7 text-muted-foreground'
               aria-hidden='true'
@@ -432,7 +460,7 @@ export function DonorSearchPage() {
             </p>
           </div>
         ) : results.length === 0 ? (
-          <div className='rounded-xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center'>
+          <div className='home-reveal rounded-xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center'>
             <Users
               className='mx-auto size-7 text-muted-foreground'
               aria-hidden='true'
@@ -445,16 +473,16 @@ export function DonorSearchPage() {
             </p>
           </div>
         ) : (
-          <ul className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+          <ul key={`${searchParamsKey}-${reloadTrigger}`} className='home-reveal-stagger grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3'>
             {results.map((donor, index) => (
               <li
                 key={`${donor.name}-${donor.bloodGroup}-${donor.district}-${donor.upazila}-${index}`}
               >
-                <Card className='h-full border-border/80 bg-card shadow-none'>
-                  <CardContent className='flex h-full flex-col gap-4 pt-5'>
-                    <div className='flex items-start justify-between gap-3'>
+                <Card className='home-reveal home-hover-lift h-full border-border/80 bg-card shadow-none hover:border-primary/40'>
+                  <CardContent className='flex h-full flex-col gap-4 p-5'>
+                    <div className='flex items-center gap-3'>
                       <div className='flex min-w-0 items-center gap-3'>
-                        <Avatar size='lg' className='shrink-0'>
+                        <Avatar size='lg' className='size-14 shrink-0 ring-2 ring-primary/10'>
                           <AvatarImage
                             src={donor.avatar ?? undefined}
                             alt={`${donor.name} profile`}
@@ -468,18 +496,30 @@ export function DonorSearchPage() {
                             {donor.name}
                           </p>
                           <p className='mt-1 text-xs text-muted-foreground'>
-                            Active donor
+                            Public donor profile
                           </p>
                         </div>
                       </div>
-                      {donor.bloodGroup && (
-                        <BloodGroupChip value={donor.bloodGroup} />
-                      )}
                     </div>
-                    <div className='mt-auto border-t border-border/60 pt-3 text-sm text-muted-foreground'>
-                      {[donor.upazila, donor.district]
-                        .filter(Boolean)
-                        .join(', ')}
+                    {donor.bloodGroup && (
+                      <div className='flex items-center justify-between rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5'>
+                        <span className='text-xs font-medium text-muted-foreground'>Blood group</span>
+                        <BloodGroupChip value={donor.bloodGroup} className='px-3 py-1 text-sm' />
+                      </div>
+                    )}
+                    {(donor.upazila || donor.district) && (
+                      <div className='flex items-start gap-2 text-sm text-muted-foreground'>
+                        <MapPin className='mt-0.5 size-4 shrink-0 text-primary' aria-hidden='true' />
+                        <span>{[donor.upazila, donor.district].filter(Boolean).join(', ')}</span>
+                      </div>
+                    )}
+                    <div className='mt-auto border-t border-border/60 pt-4'>
+                      <Link
+                        href={donorDetailsHref(donor, lastSearch ?? {})}
+                        className={cn(buttonVariants({ variant: 'outline' }), 'home-hover-button w-full justify-center gap-2 border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground py-4.5')}
+                      >
+                        View Details <ArrowRight className='size-4' aria-hidden='true' />
+                      </Link>
                     </div>
                   </CardContent>
                 </Card>
@@ -489,5 +529,6 @@ export function DonorSearchPage() {
         )}
       </section>
     </div>
+    </HomepageMotion>
   )
 }
