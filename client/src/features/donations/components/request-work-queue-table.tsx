@@ -11,12 +11,14 @@ import type { DonationRequestRecord } from '@/types/donation'
 function DesktopDonationRequestRow({
   request,
   actions,
+  animated,
 }: {
   request: DonationRequestRecord
   actions: ReactNode
+  animated: boolean
 }) {
   return (
-    <TableRow>
+    <TableRow className={animated ? 'home-reveal' : undefined}>
       <TableCell className='pl-0 align-top'>
         <span className='font-heading text-sm font-semibold text-foreground'>
           {request.recipientName}
@@ -64,12 +66,14 @@ interface RequestWorkQueueTableProps {
   requests: DonationRequestRecord[]
   isRefreshing: boolean
   renderActions: (request: DonationRequestRecord) => ReactNode
+  animated?: boolean
 }
 
 export function RequestWorkQueueTable({
   requests,
   isRefreshing,
   renderActions,
+  animated = false,
 }: RequestWorkQueueTableProps) {
   return (
     <div
@@ -96,12 +100,13 @@ export function RequestWorkQueueTable({
             <TableHead scope='col' className='pr-0 text-right'>Actions</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className={animated ? 'home-reveal-stagger' : undefined}>
           {requests.map((request) => (
             <DesktopDonationRequestRow
               key={request.id}
               request={request}
               actions={renderActions(request)}
+              animated={animated}
             />
           ))}
         </TableBody>

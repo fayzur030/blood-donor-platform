@@ -43,4 +43,5 @@ export interface RequestWorkQueuePaginationProps {
   startItem: number
   endItem: number
   onPageChange: (page: number) => void
+  animated?: boolean
 }

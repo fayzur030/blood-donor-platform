@@ -28,6 +28,7 @@ interface RequestWorkQueueFiltersProps {
   onStatusChange: (status: StatusFilter) => void
   onBloodGroupChange: (bloodGroup: BloodGroupFilter) => void
   onReset: () => void
+  animated?: boolean
 }
 
 export function RequestWorkQueueFilters({
@@ -37,12 +38,13 @@ export function RequestWorkQueueFilters({
   onStatusChange,
   onBloodGroupChange,
   onReset,
+  animated = false,
 }: RequestWorkQueueFiltersProps) {
   const bloodGroupFilterId = useId()
   const statusFilterLabelId = useId()
 
   return (
-    <div className='mb-5 flex flex-col gap-4 border-b border-border/60 pb-5 lg:flex-row lg:items-end lg:justify-between'>
+    <div className={cn('mb-5 flex flex-col gap-4 border-b border-border/60 pb-5 lg:flex-row lg:items-end lg:justify-between', animated && 'home-reveal')}>
       <div className='space-y-2'>
         <p id={statusFilterLabelId} className='text-label font-medium text-foreground'>
           Status
@@ -56,6 +58,7 @@ export function RequestWorkQueueFilters({
               aria-pressed={selectedStatus === status}
               className={cn(
                 'min-h-10 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors md:min-h-0',
+                animated && 'home-hover-button',
                 selectedStatus === status
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -76,7 +79,7 @@ export function RequestWorkQueueFilters({
           >
             <SelectTrigger
               id={bloodGroupFilterId}
-              className='h-11 w-full min-w-44 sm:w-48'
+              className={cn('h-11 w-full min-w-44 transition-colors sm:w-48', animated && 'home-hover-button')}
               aria-label='Filter requests by blood group'
             >
               <SelectValue placeholder='All blood groups' />
@@ -94,7 +97,7 @@ export function RequestWorkQueueFilters({
         </div>
 
         {isFiltered && (
-          <Button type='button' variant='ghost' size='sm' onClick={onReset} className='h-10'>
+          <Button type='button' variant='ghost' size='sm' onClick={onReset} className={cn('h-10', animated && 'home-hover-button')}>
             Reset Filters
           </Button>
         )}

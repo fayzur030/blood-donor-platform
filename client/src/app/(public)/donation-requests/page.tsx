@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 
 import { Button, buttonVariants } from '@/components/ui/button'
+import { HomepageMotion } from '@/components/home/homepage-motion'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PublicDonationRequestCard } from '@/features/donations/components/public-donation-request-card'
 import { cn } from '@/lib/utils'
@@ -91,8 +92,9 @@ export default function DonationRequestsPage() {
   const isFiltering = isLoading && requests.length > 0
 
   return (
+    <HomepageMotion>
     <div className='mx-auto w-full max-w-350 px-4 py-10 sm:px-6 sm:py-12 lg:px-8'>
-      <div className='max-w-2xl'>
+      <div className='home-reveal max-w-2xl'>
         <h1 className='font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl'>
           Blood Donation Requests
         </h1>
@@ -105,7 +107,7 @@ export default function DonationRequestsPage() {
       <div className='mt-8' aria-busy={isLoading}>
         {isLoading && requests.length === 0 ? (
           <div
-            className='grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3'
+            className='home-reveal-stagger grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3'
             role='status'
             aria-live='polite'
             aria-label='Loading pending donation requests'
@@ -113,7 +115,7 @@ export default function DonationRequestsPage() {
             {[0, 1, 2, 3, 4, 5].map((item) => (
               <div
                 key={item}
-                className='rounded-xl border border-border/80 bg-card p-5'
+                className='home-reveal rounded-xl border border-border/80 bg-card p-5'
               >
                 <div className='space-y-3'>
                   <Skeleton className='h-5 w-20' />
@@ -128,7 +130,7 @@ export default function DonationRequestsPage() {
         ) : error ? (
           <div
             role='alert'
-            className='flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-6 py-10 text-center'
+            className='home-reveal flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-6 py-10 text-center'
           >
             <span
               className='flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive'
@@ -154,40 +156,43 @@ export default function DonationRequestsPage() {
             </Button>
           </div>
         ) : requests.length === 0 ? (
-          <EmptyState
-            icon={Droplets}
-            title='No pending donation requests'
-            description='There are currently no pending blood donation requests. You can create a request or search for donors instead.'
-            action={
-              <div className='flex flex-wrap justify-center gap-2'>
-                <Link
-                  href='/dashboard/create-donation-request'
-                  className={cn(
-                    buttonVariants({ variant: 'default', size: 'sm' }),
-                    'gap-1.5'
-                  )}
-                >
-                  <PlusCircle className='size-3.5' aria-hidden='true' />
-                  Create a Request
-                </Link>
-                <Link
-                  href='/search'
-                  className={cn(
-                    buttonVariants({ variant: 'outline', size: 'sm' }),
-                    'gap-1.5'
-                  )}
-                >
-                  <Search className='size-3.5' aria-hidden='true' />
-                  Search Donors
-                </Link>
-              </div>
-            }
-          />
+          <div className='home-reveal'>
+            <EmptyState
+              icon={Droplets}
+              title='No pending donation requests'
+              description='There are currently no pending blood donation requests. You can create a request or search for donors instead.'
+              action={
+                <div className='flex flex-wrap justify-center gap-2'>
+                  <Link
+                    href='/dashboard/create-donation-request'
+                    className={cn(
+                      buttonVariants({ variant: 'default', size: 'sm' }),
+                      'home-hover-button gap-1.5'
+                    )}
+                  >
+                    <PlusCircle className='size-3.5' aria-hidden='true' />
+                    Create a Request
+                  </Link>
+                  <Link
+                    href='/search'
+                    className={cn(
+                      buttonVariants({ variant: 'outline', size: 'sm' }),
+                      'home-hover-button gap-1.5'
+                    )}
+                  >
+                    <Search className='size-3.5' aria-hidden='true' />
+                    Search Donors
+                  </Link>
+                </div>
+              }
+            />
+          </div>
         ) : (
           <>
-            <div
+              <div
+                key={`${page}-${reloadKey}`}
               className={cn(
-                'grid grid-cols-1 gap-4 transition-opacity md:grid-cols-2 xl:grid-cols-3',
+                'home-reveal-stagger grid grid-cols-1 gap-4 transition-opacity md:grid-cols-2 xl:grid-cols-3',
                 isFiltering && 'opacity-60'
               )}
             >
@@ -197,32 +202,34 @@ export default function DonationRequestsPage() {
             </div>
 
             {pagination.total > 0 && (
-              <div className='mt-8 flex flex-col items-center justify-between gap-3 border-t border-border/60 pt-5 sm:flex-row'>
+              <div className='home-reveal mt-8 flex flex-col items-center justify-between gap-3 border-t border-border/60 pt-5 sm:flex-row'>
                 <p className='text-xs text-muted-foreground tabular-nums'>
                   Showing {startItem}-{endItem} of {pagination.total}{' '}
                   {pagination.total === 1 ? 'request' : 'requests'}
                 </p>
 
                 <div className='flex items-center gap-2'>
-                  <Button
+                    <Button
                     type='button'
                     variant='outline'
                     size='sm'
                     disabled={page <= 1 || isLoading}
                     onClick={() => handlePageChange(page - 1)}
-                  >
+                      className='home-hover-button'
+                    >
                     Previous
                   </Button>
                   <span className='min-w-20 text-center text-xs font-medium text-muted-foreground tabular-nums'>
                     Page {pagination.page} of {pagination.totalPages}
                   </span>
-                  <Button
+                    <Button
                     type='button'
                     variant='outline'
                     size='sm'
                     disabled={page >= pagination.totalPages || isLoading}
                     onClick={() => handlePageChange(page + 1)}
-                  >
+                      className='home-hover-button'
+                    >
                     Next
                   </Button>
                 </div>
@@ -232,5 +239,6 @@ export default function DonationRequestsPage() {
         )}
       </div>
     </div>
+    </HomepageMotion>
   )
 }

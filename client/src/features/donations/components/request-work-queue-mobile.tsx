@@ -11,17 +11,20 @@ interface MobileDonationRequestCardProps {
   request: DonationRequestRecord
   displayStatus: DonationRequestStatus
   actions: ReactNode
+  animated: boolean
 }
 
 function MobileDonationRequestCard({
   request,
   displayStatus,
   actions,
+  animated,
 }: MobileDonationRequestCardProps) {
   return (
     <li
       className={cn(
-        'rounded-xl border border-border/80 border-l-4 bg-background/60 p-4',
+        'rounded-xl border border-border/80 border-l-4 bg-background/60 p-4 transition-[border-color,box-shadow,transform] duration-200',
+        animated && 'home-reveal home-hover-lift',
         displayStatus === 'Pending' && 'border-l-status-pending-fg',
         displayStatus === 'inprogress' && 'border-l-status-inprogress-fg',
         displayStatus === 'Done' && 'border-l-status-done-fg',
@@ -85,17 +88,20 @@ interface RequestWorkQueueMobileProps {
   requests: DonationRequestRecord[]
   isRefreshing: boolean
   renderActions: (request: DonationRequestRecord) => ReactNode
+  animated?: boolean
 }
 
 export function RequestWorkQueueMobile({
   requests,
   isRefreshing,
   renderActions,
+  animated = false,
 }: RequestWorkQueueMobileProps) {
   return (
     <ul
       className={cn(
         'space-y-3 transition-opacity md:hidden',
+        animated && 'home-reveal-stagger',
         isRefreshing && 'opacity-60'
       )}
       aria-label='Donation request work queue cards'
@@ -106,6 +112,7 @@ export function RequestWorkQueueMobile({
           request={request}
           displayStatus={API_TO_DISPLAY_STATUS[request.status]}
           actions={renderActions(request)}
+          animated={animated}
         />
       ))}
     </ul>

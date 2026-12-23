@@ -79,7 +79,7 @@ export function PublicDonationRequests() {
         ) : (
           <ul className='home-reveal-stagger mt-8 grid list-none gap-4 p-0 md:grid-cols-2 xl:grid-cols-3'>
             {requests.map((request) => (
-              <li key={request.id} className='home-reveal h-full'>
+              <li key={request.id} className='h-full'>
                 <PublicDonationRequestCard request={request} />
               </li>
             ))}

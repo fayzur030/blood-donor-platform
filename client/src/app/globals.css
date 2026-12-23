@@ -347,6 +347,52 @@
   transition-delay: 350ms;
 }
 
+/* Homepage request cards are wrapped in list items for layout. */
+.home-motion-ready .home-reveal-stagger > li:nth-child(2) > .home-reveal {
+  transition-delay: 70ms;
+}
+
+.home-motion-ready .home-reveal-stagger > li:nth-child(3) > .home-reveal {
+  transition-delay: 140ms;
+}
+
+.home-motion-ready .public-donation-card-meta,
+.home-motion-ready .public-donation-card-body {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 420ms cubic-bezier(0.2, 0.7, 0.25, 1),
+    transform 420ms cubic-bezier(0.2, 0.7, 0.25, 1);
+}
+
+.home-motion-ready .home-revealed > .public-donation-card-meta,
+.home-motion-ready .home-revealed > .public-donation-card-body {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.home-motion-ready .home-revealed > .public-donation-card-meta {
+  transition-delay: 80ms;
+}
+
+.home-motion-ready .home-revealed > .public-donation-card-body {
+  transition-delay: 140ms;
+}
+
+.home-motion-ready .public-donation-card-action {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition:
+    opacity 360ms cubic-bezier(0.2, 0.7, 0.25, 1),
+    transform 360ms cubic-bezier(0.2, 0.7, 0.25, 1);
+}
+
+.home-motion-ready .home-revealed .public-donation-card-action {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 220ms;
+}
+
 .home-hover-lift {
   transition:
     transform 220ms ease,
@@ -368,6 +414,14 @@
 
 .home-hover-lift:hover > span:first-child {
   transform: translate3d(0, -2px, 0) scale(1.04);
+}
+
+.home-hover-lift svg {
+  transition: transform 220ms ease;
+}
+
+.home-hover-lift:hover svg {
+  transform: scale(1.04);
 }
 
 .home-hover-button {
@@ -436,8 +490,16 @@
     transform: none !important;
   }
 
+  .home-motion-root .public-donation-card-meta,
+  .home-motion-root .public-donation-card-body,
+  .home-motion-root .public-donation-card-action {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
   .home-motion-root .home-hover-lift:hover,
   .home-motion-root .home-hover-lift:hover > span:first-child,
+  .home-motion-root .home-hover-lift:hover svg,
   .home-motion-root .home-hover-button:hover,
   .home-motion-root .home-hover-button:hover svg,
   .home-motion-root .home-hero-visual:hover .home-hero-image,

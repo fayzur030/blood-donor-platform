@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import type { RequestWorkQueuePaginationProps } from './request-work-queue-types'
 
@@ -8,11 +9,12 @@ export function RequestWorkQueuePagination({
   startItem,
   endItem,
   onPageChange,
+  animated = false,
 }: RequestWorkQueuePaginationProps) {
   return (
     <nav
       aria-label='Donation request pagination'
-      className='mt-5 flex flex-col items-center justify-between gap-3 border-t border-border/60 pt-4 sm:flex-row'
+      className={cn('mt-5 flex flex-col items-center justify-between gap-3 border-t border-border/60 pt-4 sm:flex-row', animated && 'home-reveal')}
     >
       <p className='text-xs text-muted-foreground tabular-nums'>
         Showing {startItem}-{endItem} of {pagination.total}{' '}
@@ -24,7 +26,7 @@ export function RequestWorkQueuePagination({
           type='button'
           variant='outline'
           size='sm'
-          className='min-h-10 md:min-h-7'
+          className={cn('min-h-10 md:min-h-7', animated && 'home-hover-button')}
           disabled={page <= 1 || isLoading}
           onClick={() => onPageChange(page - 1)}
         >
@@ -37,7 +39,7 @@ export function RequestWorkQueuePagination({
           type='button'
           variant='outline'
           size='sm'
-          className='min-h-10 md:min-h-7'
+          className={cn('min-h-10 md:min-h-7', animated && 'home-hover-button')}
           disabled={page >= pagination.totalPages || isLoading}
           onClick={() => onPageChange(page + 1)}
         >

@@ -15,11 +15,11 @@ export default function Home() {
       <HeroBanner />
       <DonationMarquee />
       <HomeSections />
-      <HowItWorks />
       <PublicDonationRequests />
       <DonorCommitment />
       <WhyDonateBlood />
       <DonationFactsGrid />
+      <HowItWorks />
     </HomepageMotion>
   )
 }

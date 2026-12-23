@@ -49,6 +49,7 @@ import { RequestWorkQueueDialogs } from '@/features/donations/components/request
 import { RequestWorkQueueMobile } from '@/features/donations/components/request-work-queue-mobile'
 import { RequestWorkQueuePagination } from '@/features/donations/components/request-work-queue-pagination'
 import { RequestWorkQueueTable } from '@/features/donations/components/request-work-queue-table'
+import { cn } from '@/lib/utils'
 import type {
   DonationRequestApiStatus,
   DonationRequestRecord,
@@ -142,6 +143,7 @@ function RequestRowActionsMenu({
   onRequestStatusChange,
   showStatusActions = true,
   volunteerStatusActions = false,
+  animated = false,
 }: {
   request: DonationRequestRecord
   canManageRequests: boolean
@@ -156,6 +158,7 @@ function RequestRowActionsMenu({
   ) => void
   showStatusActions?: boolean
   volunteerStatusActions?: boolean
+  animated?: boolean
 }) {
   const isUpdatingThisRow = updatingStatus?.id === request.id
 
@@ -167,7 +170,7 @@ function RequestRowActionsMenu({
             type='button'
             variant='ghost'
             size='icon-sm'
-            className='min-h-10 min-w-10 text-muted-foreground hover:text-foreground md:min-h-7 md:min-w-7'
+            className={cn('min-h-10 min-w-10 text-muted-foreground hover:text-foreground md:min-h-7 md:min-w-7', animated && 'home-hover-button')}
             aria-label={`Open actions for ${request.recipientName}`}
             disabled={disabled}
           />
@@ -464,6 +467,7 @@ export function RequestWorkQueue({
   const isFiltering = isLoading && requests.length > 0
   const isFiltered = selectedStatus !== 'All' || selectedBloodGroup !== 'All'
   const isAllRequestsView = variant === 'all-requests'
+  const animationKey = `${selectedStatus}-${selectedBloodGroup}-${page}-${reloadKey}`
   const canManageRequests = isAllRequestsView && role === 'admin'
   const isVolunteerAllRequestsView =
     isAllRequestsView && role === 'volunteer'
@@ -496,6 +500,7 @@ export function RequestWorkQueue({
               canManageRequests={canManageRequests}
               showStatusActions={false}
               volunteerStatusActions={isVolunteerAllRequestsView}
+              animated={isAllRequestsView}
               updatingStatus={updatingStatus}
               disabled={isActionDisabled}
               onView={setViewingRequest}
@@ -545,6 +550,7 @@ export function RequestWorkQueue({
             canManageRequests={canManageRequests}
             showStatusActions={false}
             volunteerStatusActions={isVolunteerAllRequestsView}
+            animated={isAllRequestsView}
             updatingStatus={updatingStatus}
             disabled={isActionDisabled}
             onView={setViewingRequest}
@@ -578,8 +584,8 @@ export function RequestWorkQueue({
   }
 
   return (
-    <Card className='border-border/80 bg-card shadow-none'>
-      <CardHeader className='border-b border-border/60 pb-4'>
+    <Card className={cn('border-border/80 bg-card shadow-none', isAllRequestsView && 'home-reveal')}>
+      <CardHeader className={cn('border-b border-border/60 pb-4', isAllRequestsView && 'home-reveal')}>
         {headerAction ? (
           <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
             <div>
@@ -618,11 +624,12 @@ export function RequestWorkQueue({
             onStatusChange={handleStatusFilterChange}
             onBloodGroupChange={handleBloodGroupFilterChange}
             onReset={resetFilters}
+            animated={isAllRequestsView}
           />
         )}
         {isLoading && requests.length === 0 ? (
           <div
-            className='space-y-3'
+            className={cn('space-y-3', isAllRequestsView && 'home-reveal')}
             role='status'
             aria-live='polite'
           >
@@ -644,7 +651,7 @@ export function RequestWorkQueue({
         ) : error ? (
           <div
             role='alert'
-            className='flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-6 py-10 text-center'
+            className={cn('flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/25 px-6 py-10 text-center', isAllRequestsView && 'home-reveal')}
           >
             <span
               className='flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive'
@@ -663,51 +670,57 @@ export function RequestWorkQueue({
               variant='outline'
               size='sm'
               onClick={reloadCurrentPage}
-              className='mt-5 min-h-10 gap-2 md:min-h-7'
+              className={cn('mt-5 min-h-10 gap-2 md:min-h-7', isAllRequestsView && 'home-hover-button')}
             >
               <RefreshCw className='size-3.5' aria-hidden='true' />
               Try Again
             </Button>
           </div>
         ) : requests.length === 0 ? (
-          <EmptyState
-            icon={ClipboardList}
-            title={
-              isFiltered
-                ? 'No matching donation requests'
-                : 'No blood donation requests yet'
-            }
-            description={
-              isFiltered
-                ? 'No requests match the selected status and blood group filters. Reset the filters or choose different options.'
-                : 'Blood donation requests submitted by donors will appear here for status coordination.'
-            }
-            action={
-              isFiltered ? (
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  onClick={resetFilters}
-                  className='min-h-10 md:min-h-7'
-                >
-                  Reset Filters
-                </Button>
-              ) : undefined
-            }
-          />
+          <div className={isAllRequestsView ? 'home-reveal' : undefined}>
+            <EmptyState
+              icon={ClipboardList}
+              title={
+                isFiltered
+                  ? 'No matching donation requests'
+                  : 'No blood donation requests yet'
+              }
+              description={
+                isFiltered
+                  ? 'No requests match the selected status and blood group filters. Reset the filters or choose different options.'
+                  : 'Blood donation requests submitted by donors will appear here for status coordination.'
+              }
+              action={
+                isFiltered ? (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    onClick={resetFilters}
+                    className={cn('min-h-10 md:min-h-7', isAllRequestsView && 'home-hover-button')}
+                  >
+                    Reset Filters
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
         ) : (
           <>
             <RequestWorkQueueMobile
+              key={isAllRequestsView ? animationKey : undefined}
               requests={requests}
               isRefreshing={isFiltering}
               renderActions={renderMobileActions}
+              animated={isAllRequestsView}
             />
 
             <RequestWorkQueueTable
+              key={isAllRequestsView ? animationKey : undefined}
               requests={requests}
               isRefreshing={isFiltering}
               renderActions={renderDesktopActions}
+              animated={isAllRequestsView}
             />
             {showPagination && pagination.total > 0 && (
               <RequestWorkQueuePagination
@@ -717,6 +730,7 @@ export function RequestWorkQueue({
                 startItem={startItem}
                 endItem={endItem}
                 onPageChange={handlePageChange}
+                animated={isAllRequestsView}
               />
             )}
           </>
