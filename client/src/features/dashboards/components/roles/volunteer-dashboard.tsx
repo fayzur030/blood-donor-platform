@@ -22,6 +22,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { FundingCheckoutDialog } from '@/features/funding/components/funding-checkout-dialog'
 import { RequestWorkQueue } from '@/features/donations/components/request-work-queue'
 import {
   VolunteerDashboardApiError,
@@ -124,16 +125,19 @@ export function VolunteerDashboardHome() {
               <Droplets className='size-4' aria-hidden='true' />
               All Donation Requests
             </Link>
-            <Link
-              href='/dashboard/funding'
-              className={cn(
-                buttonVariants({ variant: 'default', size: 'lg' }),
-                'h-11 gap-2 rounded-lg px-5 font-medium'
-              )}
-            >
-              <Wallet className='size-4' aria-hidden='true' />
-              Give Fund
-            </Link>
+            <FundingCheckoutDialog
+              trigger={
+                <Button
+                  className={cn(
+                    buttonVariants({ variant: 'default', size: 'lg' }),
+                    'h-11 gap-2 rounded-lg px-5 font-medium'
+                  )}
+                >
+                  <Wallet className='size-4' aria-hidden='true' />
+                  Give Fund
+                </Button>
+              }
+            />
           </div>
         }
       />

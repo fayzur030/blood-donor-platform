@@ -34,6 +34,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { FundingCheckoutDialog } from '@/features/funding/components/funding-checkout-dialog'
 import { cn } from '@/lib/utils'
 import { useDashboard } from '../dashboard-context'
 import { EmptyState, StatCard } from '../dashboard-shared'
@@ -128,16 +129,19 @@ export function AdminDashboardHome() {
               <Users className='size-4' aria-hidden='true' />
               Manage Users
             </Link>
-            <Link
-              href='/dashboard/funding'
-              className={cn(
-                buttonVariants({ variant: 'default', size: 'lg' }),
-                'h-11 gap-2 rounded-lg px-5 font-medium'
-              )}
-            >
-              <Wallet className='size-4' aria-hidden='true' />
-              Give Fund
-            </Link>
+            <FundingCheckoutDialog
+              trigger={
+                <Button
+                  className={cn(
+                    buttonVariants({ variant: 'default', size: 'lg' }),
+                    'h-11 gap-2 rounded-lg px-5 font-medium'
+                  )}
+                >
+                  <Wallet className='size-4' aria-hidden='true' />
+                  Give Fund
+                </Button>
+              }
+            />
           </div>
         }
       />

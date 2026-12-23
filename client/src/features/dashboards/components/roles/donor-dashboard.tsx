@@ -30,6 +30,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { FundingCheckoutDialog } from '@/features/funding/components/funding-checkout-dialog'
 import { cn } from '@/lib/utils'
 import type { DashboardProfile, DashboardUser } from '@/types/user'
 import { useDashboard } from '../dashboard-context'
@@ -162,16 +163,19 @@ export function DonorDashboardHome() {
               <PlusCircle className='size-4' aria-hidden='true' />
               Create Donation Request
             </Link>
-            <Link
-              href='/dashboard/funding'
-              className={cn(
-                buttonVariants({ variant: 'default', size: 'lg' }),
-                'h-11 gap-2 rounded-lg px-5 font-medium'
-              )}
-            >
-              <Wallet className='size-4' aria-hidden='true' />
-              Give Fund
-            </Link>
+            <FundingCheckoutDialog
+              trigger={
+                <Button
+                  className={cn(
+                    buttonVariants({ variant: 'default', size: 'lg' }),
+                    'h-11 gap-2 rounded-lg px-5 font-medium'
+                  )}
+                >
+                  <Wallet className='size-4' aria-hidden='true' />
+                  Give Fund
+                </Button>
+              }
+            />
           </div>
         }
       />

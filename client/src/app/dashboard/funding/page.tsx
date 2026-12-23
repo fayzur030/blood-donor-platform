@@ -2,20 +2,16 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { zodResolver } from '@hookform/resolvers/zod'
 import {
   AlertCircle,
   Calendar,
-  CreditCard,
   Info,
   LoaderCircle,
   RefreshCw,
   Wallet,
   XCircle,
 } from 'lucide-react'
-import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { z } from 'zod'
 
 import RoleGuard from '@/components/auth/RoleGuard'
 import { Button } from '@/components/ui/button'
@@ -34,8 +30,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -45,16 +39,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { FormFieldError } from '@/features/auth/components/form-field-error'
 import { EmptyState } from '@/features/dashboards/components/dashboard-shared'
-import {
-  fundingAmountSchema,
-  MIN_FUNDING_AMOUNT,
-} from '@/features/funding/schemas/funding.schema'
+import { FundingCheckoutDialog } from '@/features/funding/components/funding-checkout-dialog'
 import {
   FundingApiError,
   cancelFunding,
-  createFundingCheckout,
   getMyFunding,
 } from '@/features/funding/services/funding'
 import {
@@ -67,12 +56,6 @@ import { cn } from '@/lib/utils'
 import type { Pagination } from '@/types/api'
 
 const PAGE_LIMIT = 10
-
-const fundingFormSchema = z.object({
-  amount: fundingAmountSchema,
-})
-
-type FundingFormValues = z.infer<typeof fundingFormSchema>
 
 function FundingHistoryTableHeader() {
   return (
@@ -103,22 +86,9 @@ function FundingContent() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
-  const [isRedirecting, setIsRedirecting] = useState(false)
   const [cancelingFunding, setCancelingFunding] =
     useState<FundingRecord | null>(null)
   const [isCanceling, setIsCanceling] = useState(false)
-
-  const {
-    register,
-    handleSubmit,
-    setError: setFormError,
-    formState: { errors, isSubmitting },
-  } = useForm<FundingFormValues>({
-    resolver: zodResolver(fundingFormSchema),
-    defaultValues: {
-      amount: MIN_FUNDING_AMOUNT,
-    },
-  })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -215,28 +185,6 @@ function FundingContent() {
     }
   }
 
-  const onSubmit = handleSubmit(async (values) => {
-    try {
-      const checkout = await createFundingCheckout({ amount: values.amount })
-      setIsRedirecting(true)
-      toast.success('Redirecting to Stripe Checkout...')
-      window.location.assign(checkout.checkoutUrl)
-    } catch (requestError) {
-      if (requestError instanceof FundingApiError) {
-        if (requestError.fieldErrors?.amount) {
-          setFormError('amount', {
-            type: 'server',
-            message: requestError.fieldErrors.amount,
-          })
-        }
-        toast.error(requestError.message)
-        return
-      }
-
-      toast.error('Unable to start funding checkout. Please try again.')
-    }
-  })
-
   const returnNotice =
     checkoutStatus === 'success'
       ? {
@@ -259,7 +207,6 @@ function FundingContent() {
         : null
 
   const NoticeIcon = returnNotice?.icon
-  const isSubmittingForm = isSubmitting || isRedirecting
   const startItem =
     pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1
   const endItem = Math.min(
@@ -310,84 +257,19 @@ function FundingContent() {
 
       <Card className='border-border/80 bg-card shadow-none'>
         <CardHeader className='border-b border-border/60 pb-4'>
-          <CardTitle className='font-heading text-lg font-semibold'>
-            Give Fund
-          </CardTitle>
+          <CardTitle className='font-heading text-lg font-semibold'>Give Fund</CardTitle>
           <CardDescription>
             Enter a BDT amount to continue to Stripe Hosted Checkout.
           </CardDescription>
         </CardHeader>
-
         <CardContent className='pt-6'>
-          <form onSubmit={onSubmit} className='space-y-5' noValidate>
-            <div className='max-w-md space-y-2'>
-              <Label htmlFor='funding-amount'>Funding Amount (BDT)</Label>
-              <div className='relative'>
-                <span
-                  className='pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-muted-foreground'
-                  aria-hidden='true'
-                >
-                  ৳
-                </span>
-                <Input
-                  id='funding-amount'
-                  type='number'
-                  inputMode='decimal'
-                  min={MIN_FUNDING_AMOUNT}
-                  step='0.01'
-                  placeholder='50.00'
-                  className='h-11 pl-8 text-base tabular-nums'
-                  aria-invalid={Boolean(errors.amount)}
-                  aria-describedby={
-                    errors.amount
-                      ? 'funding-amount-hint funding-amount-error'
-                      : 'funding-amount-hint'
-                  }
-                  disabled={isSubmittingForm}
-                  required
-                  {...register('amount', { valueAsNumber: true })}
-                />
-              </div>
-              <p
-                id='funding-amount-hint'
-                className='text-xs text-muted-foreground'
-              >
-                Minimum funding amount is ৳{MIN_FUNDING_AMOUNT}. Up to 2 decimal
-                places.
-              </p>
-              <FormFieldError
-                id='funding-amount-error'
-                message={errors.amount?.message}
-              />
-            </div>
-
-            <div className='flex justify-end border-t border-border/60 pt-4'>
-              <Button
-                type='submit'
-                size='lg'
-                className='h-10 gap-2 px-4'
-                disabled={isSubmittingForm}
-                aria-busy={isSubmittingForm}
-              >
-                {isSubmittingForm ? (
-                  <>
-                    <LoaderCircle
-                      className='size-4 animate-spin'
-                      aria-hidden='true'
-                    />
-                    {isRedirecting
-                      ? 'Redirecting to Stripe...'
-                      : 'Starting Checkout...'}
-                  </>
-                ) : (
-                  <>
-                    <CreditCard className='size-4' aria-hidden='true' />
-                    Give Fund
-                  </>
-                )}
+          <FundingCheckoutDialog
+            trigger={
+              <Button size='lg' className='h-10 gap-2 px-4'>
+                Give Fund
               </Button>
-            </div>
-          </form>
+            }
+          />
         </CardContent>
       </Card>
 
