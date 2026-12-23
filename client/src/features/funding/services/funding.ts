@@ -10,7 +10,7 @@ import type {
   FundingHistoryResponse,
 } from '@/types/funding'
 
-const FUNDING_API_URL = `${API_BASE_URL.replace(/\/$/, '')}/funding`
+const FUNDING_API_URL = `${API_BASE_URL}/funding`
 
 export class FundingApiError extends Error {
   constructor(

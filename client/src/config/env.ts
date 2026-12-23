@@ -14,8 +14,9 @@ const productionApiBaseUrl =
     ? undefined
     : configuredApiBaseUrl;
 
-export const API_BASE_URL =
+export const API_BASE_URL = (
   productionApiBaseUrl ||
   (isProduction
     ? "https://rokto-bondhu-server.vercel.app/api/v1"
-    : "http://localhost:5000/api/v1");
+    : "http://localhost:5000/api/v1")
+).replace(/\/+$/, "");

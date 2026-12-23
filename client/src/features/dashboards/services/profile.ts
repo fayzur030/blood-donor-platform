@@ -3,7 +3,7 @@ import { apiFetch } from '@/lib/api'
 import type { ApiResponse } from '@/types/api'
 import type { OwnProfile, UpdateOwnProfileInput } from '@/types/user'
 
-const OWN_PROFILE_URL = `${API_BASE_URL.replace(/\/$/, '')}/users/profile`
+const OWN_PROFILE_URL = `${API_BASE_URL}/users/profile`
 
 export class ProfileApiError extends Error {
   constructor(message: string, readonly statusCode: number) {

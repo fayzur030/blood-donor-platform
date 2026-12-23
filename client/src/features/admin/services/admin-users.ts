@@ -8,7 +8,7 @@ import type {
 } from '@/types/admin'
 import type { AccountStatus, DashboardRole } from '@/types/user'
 
-const ADMIN_USERS_API_URL = `${API_BASE_URL.replace(/\/$/, '')}/admin/users`
+const ADMIN_USERS_API_URL = `${API_BASE_URL}/admin/users`
 
 export class AdminUserApiError extends Error {
   constructor(

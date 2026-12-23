@@ -3,7 +3,7 @@ import { apiFetch } from '@/lib/api'
 import type { ApiResponse } from '@/types/api'
 import type { AdminDashboardStats } from '@/types/admin'
 
-const ADMIN_DASHBOARD_STATS_URL = `${API_BASE_URL.replace(/\/$/, '')}/admin/dashboard-stats`
+const ADMIN_DASHBOARD_STATS_URL = `${API_BASE_URL}/admin/dashboard-stats`
 
 export class AdminDashboardApiError extends Error {
   constructor(message: string) {

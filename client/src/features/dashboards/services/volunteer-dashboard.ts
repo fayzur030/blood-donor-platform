@@ -3,7 +3,7 @@ import { apiFetch } from '@/lib/api'
 import type { ApiResponse } from '@/types/api'
 import type { VolunteerDashboardData } from '@/types/dashboard'
 
-const VOLUNTEER_DASHBOARD_URL = `${API_BASE_URL.replace(/\/$/, '')}/dashboard/volunteer`
+const VOLUNTEER_DASHBOARD_URL = `${API_BASE_URL}/dashboard/volunteer`
 
 export class VolunteerDashboardApiError extends Error {
   constructor(message: string) {

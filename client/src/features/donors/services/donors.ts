@@ -4,7 +4,7 @@ import type {
   DonorSearchResult,
 } from '@/types/donor'
 
-const DONOR_SEARCH_URL = `${API_BASE_URL.replace(/\/$/, '')}/donors/search`
+const DONOR_SEARCH_URL = `${API_BASE_URL}/donors/search`
 
 interface DonorSearchApiResponse {
   success: boolean

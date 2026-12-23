@@ -35,8 +35,7 @@ export function PublicNavbar({ className }: PublicNavbarProps) {
     }
 
     const controller = new AbortController()
-    const apiBase = API_BASE_URL.replace(/\/$/, '')
-    apiFetch(`${apiBase}/users/profile`, {
+    apiFetch(`${API_BASE_URL}/users/profile`, {
       credentials: 'include',
       signal: controller.signal,
     })

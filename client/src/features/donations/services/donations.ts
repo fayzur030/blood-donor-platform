@@ -11,7 +11,7 @@ import type {
   UpdateDonationRequestInput,
 } from '@/types/donation'
 
-const DONATIONS_API_URL = `${API_BASE_URL.replace(/\/$/, '')}/donations`
+const DONATIONS_API_URL = `${API_BASE_URL}/donations`
 
 export class DonationRequestApiError extends Error {
   constructor(
