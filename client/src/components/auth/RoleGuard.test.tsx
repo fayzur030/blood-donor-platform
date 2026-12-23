@@ -78,6 +78,32 @@ describe('RoleGuard', () => {
     expect(mockReplace).not.toHaveBeenCalled()
   })
 
+  it('prevents inactive users from accessing protected content', () => {
+    setDashboardState({
+      role: 'donor',
+      profile: {
+        avatar: null,
+        bloodGroup: null,
+        district: null,
+        upazila: null,
+        role: 'donor',
+        status: 'blocked',
+      },
+    })
+
+    render(
+      <RoleGuard allowedRoles={['donor']} requireActiveRoles={['donor']}>
+        <p>Protected content</p>
+      </RoleGuard>
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Your active account is required to access this dashboard.'
+    )
+    expect(screen.queryByText('Protected content')).not.toBeInTheDocument()
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
   it('redirects users with the wrong role to the dashboard', async () => {
     setDashboardState({ role: 'donor' })
 
