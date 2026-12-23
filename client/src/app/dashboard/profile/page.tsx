@@ -385,73 +385,75 @@ function ProfileManagementContent() {
                   )}
                 </div>
 
-                <div className='space-y-2'>
-                  <Label htmlFor='profile-district'>District</Label>
-                  {isEditing ? (
-                    <Select
-                      value={district}
-                      onValueChange={(value) => {
-                        setDistrict(value ?? '')
-                        setUpazila('')
-                        setFieldErrors((current) => ({
-                          ...current,
-                          district: undefined,
-                          upazila: undefined,
-                        }))
-                      }}
-                      disabled={isSubmitting}
-                    >
-                      <SelectTrigger
-                        id='profile-district'
-                        className='min-h-11 sm:min-h-8'
-                        aria-invalid={Boolean(fieldErrors.district)}
+                <div className='grid grid-cols-2 gap-5 sm:col-span-2'>
+                  <div className='space-y-2'>
+                    <Label htmlFor='profile-district'>District</Label>
+                    {isEditing ? (
+                      <Select
+                        value={district}
+                        onValueChange={(value) => {
+                          setDistrict(value ?? '')
+                          setUpazila('')
+                          setFieldErrors((current) => ({
+                            ...current,
+                            district: undefined,
+                            upazila: undefined,
+                          }))
+                        }}
+                        disabled={isSubmitting}
                       >
-                        <SelectValue placeholder='Select district' />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {BANGLADESH_DISTRICTS.map((item) => (
-                          <SelectItem key={item.name} value={item.name}>
-                            {item.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input id='profile-district' value={profile.district ?? 'Not set'} disabled />
-                  )}
-                  <FormFieldError id='profile-district-error' message={fieldErrors.district} />
-                </div>
+                        <SelectTrigger
+                          id='profile-district'
+                          className='min-h-11 w-full sm:min-h-8'
+                          aria-invalid={Boolean(fieldErrors.district)}
+                        >
+                          <SelectValue placeholder='Select district' />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {BANGLADESH_DISTRICTS.map((item) => (
+                            <SelectItem key={item.name} value={item.name}>
+                              {item.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input id='profile-district' value={profile.district ?? 'Not set'} disabled />
+                    )}
+                    <FormFieldError id='profile-district-error' message={fieldErrors.district} />
+                  </div>
 
-                <div className='space-y-2'>
-                  <Label htmlFor='profile-upazila'>Upazila</Label>
-                  {isEditing ? (
-                    <Select
-                      value={upazila}
-                      onValueChange={(value) => {
-                        setUpazila(value ?? '')
-                        setFieldErrors((current) => ({ ...current, upazila: undefined }))
-                      }}
-                      disabled={!district || isSubmitting}
-                    >
-                      <SelectTrigger
-                        id='profile-upazila'
-                        className='min-h-11 sm:min-h-8'
-                        aria-invalid={Boolean(fieldErrors.upazila)}
+                  <div className='space-y-2'>
+                    <Label htmlFor='profile-upazila'>Upazila</Label>
+                    {isEditing ? (
+                      <Select
+                        value={upazila}
+                        onValueChange={(value) => {
+                          setUpazila(value ?? '')
+                          setFieldErrors((current) => ({ ...current, upazila: undefined }))
+                        }}
+                        disabled={!district || isSubmitting}
                       >
-                        <SelectValue placeholder='Select upazila' />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableUpazilas.map((item) => (
-                          <SelectItem key={item} value={item}>
-                            {item}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input id='profile-upazila' value={profile.upazila ?? 'Not set'} disabled />
-                  )}
-                  <FormFieldError id='profile-upazila-error' message={fieldErrors.upazila} />
+                        <SelectTrigger
+                          id='profile-upazila'
+                          className='min-h-11 w-full sm:min-h-8'
+                          aria-invalid={Boolean(fieldErrors.upazila)}
+                        >
+                          <SelectValue placeholder='Select upazila' />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableUpazilas.map((item) => (
+                            <SelectItem key={item} value={item}>
+                              {item}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input id='profile-upazila' value={profile.upazila ?? 'Not set'} disabled />
+                    )}
+                    <FormFieldError id='profile-upazila-error' message={fieldErrors.upazila} />
+                  </div>
                 </div>
               </div>
 
