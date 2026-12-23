@@ -1,3 +1,5 @@
+import type { Pagination } from '@/types/api'
+
 export type FundingStatus = 'pending' | 'completed' | 'canceled' | 'failed'
 
 export type CancellationOutcome =
@@ -14,16 +16,9 @@ export interface FundingRecord {
   createdAt?: string
 }
 
-export interface FundingPagination {
-  page: number
-  limit: number
-  total: number
-  totalPages: number
-}
-
 export interface FundingHistoryResponse {
   fundings: FundingRecord[]
-  pagination: FundingPagination
+  pagination: Pagination
 }
 
 export interface CheckoutResponse {

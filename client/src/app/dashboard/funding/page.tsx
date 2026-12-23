@@ -62,11 +62,9 @@ import {
   formatFundingDate,
   FundingStatusBadge,
 } from '@/features/funding/components/funding-presentation'
-import type {
-  FundingPagination,
-  FundingRecord,
-} from '@/features/funding/types'
+import type { FundingRecord } from '@/features/funding/types'
 import { cn } from '@/lib/utils'
+import type { Pagination } from '@/types/api'
 
 const PAGE_LIMIT = 10
 
@@ -95,7 +93,7 @@ function FundingContent() {
   const checkoutStatus = searchParams.get('checkout')
 
   const [fundings, setFundings] = useState<FundingRecord[]>([])
-  const [pagination, setPagination] = useState<FundingPagination>({
+  const [pagination, setPagination] = useState<Pagination>({
     page: 1,
     limit: PAGE_LIMIT,
     total: 0,

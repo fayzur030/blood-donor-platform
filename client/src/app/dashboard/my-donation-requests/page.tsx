@@ -54,6 +54,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import type { Pagination } from '@/types/api'
 import type { DonationRequestStatus } from '@/features/dashboards/types'
 import {
   EmptyState,
@@ -70,7 +71,6 @@ import {
 import {
   API_TO_DISPLAY_STATUS,
   DISPLAY_TO_API_STATUS,
-  type DonationRequestPagination,
   type DonationRequestRecord,
 } from '@/features/donations/types'
 
@@ -114,7 +114,7 @@ function MyDonationRequestsContent() {
   const [page, setPage] = useState(1)
   const [reloadKey, setReloadKey] = useState(0)
   const [requests, setRequests] = useState<DonationRequestRecord[]>([])
-  const [pagination, setPagination] = useState<DonationRequestPagination>({
+  const [pagination, setPagination] = useState<Pagination>({
     page: 1,
     limit: PAGE_LIMIT,
     total: 0,

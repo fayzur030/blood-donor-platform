@@ -1,4 +1,4 @@
-﻿export type BloodGroup = 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-'
+﻿import type { BloodGroup } from '@/types/user'
 
 export const BLOOD_GROUPS: readonly BloodGroup[] = [
   'A+',

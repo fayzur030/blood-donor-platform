@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
+import type { ApiResponse } from '@/types/api'
 import type { DashboardProfile } from '../types'
 
 const OWN_PROFILE_URL = `${API_BASE_URL.replace(/\/$/, '')}/users/profile`
@@ -13,12 +14,6 @@ export interface UpdateOwnProfileInput {
   avatar: string | null
   district: string
   upazila: string
-}
-
-interface ApiResponse<T> {
-  success: boolean
-  message?: string
-  data?: T
 }
 
 export class ProfileApiError extends Error {

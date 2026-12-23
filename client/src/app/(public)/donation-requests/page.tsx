@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import type { Pagination } from '@/types/api'
 import {
   EmptyState,
   RequestStatusBadge,
@@ -35,7 +36,6 @@ import {
 } from '@/features/donations/services/donations'
 import {
   API_TO_DISPLAY_STATUS,
-  type DonationRequestPagination,
   type PublicDonationRequestRecord,
 } from '@/features/donations/types'
 
@@ -45,7 +45,7 @@ export default function DonationRequestsPage() {
   const [page, setPage] = useState(1)
   const [reloadKey, setReloadKey] = useState(0)
   const [requests, setRequests] = useState<PublicDonationRequestRecord[]>([])
-  const [pagination, setPagination] = useState<DonationRequestPagination>({
+  const [pagination, setPagination] = useState<Pagination>({
     page: 1,
     limit: PAGE_LIMIT,
     total: 0,

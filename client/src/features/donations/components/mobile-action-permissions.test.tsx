@@ -5,10 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AllUsersPage from '@/app/dashboard/all-users/page'
 import type { ManagedUserItem } from '@/features/dashboards/types'
 import { RequestWorkQueue } from './request-work-queue'
-import type {
-  DonationRequestRecord,
-  DonationRequestPagination,
-} from '@/features/donations/types'
+import type { Pagination } from '@/types/api'
+import type { DonationRequestRecord } from '@/features/donations/types'
 
 const {
   mockReplace,
@@ -104,7 +102,7 @@ const request: DonationRequestRecord = {
   status: 'pending',
 }
 
-const pagination: DonationRequestPagination = {
+const pagination: Pagination = {
   page: 1,
   limit: 10,
   total: 1,

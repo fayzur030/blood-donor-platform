@@ -57,6 +57,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import type { Pagination } from '@/types/api'
 import type {
   AccountStatus,
   DashboardRole,
@@ -72,7 +73,6 @@ import {
   getAllUsers,
   updateUserRole,
   updateUserStatus,
-  type AdminUsersPagination,
 } from '@/features/admin/services/admin-users'
 
 const STATUS_FILTERS: Array<'all' | AccountStatus> = [
@@ -243,7 +243,7 @@ function AllUsersContent() {
   const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>('all')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
-  const [pagination, setPagination] = useState<AdminUsersPagination>({
+  const [pagination, setPagination] = useState<Pagination>({
     page: 1,
     limit: DEFAULT_PAGE_SIZE,
     total: 0,

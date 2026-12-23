@@ -1,9 +1,4 @@
-interface ApiResponse<T> {
-  success: boolean
-  message?: string
-  errors?: Record<string, string>
-  data?: T
-}
+import type { ApiResponse } from '@/types/api'
 
 export async function parseApiResponse<T>(
   response: Response,

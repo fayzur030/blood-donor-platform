@@ -1,10 +1,10 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
 import { parseApiResponse } from '@/lib/api-response'
+import type { Pagination } from '@/types/api'
 
 import type {
   DonationRequestApiStatus,
-  DonationRequestPagination,
   DonationRequestRecord,
   PublicDonationRequestsResponse,
 } from '../types'
@@ -27,7 +27,7 @@ export type UpdateDonationRequestInput = CreateDonationRequestInput
 
 export interface MyDonationRequestsResponse {
   requests: DonationRequestRecord[]
-  pagination: DonationRequestPagination
+  pagination: Pagination
 }
 
 export interface ListMyDonationRequestsParams {

@@ -1,7 +1,5 @@
-import {
-  BLOOD_GROUPS,
-  type BloodGroup,
-} from '@shared/bangladesh-locations'
+import { BLOOD_GROUPS } from '@shared/bangladesh-locations'
+import type { BloodGroup } from '@/types/user'
 
 export { BLOOD_GROUPS, type BloodGroup }
 

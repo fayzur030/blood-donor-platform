@@ -44,11 +44,11 @@ import {
   FundingStatusBadge,
 } from '@/features/funding/components/funding-presentation'
 import type {
-  FundingPagination,
   FundingRecord,
   FundingStatus,
 } from '@/features/funding/types'
 import { cn } from '@/lib/utils'
+import type { Pagination } from '@/types/api'
 
 const STATUS_FILTERS: Array<'all' | FundingStatus> = [
   'all',
@@ -85,7 +85,7 @@ function FundingHistoryContent() {
   const [statusFilter, setStatusFilter] = useState<'all' | FundingStatus>('all')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
-  const [pagination, setPagination] = useState<FundingPagination>({
+  const [pagination, setPagination] = useState<Pagination>({
     page: 1,
     limit: DEFAULT_PAGE_SIZE,
     total: 0,

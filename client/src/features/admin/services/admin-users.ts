@@ -1,6 +1,7 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
 import { parseApiResponse } from '@/lib/api-response'
+import type { Pagination } from '@/types/api'
 import type {
   AccountStatus,
   DashboardRole,
@@ -9,14 +10,7 @@ import type {
 
 const ADMIN_USERS_API_URL = `${API_BASE_URL.replace(/\/$/, '')}/admin/users`
 
-export interface AdminUsersPagination {
-  page: number
-  limit: number
-  total: number
-  totalPages: number
-}
-
-export interface AdminUsersPage extends AdminUsersPagination {
+export interface AdminUsersPage extends Pagination {
   users: ManagedUserItem[]
 }
 

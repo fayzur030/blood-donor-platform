@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
+import type { ApiResponse } from '@/types/api'
 
 const ADMIN_DASHBOARD_STATS_URL = `${API_BASE_URL.replace(/\/$/, '')}/admin/dashboard-stats`
 
@@ -16,12 +17,6 @@ export interface AdminDashboardStats {
     count: number
   }>
   totalFunding: number | null
-}
-
-interface ApiResponse<T> {
-  success: boolean
-  message?: string
-  data?: T
 }
 
 export class AdminDashboardApiError extends Error {

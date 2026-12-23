@@ -76,7 +76,6 @@ import {
   API_TO_DISPLAY_STATUS,
   DISPLAY_TO_API_STATUS,
   type DonationRequestApiStatus,
-  type DonationRequestPagination,
   type DonationRequestRecord,
 } from '@/features/donations/types'
 import {
@@ -85,6 +84,7 @@ import {
   getBloodGroupAccessibleLabel,
 } from '@/lib/blood-groups'
 import { cn } from '@/lib/utils'
+import type { Pagination } from '@/types/api'
 
 type StatusFilter = 'All' | DonationRequestStatus
 type BloodGroupFilter = 'All' | (typeof BLOOD_GROUPS)[number]
@@ -462,7 +462,7 @@ export function RequestWorkQueue({
   const [page, setPage] = useState(1)
   const [reloadKey, setReloadKey] = useState(0)
   const [requests, setRequests] = useState<DonationRequestRecord[]>([])
-  const [pagination, setPagination] = useState<DonationRequestPagination>({
+  const [pagination, setPagination] = useState<Pagination>({
     page: 1,
     limit: pageSize,
     total: 0,

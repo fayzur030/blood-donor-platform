@@ -1,4 +1,5 @@
 import type { DonationRequestStatus } from '@/features/dashboards/types'
+import type { Pagination } from '@/types/api'
 
 export type DonationRequestApiStatus =
   | 'pending'
@@ -39,14 +40,7 @@ export interface PublicDonationRequestRecord {
 
 export interface PublicDonationRequestsResponse {
   requests: PublicDonationRequestRecord[]
-  pagination: DonationRequestPagination
-}
-
-export interface DonationRequestPagination {
-  page: number
-  limit: number
-  total: number
-  totalPages: number
+  pagination: Pagination
 }
 
 export const DISPLAY_TO_API_STATUS: Record<

@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/config/env";
+import type { ApiResponse } from "@/types/api";
 
 export interface RegisterAccountInput {
   name: string;
@@ -8,12 +9,6 @@ export interface RegisterAccountInput {
   bloodGroup: string;
   district: string;
   upazila: string;
-}
-
-interface ApiResponse<T> {
-  success: boolean;
-  message?: string;
-  data?: T;
 }
 
 export class RegistrationApiError extends Error {
