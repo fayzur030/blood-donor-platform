@@ -72,7 +72,7 @@ export function PublicDonationRequestCard({
           href={`/donation-requests/${request.id}`}
           className={cn(
             buttonVariants({ variant: 'outline' }),
-            'public-donation-card-action home-hover-button mt-6 w-full justify-center gap-2 border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground py-4.5 '
+            'public-donation-card-action home-hover-button mt-6 w-full justify-center gap-2 border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground dark:hover:bg-primary dark:hover:text-primary-foreground py-4.5'
           )}
         >
           View Details
