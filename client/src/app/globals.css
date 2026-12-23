@@ -305,3 +305,113 @@
     transform: translate3d(-50%, 0, 0);
   }
 }
+
+.home-motion-ready .home-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 560ms cubic-bezier(0.2, 0.7, 0.25, 1),
+    transform 560ms cubic-bezier(0.2, 0.7, 0.25, 1);
+}
+
+.home-motion-ready .home-reveal.home-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.home-motion-ready [data-home-delay='1'] {
+  transition-delay: 100ms;
+}
+
+.home-motion-ready [data-home-delay='2'] {
+  transition-delay: 180ms;
+}
+
+.home-motion-ready .home-reveal-stagger > .home-reveal:nth-child(2) {
+  transition-delay: 70ms;
+}
+
+.home-motion-ready .home-reveal-stagger > .home-reveal:nth-child(3) {
+  transition-delay: 140ms;
+}
+
+.home-motion-ready .home-reveal-stagger > .home-reveal:nth-child(4) {
+  transition-delay: 210ms;
+}
+
+.home-motion-ready .home-reveal-stagger > .home-reveal:nth-child(5) {
+  transition-delay: 280ms;
+}
+
+.home-motion-ready .home-reveal-stagger > .home-reveal:nth-child(6) {
+  transition-delay: 350ms;
+}
+
+.home-hover-lift {
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.home-motion-root .home-hover-lift:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 14px 32px -24px var(--primary);
+}
+
+.home-hover-button {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease,
+    background-color 180ms ease;
+}
+
+.home-hover-button:hover {
+  transform: translate3d(0, -1px, 0);
+}
+
+.home-hero-image {
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.25, 1);
+}
+
+.home-hero-visual:hover .home-hero-image {
+  transform: scale(1.025);
+}
+
+.home-hero-glow {
+  animation: home-glow-drift 8s ease-in-out infinite alternate;
+}
+
+@keyframes home-glow-drift {
+  from {
+    opacity: 0.65;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-motion-root *,
+  .home-motion-root *::before,
+  .home-motion-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .home-motion-root .home-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .home-motion-root .home-hover-lift:hover,
+  .home-motion-root .home-hover-button:hover,
+  .home-motion-root .home-hero-visual:hover .home-hero-image {
+    transform: none !important;
+  }
+}

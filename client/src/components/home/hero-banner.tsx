@@ -17,7 +17,7 @@ export function HeroBanner() {
 
       <div className='relative mx-auto grid max-w-350 items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14 lg:px-8 lg:py-20'>
         {/* Hero Content */}
-        <div className='max-w-xl text-left'>
+        <div className='home-reveal max-w-xl text-left'>
           <p className='mb-5 inline-flex items-center gap-2 text-sm font-semibold text-primary sm:text-base'>
             <span aria-hidden='true' className='h-px w-8 bg-primary' />
             Give blood. Be there when it matters.
@@ -43,7 +43,7 @@ export function HeroBanner() {
               href='/search'
               className={cn(
                 buttonVariants({ size: 'lg' }),
-                'h-12 justify-center gap-2 rounded-lg px-6 text-base font-semibold shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+                'home-hover-button h-12 justify-center gap-2 rounded-lg px-6 text-base font-semibold shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
               )}
             >
               <Search className='size-4.5' aria-hidden='true' />
@@ -54,7 +54,7 @@ export function HeroBanner() {
               href='/register'
               className={cn(
                 buttonVariants({ variant: 'outline', size: 'lg' }),
-                'h-12 justify-center gap-2 rounded-lg border-primary/40 bg-background px-6 text-base font-semibold text-primary shadow-none hover:bg-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+                'home-hover-button h-12 justify-center gap-2 rounded-lg border-primary/40 bg-background px-6 text-base font-semibold text-primary shadow-none hover:bg-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
               )}
             >
               <UserRoundPlus className='size-4.5' aria-hidden='true' />
@@ -64,9 +64,9 @@ export function HeroBanner() {
         </div>
 
         {/* Hero Image */}
-        <div className='relative mx-auto w-full max-w-155 lg:ml-auto'>
+        <div className='home-reveal home-hero-visual relative mx-auto w-full max-w-155 lg:ml-auto' data-home-delay='1'>
           {/* Soft Image Glow */}
-          <div className='absolute -inset-3 -z-10 rounded-[2rem] bg-primary/10 blur-xl sm:-inset-5' />
+          <div className='home-hero-glow absolute -inset-3 -z-10 rounded-[2rem] bg-primary/10 blur-xl sm:-inset-5' />
 
           <div className='relative aspect-5/4 overflow-hidden rounded-[1.5rem] border border-border/70 bg-muted shadow-sm sm:aspect-[1.12/1] sm:rounded-[2rem]'>
             <Image
@@ -75,7 +75,7 @@ export function HeroBanner() {
               fill
               priority
               sizes='(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 52vw'
-              className='object-cover object-[72%_center]'
+              className='home-hero-image object-cover object-[72%_center]'
             />
           </div>
         </div>

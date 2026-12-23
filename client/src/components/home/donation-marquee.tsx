@@ -19,7 +19,7 @@ export function DonationMarquee() {
   return (
     <section
       aria-labelledby='donation-marquee-title'
-      className='bg-background'
+      className='home-reveal bg-background'
     >
       <div className='mx-auto w-full max-w-350 px-4 sm:px-6 lg:px-8'>
         <h2 id='donation-marquee-title' className='sr-only'>

@@ -36,7 +36,7 @@ export function HomeSections() {
         className='border-t border-border/60 bg-muted/20 py-14 sm:py-18 lg:py-22'
       >
         <div className='mx-auto w-full max-w-350 px-4 sm:px-6 lg:px-8'>
-          <div className='max-w-2xl'>
+          <div className='home-reveal max-w-2xl'>
             <h2
               id='featured-title'
               className='font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'
@@ -48,12 +48,12 @@ export function HomeSections() {
             </p>
           </div>
 
-          <div className='mt-8 grid gap-4 md:grid-cols-3'>
+          <div className='home-reveal-stagger mt-8 grid gap-4 md:grid-cols-3'>
             {FEATURED_LINKS.map(
               ({ title, description, href, label, icon: Icon }) => (
                 <article
                   key={href}
-                  className='flex h-full flex-col rounded-xl border border-border/80 bg-card p-5 sm:p-6'
+                  className='home-reveal home-hover-lift flex h-full flex-col rounded-xl border border-border/80 bg-card p-5 sm:p-6'
                 >
                   <span className='flex size-10 items-center justify-center rounded-lg bg-accent text-primary'>
                     <Icon className='size-5' aria-hidden='true' />
@@ -68,7 +68,7 @@ export function HomeSections() {
                     href={href}
                     className={cn(
                       buttonVariants({ variant: 'ghost', size: 'sm' }),
-                      'mt-4 -ml-2 w-fit gap-2 text-primary hover:text-primary'
+                      'home-hover-button mt-4 -ml-2 w-fit gap-2 text-primary hover:text-primary'
                     )}
                   >
                     {label}

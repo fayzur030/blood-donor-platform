@@ -101,7 +101,7 @@ export function DonationFactsGrid() {
           Blood donation facts at a glance
         </h2>
 
-        <div className='grid grid-cols-1 items-stretch gap-0 overflow-hidden rounded-xl border border-border/60 md:grid-cols-2 lg:grid-cols-3'>
+        <div className='home-reveal-stagger grid grid-cols-1 items-stretch gap-0 overflow-hidden rounded-xl border border-border/60 md:grid-cols-2 lg:grid-cols-3'>
           {GRID_CELLS.map((cell) =>
             cell.kind === 'card' ? (
               <FactCard key={cell.id} cell={cell} />
@@ -119,7 +119,7 @@ function FactCard({ cell }: { cell: Extract<GridCell, { kind: 'card' }> }) {
   return (
     <article
       id={cell.id}
-      className='flex h-full scroll-mt-32 flex-col justify-between gap-8 bg-background p-6 sm:p-10 lg:p-12'
+      className='home-reveal flex h-full scroll-mt-32 flex-col justify-between gap-8 bg-background p-6 transition-colors duration-200 hover:bg-muted/20 sm:p-10 lg:p-12'
     >
       <div>
         <h3 className='font-heading text-h3 font-semibold text-balance text-foreground'>
@@ -149,7 +149,7 @@ function FactCard({ cell }: { cell: Extract<GridCell, { kind: 'card' }> }) {
             variant: cell.tone === 'primary' ? 'default' : 'secondary',
             size: 'lg',
           }),
-          'h-11 w-fit gap-2.5 rounded-md px-5 text-label font-semibold shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+          'home-hover-button h-11 w-fit gap-2.5 rounded-md px-5 text-label font-semibold shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
         )}
       >
         {cell.actionLabel}
@@ -161,13 +161,13 @@ function FactCard({ cell }: { cell: Extract<GridCell, { kind: 'card' }> }) {
 
 function PhotoCell({ cell }: { cell: Extract<GridCell, { kind: 'photo' }> }) {
   return (
-    <div className='relative min-h-[280px] overflow-hidden bg-muted'>
+    <div className='home-reveal group relative min-h-[280px] overflow-hidden bg-muted'>
       <Image
         src={cell.src}
         alt={cell.alt}
         fill
         sizes='(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw'
-        className='object-cover object-center'
+        className='object-cover object-center transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none'
       />
     </div>
   )

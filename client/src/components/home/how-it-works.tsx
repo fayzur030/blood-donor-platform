@@ -48,7 +48,7 @@ export function HowItWorks() {
       className='border-t border-border/60 bg-muted/20 py-14 sm:py-18 lg:py-22'
     >
       <div className='mx-auto w-full max-w-350 px-4 sm:px-6 lg:px-8'>
-        <div className='text-center'>
+        <div className='home-reveal text-center'>
           <h2
             id='how-it-works-title'
             className='font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'
@@ -77,7 +77,7 @@ export function HowItWorks() {
             <div
               role='group'
               aria-label='Donation journey steps'
-              className='grid gap-3 md:grid-cols-4 md:gap-5'
+              className='home-reveal-stagger grid gap-3 md:grid-cols-4 md:gap-5'
             >
               {HOW_IT_WORKS_STEPS.map(
                 ({ title, icon: Icon }, index) => {
@@ -87,7 +87,7 @@ export function HowItWorks() {
                     <div
                       key={title}
                       className={cn(
-                        'relative pb-5 last:pb-0 md:pb-0',
+                        'home-reveal relative pb-5 last:pb-0 md:pb-0',
                         index < HOW_IT_WORKS_STEPS.length - 1 &&
                           'after:absolute after:top-10 after:bottom-0 after:left-5 after:w-px after:bg-border md:after:hidden'
                       )}

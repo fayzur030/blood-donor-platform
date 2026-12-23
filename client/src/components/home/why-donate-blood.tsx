@@ -34,7 +34,7 @@ export function WhyDonateBlood() {
       className='border-t border-border/60 bg-muted/20 py-14 sm:py-18 lg:py-22'
     >
       <div className='mx-auto w-full max-w-350 px-4 sm:px-6 lg:px-8'>
-        <div className='text-center'>
+        <div className='home-reveal text-center'>
           <h2
             id='why-donate-blood-title'
             className='font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'
@@ -46,9 +46,9 @@ export function WhyDonateBlood() {
           </p>
         </div>
 
-        <div className='mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-10'>
+        <div className='home-reveal-stagger mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-10'>
           {DONATION_REASONS.map(({ title, description, icon: Icon }) => (
-            <article key={title} className='text-left'>
+            <article key={title} className='home-reveal home-hover-lift rounded-xl p-4 text-left'>
               <span className='flex size-10 items-center justify-center rounded-lg bg-accent text-primary'>
                 <Icon className='size-5' aria-hidden='true' />
               </span>

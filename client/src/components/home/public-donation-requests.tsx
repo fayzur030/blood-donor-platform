@@ -44,7 +44,7 @@ export function PublicDonationRequests() {
     >
       <div className='mx-auto w-full max-w-350 px-4 sm:px-6 lg:px-8'>
         <div className='flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between'>
-          <div className='max-w-2xl'>
+          <div className='home-reveal max-w-2xl'>
             <h2
               id='homepage-requests-title'
               className='font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'
@@ -57,7 +57,7 @@ export function PublicDonationRequests() {
           </div>
           <Link
             href='/donation-requests'
-            className={cn(buttonVariants({ variant: 'outline' }), 'w-fit gap-2')}
+            className={cn(buttonVariants({ variant: 'outline' }), 'home-reveal home-hover-button w-fit gap-2')}
           >
             Browse all requests
             <ArrowRight className='size-4' aria-hidden='true' />
@@ -77,9 +77,9 @@ export function PublicDonationRequests() {
             There are no pending requests at the moment.
           </p>
         ) : (
-          <ul className='mt-8 grid list-none gap-4 p-0 md:grid-cols-2 xl:grid-cols-3'>
+          <ul className='home-reveal-stagger mt-8 grid list-none gap-4 p-0 md:grid-cols-2 xl:grid-cols-3'>
             {requests.map((request) => (
-              <li key={request.id} className='h-full'>
+              <li key={request.id} className='home-reveal h-full'>
                 <PublicDonationRequestCard request={request} />
               </li>
             ))}
