@@ -33,7 +33,7 @@ export function RoktoBondhuBrand({ size = 'default' }: RoktoBondhuBrandProps) {
           Rokto<span className='text-primary'>Bondhu</span>
         </span>
         <span
-          className={`block text-muted-foreground ${compact ? 'mt-0.5 text-[0.65rem]' : 'mt-1.5 text-sm'}`}
+          className={`block text-muted-foreground ${compact ? 'mt-0.5 text-[0.65rem] lg:mt-' : 'mt-1.5 text-sm'}`}
         >
           Give Blood. Save Lives.
         </span>

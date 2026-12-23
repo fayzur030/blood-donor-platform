@@ -79,7 +79,7 @@ export function Footer() {
           <div className='footer-reveal min-w-0'>
             <Link
               href='/'
-              aria-label='RoktoBondhu — Home'
+              aria-label='RoktoBondhu ? Home'
               className={cn('inline-flex items-center gap-3', FOCUS_RING)}
             >
               <span
@@ -180,7 +180,7 @@ export function Footer() {
         <aside className='footer-reveal mt-10 rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-colors duration-200 hover:border-white/15 hover:bg-white/[0.06] sm:p-8 lg:mt-12 lg:flex lg:items-center lg:justify-between lg:gap-10'>
           <div className='max-w-2xl'>
             <h2 className='font-heading text-h3 font-semibold text-balance text-white'>
-              Be Someone’s Reason to Smile.
+              Be Someone?s Reason to Smile.
             </h2>
             <p className='mt-2 text-body text-pretty text-white/70'>
               Your small act of kindness can make a big difference. Join
@@ -203,8 +203,8 @@ export function Footer() {
 
         {/* Bottom bar */}
         <div className='footer-reveal mt-10 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs leading-5 text-white/60 sm:flex-row sm:items-center sm:justify-between'>
-          <p>© 2026 RoktoBondhu. All rights reserved.</p>
-          <p>Made with ❤️ to connect lives and save lives.</p>
+          <p>? 2026 RoktoBondhu. All rights reserved.</p>
+          <p>Made with ?? to connect lives and save lives.</p>
         </div>
       </div>
     </footer>
@@ -258,7 +258,7 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
   )
 }
 
-/* Social brand marks — Lucide no longer ships brand icons, so we mirror the
+/* Social brand marks ? Lucide no longer ships brand icons, so we mirror the
    inline SVGs already used by the top bar. */
 
 function FacebookIcon({ className }: ComponentPropsWithoutRef<'svg'>) {
