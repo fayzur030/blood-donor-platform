@@ -45,16 +45,14 @@ import { authClient } from '@/lib/auth-client'
 import { apiFetch } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { RequestStatusBadge } from '@/features/dashboards/components/dashboard-shared'
-import type { DashboardRole } from '@/features/dashboards/types'
+import type { DashboardRole } from '@/types/user'
 import {
   confirmDonationInterest,
   DonationRequestApiError,
   getDonationRequest,
 } from '@/features/donations/services/donations'
-import {
-  API_TO_DISPLAY_STATUS,
-  type DonationRequestRecord,
-} from '@/features/donations/types'
+import { API_TO_DISPLAY_STATUS } from '@/features/donations/types'
+import type { DonationRequestRecord } from '@/types/donation'
 
 function DetailItem({
   label,

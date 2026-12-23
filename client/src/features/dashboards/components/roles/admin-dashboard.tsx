@@ -41,8 +41,8 @@ import { DashboardWelcome } from '../dashboard-welcome'
 import {
   AdminDashboardApiError,
   getAdminDashboardStats,
-  type AdminDashboardStats,
 } from '../../services/admin-dashboard'
+import type { AdminDashboardStats } from '@/types/admin'
 import { formatBdtAmount } from '@/features/funding/components/funding-presentation'
 
 export function AdminDashboardHome() {

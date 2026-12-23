@@ -21,6 +21,16 @@ export interface FundingHistoryResponse {
   pagination: Pagination
 }
 
+export interface CreateFundingCheckoutInput {
+  amount: number
+}
+
+export interface FundingHistoryParams {
+  status?: FundingStatus
+  page?: number
+  limit?: number
+}
+
 export interface CheckoutResponse {
   fundingId: string
   checkoutUrl: string

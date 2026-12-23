@@ -58,11 +58,8 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import type { Pagination } from '@/types/api'
-import type {
-  AccountStatus,
-  DashboardRole,
-  ManagedUserItem,
-} from '@/features/dashboards/types'
+import type { ManagedUserItem } from '@/types/admin'
+import type { AccountStatus, DashboardRole } from '@/types/user'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import {
   AccountStatusBadge,

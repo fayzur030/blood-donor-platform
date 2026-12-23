@@ -1,23 +1,9 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
 import type { ApiResponse } from '@/types/api'
+import type { VolunteerDashboardData } from '@/types/dashboard'
 
 const VOLUNTEER_DASHBOARD_URL = `${API_BASE_URL.replace(/\/$/, '')}/dashboard/volunteer`
-
-export interface VolunteerDashboardData {
-  totalFunding: number | null
-  totalDonors: number
-  totalDonationRequests: number
-  requestStatusDistribution: Array<{
-    status: 'pending' | 'inprogress' | 'done' | 'canceled'
-    count: number
-  }>
-  requestCreationByMonth: Array<{
-    year: number
-    month: number
-    count: number
-  }>
-}
 
 export class VolunteerDashboardApiError extends Error {
   constructor(message: string) {

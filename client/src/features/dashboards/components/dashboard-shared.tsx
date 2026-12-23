@@ -13,7 +13,8 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import type { AccountStatus, DonationRequestStatus } from '../types'
+import type { DonationRequestStatus } from '@/types/donation'
+import type { AccountStatus } from '@/types/user'
 
 interface StatCardProps {
   title: string

@@ -13,10 +13,8 @@ import {
 import {
   RequestStatusBadge,
 } from '@/features/dashboards/components/dashboard-shared'
-import {
-  API_TO_DISPLAY_STATUS,
-  type DonationRequestRecord,
-} from '@/features/donations/types'
+import { API_TO_DISPLAY_STATUS } from '@/features/donations/types'
+import type { DonationRequestRecord } from '@/types/donation'
 
 interface ViewDonationRequestDialogProps {
   request: DonationRequestRecord

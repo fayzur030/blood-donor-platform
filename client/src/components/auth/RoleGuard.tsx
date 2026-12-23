@@ -12,7 +12,7 @@ import {
 
 import { Button } from '@/components/ui/button'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
-import type { DashboardRole } from '@/features/dashboards/types'
+import type { DashboardRole } from '@/types/user'
 
 interface RoleGuardProps {
   allowedRoles: DashboardRole[]

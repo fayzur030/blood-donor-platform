@@ -8,7 +8,8 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
-import type { DashboardNavItem, DashboardRole } from './types'
+import type { DashboardRole } from '@/types/user'
+import type { DashboardNavItem } from './types'
 
 export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
   {

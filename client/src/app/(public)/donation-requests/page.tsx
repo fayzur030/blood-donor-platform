@@ -34,10 +34,8 @@ import {
   DonationRequestApiError,
   getPendingDonationRequests,
 } from '@/features/donations/services/donations'
-import {
-  API_TO_DISPLAY_STATUS,
-  type PublicDonationRequestRecord,
-} from '@/features/donations/types'
+import { API_TO_DISPLAY_STATUS } from '@/features/donations/types'
+import type { PublicDonationRequestRecord } from '@/types/donation'
 
 const PAGE_LIMIT = 9
 

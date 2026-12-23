@@ -31,10 +31,7 @@ import {
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import type {
-  DashboardProfile,
-  DashboardUser,
-} from '../../types'
+import type { DashboardProfile, DashboardUser } from '@/types/user'
 import { useDashboard } from '../dashboard-context'
 import {
   AccountStatusBadge,
@@ -48,10 +45,8 @@ import {
   getMyDonationRequests,
   updateDonationRequestStatus,
 } from '@/features/donations/services/donations'
-import {
-  API_TO_DISPLAY_STATUS,
-  type DonationRequestRecord,
-} from '@/features/donations/types'
+import { API_TO_DISPLAY_STATUS } from '@/features/donations/types'
+import type { DonationRequestRecord } from '@/types/donation'
 
 const LATEST_REQUESTS_LIMIT = 50
 const LATEST_REQUESTS_COUNT = 3

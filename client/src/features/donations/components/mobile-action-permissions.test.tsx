@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AllUsersPage from '@/app/dashboard/all-users/page'
-import type { ManagedUserItem } from '@/features/dashboards/types'
+import type { ManagedUserItem } from '@/types/admin'
 import { RequestWorkQueue } from './request-work-queue'
 import type { Pagination } from '@/types/api'
-import type { DonationRequestRecord } from '@/features/donations/types'
+import type { DonationRequestRecord } from '@/types/donation'
 
 const {
   mockReplace,

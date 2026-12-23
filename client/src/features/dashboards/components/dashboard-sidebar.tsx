@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { DASHBOARD_NAV_BY_ROLE, ROLE_META } from '../nav-config'
-import type { DashboardRole } from '../types'
+import type { DashboardRole } from '@/types/user'
 
 interface DashboardSidebarProps {
   role: DashboardRole

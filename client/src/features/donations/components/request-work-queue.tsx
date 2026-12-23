@@ -63,7 +63,6 @@ import {
   EmptyState,
   RequestStatusBadge,
 } from '@/features/dashboards/components/dashboard-shared'
-import type { DonationRequestStatus } from '@/features/dashboards/types'
 import { EditDonationRequestDialog } from '@/features/donations/components/edit-donation-request-dialog'
 import { ViewDonationRequestDialog } from '@/features/donations/components/view-donation-request-dialog'
 import {
@@ -75,9 +74,12 @@ import {
 import {
   API_TO_DISPLAY_STATUS,
   DISPLAY_TO_API_STATUS,
-  type DonationRequestApiStatus,
-  type DonationRequestRecord,
 } from '@/features/donations/types'
+import type {
+  DonationRequestApiStatus,
+  DonationRequestRecord,
+  DonationRequestStatus,
+} from '@/types/donation'
 import {
   BLOOD_GROUPS,
   formatBloodGroup,

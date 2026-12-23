@@ -36,7 +36,7 @@ import {
   DonationRequestApiError,
   updateDonationRequest,
 } from '@/features/donations/services/donations'
-import type { DonationRequestRecord } from '@/features/donations/types'
+import type { DonationRequestRecord } from '@/types/donation'
 
 interface EditDonationRequestDialogProps {
   request: DonationRequestRecord

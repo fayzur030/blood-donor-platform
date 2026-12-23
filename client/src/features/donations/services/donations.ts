@@ -1,41 +1,17 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
 import { parseApiResponse } from '@/lib/api-response'
-import type { Pagination } from '@/types/api'
-
 import type {
+  CreateDonationRequestInput,
   DonationRequestApiStatus,
   DonationRequestRecord,
+  ListMyDonationRequestsParams,
+  MyDonationRequestsResponse,
   PublicDonationRequestsResponse,
-} from '../types'
+  UpdateDonationRequestInput,
+} from '@/types/donation'
 
 const DONATIONS_API_URL = `${API_BASE_URL.replace(/\/$/, '')}/donations`
-
-export interface CreateDonationRequestInput {
-  recipientName: string
-  bloodGroup: string
-  district: string
-  upazila: string
-  hospitalName: string
-  fullAddress: string
-  donationDate: string
-  donationTime: string
-  requestMessage: string
-}
-
-export type UpdateDonationRequestInput = CreateDonationRequestInput
-
-export interface MyDonationRequestsResponse {
-  requests: DonationRequestRecord[]
-  pagination: Pagination
-}
-
-export interface ListMyDonationRequestsParams {
-  status?: DonationRequestApiStatus
-  bloodGroup?: string
-  page?: number
-  limit?: number
-}
 
 export class DonationRequestApiError extends Error {
   constructor(

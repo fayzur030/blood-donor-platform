@@ -28,7 +28,7 @@ import { formatBdtAmount } from '@/features/funding/components/funding-presentat
 import type {
   FundingCheckoutStatusResponse,
   FundingStatus,
-} from '@/features/funding/types'
+} from '@/types/funding'
 
 type VerificationState =
   | { state: 'loading' }

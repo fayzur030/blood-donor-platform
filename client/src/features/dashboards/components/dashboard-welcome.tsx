@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { BloodGroupLabel } from '@/components/shared/blood-group-label'
 import { Card, CardContent } from '@/components/ui/card'
 import { ROLE_META } from '../nav-config'
-import type { DashboardProfile, DashboardRole } from '../types'
+import type { DashboardProfile, DashboardRole } from '@/types/user'
 
 interface DashboardWelcomeProps {
   userName: string

@@ -17,7 +17,7 @@ import type {
   DashboardProfile,
   DashboardRole,
   DashboardUser,
-} from '../types'
+} from '@/types/user'
 
 interface DashboardContextValue {
   user: DashboardUser | null

@@ -55,7 +55,10 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import type { Pagination } from '@/types/api'
-import type { DonationRequestStatus } from '@/features/dashboards/types'
+import type {
+  DonationRequestRecord,
+  DonationRequestStatus,
+} from '@/types/donation'
 import {
   EmptyState,
   RequestStatusBadge,
@@ -68,11 +71,7 @@ import {
   getMyDonationRequests,
   updateDonationRequestStatus,
 } from '@/features/donations/services/donations'
-import {
-  API_TO_DISPLAY_STATUS,
-  DISPLAY_TO_API_STATUS,
-  type DonationRequestRecord,
-} from '@/features/donations/types'
+import { API_TO_DISPLAY_STATUS, DISPLAY_TO_API_STATUS } from '@/features/donations/types'
 
 type StatusFilter = 'All' | DonationRequestStatus
 

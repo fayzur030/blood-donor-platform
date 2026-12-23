@@ -1,15 +1,6 @@
 import { API_BASE_URL } from "@/config/env";
 import type { ApiResponse } from "@/types/api";
-
-export interface RegisterAccountInput {
-  name: string;
-  email: string;
-  password: string;
-  avatar: string;
-  bloodGroup: string;
-  district: string;
-  upazila: string;
-}
+import type { RegisterAccountInput } from "@/types/user";
 
 export class RegistrationApiError extends Error {
   constructor(

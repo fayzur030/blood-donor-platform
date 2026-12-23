@@ -1,20 +1,9 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
 import type { ApiResponse } from '@/types/api'
-import type { DashboardProfile } from '../types'
+import type { OwnProfile, UpdateOwnProfileInput } from '@/types/user'
 
 const OWN_PROFILE_URL = `${API_BASE_URL.replace(/\/$/, '')}/users/profile`
-
-export interface OwnProfile extends DashboardProfile {
-  name: string
-}
-
-export interface UpdateOwnProfileInput {
-  name: string
-  avatar: string | null
-  district: string
-  upazila: string
-}
 
 export class ProfileApiError extends Error {
   constructor(message: string, readonly statusCode: number) {

@@ -1,24 +1,14 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
 import { parseApiResponse } from '@/lib/api-response'
-import type { Pagination } from '@/types/api'
 import type {
-  AccountStatus,
-  DashboardRole,
+  AdminUsersPage,
+  GetAllUsersParams,
   ManagedUserItem,
-} from '@/features/dashboards/types'
+} from '@/types/admin'
+import type { AccountStatus, DashboardRole } from '@/types/user'
 
 const ADMIN_USERS_API_URL = `${API_BASE_URL.replace(/\/$/, '')}/admin/users`
-
-export interface AdminUsersPage extends Pagination {
-  users: ManagedUserItem[]
-}
-
-export interface GetAllUsersParams {
-  status?: AccountStatus
-  page?: number
-  limit?: number
-}
 
 export class AdminUserApiError extends Error {
   constructor(

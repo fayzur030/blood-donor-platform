@@ -1,26 +1,16 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
 import { parseApiResponse } from '@/lib/api-response'
-
 import type {
   CancellationResponse,
   CheckoutResponse,
+  CreateFundingCheckoutInput,
   FundingCheckoutStatusResponse,
+  FundingHistoryParams,
   FundingHistoryResponse,
-  FundingStatus,
-} from '../types'
+} from '@/types/funding'
 
 const FUNDING_API_URL = `${API_BASE_URL.replace(/\/$/, '')}/funding`
-
-export interface CreateFundingCheckoutInput {
-  amount: number
-}
-
-export interface FundingHistoryParams {
-  status?: FundingStatus
-  page?: number
-  limit?: number
-}
 
 export class FundingApiError extends Error {
   constructor(

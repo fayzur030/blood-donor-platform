@@ -26,8 +26,8 @@ import { RequestWorkQueue } from '@/features/donations/components/request-work-q
 import {
   VolunteerDashboardApiError,
   getVolunteerDashboard,
-  type VolunteerDashboardData,
 } from '../../services/volunteer-dashboard'
+import type { VolunteerDashboardData } from '@/types/dashboard'
 import { useDashboard } from '../dashboard-context'
 import { StatCard } from '../dashboard-shared'
 import { DashboardWelcome } from '../dashboard-welcome'

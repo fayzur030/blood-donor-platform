@@ -46,7 +46,7 @@ import {
 import type {
   FundingRecord,
   FundingStatus,
-} from '@/features/funding/types'
+} from '@/types/funding'
 import { cn } from '@/lib/utils'
 import type { Pagination } from '@/types/api'
 

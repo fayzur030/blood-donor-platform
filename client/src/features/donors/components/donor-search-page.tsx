@@ -24,11 +24,13 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BANGLADESH_DISTRICTS } from '@shared/bangladesh-locations'
+import type {
+  DonorSearchFilters,
+  DonorSearchResult,
+} from '@/types/donor'
 import {
   DonorSearchApiError,
   searchDonors,
-  type DonorSearchFilters,
-  type DonorSearchResult,
 } from '@/features/donors/services/donors'
 import { BLOOD_GROUPS } from '@/lib/blood-groups'
 

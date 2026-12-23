@@ -2,7 +2,7 @@ import { AlertCircle, CheckCircle2, Clock, XCircle } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import type { FundingStatus } from '@/features/funding/types'
+import type { FundingStatus } from '@/types/funding'
 
 const FUNDING_STATUS_STYLES: Record<
   FundingStatus,

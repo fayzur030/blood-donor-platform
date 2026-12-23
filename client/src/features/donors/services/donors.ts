@@ -1,20 +1,10 @@
 import { API_BASE_URL } from '@/config/env'
+import type {
+  DonorSearchFilters,
+  DonorSearchResult,
+} from '@/types/donor'
 
 const DONOR_SEARCH_URL = `${API_BASE_URL.replace(/\/$/, '')}/donors/search`
-
-export interface DonorSearchFilters {
-  bloodGroup?: string
-  district?: string
-  upazila?: string
-}
-
-export interface DonorSearchResult {
-  name: string
-  avatar: string | null
-  bloodGroup: string | null
-  district: string | null
-  upazila: string | null
-}
 
 interface DonorSearchApiResponse {
   success: boolean

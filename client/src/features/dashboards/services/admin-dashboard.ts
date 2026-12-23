@@ -1,23 +1,9 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
 import type { ApiResponse } from '@/types/api'
+import type { AdminDashboardStats } from '@/types/admin'
 
 const ADMIN_DASHBOARD_STATS_URL = `${API_BASE_URL.replace(/\/$/, '')}/admin/dashboard-stats`
-
-export interface AdminDashboardStats {
-  totalUsers: number
-  totalDonationRequests: number
-  requestStatusDistribution: Array<{
-    status: 'pending' | 'inprogress' | 'done' | 'canceled'
-    count: number
-  }>
-  requestCreationByMonth: Array<{
-    year: number
-    month: number
-    count: number
-  }>
-  totalFunding: number | null
-}
 
 export class AdminDashboardApiError extends Error {
   constructor(message: string) {

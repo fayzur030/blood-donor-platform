@@ -1,16 +1,11 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
+import type { ChatbotStreamEvent } from '@/types/chatbot'
 
 const CHATBOT_MESSAGES_URL = `${API_BASE_URL.replace(/\/$/, '')}/chatbot/messages`
 
 interface ChatbotApiResponse {
   success: boolean
-  message?: string
-}
-
-interface ChatbotStreamEvent {
-  type: 'chunk' | 'done' | 'error'
-  text?: string
   message?: string
 }
 

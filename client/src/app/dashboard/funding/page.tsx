@@ -62,7 +62,7 @@ import {
   formatFundingDate,
   FundingStatusBadge,
 } from '@/features/funding/components/funding-presentation'
-import type { FundingRecord } from '@/features/funding/types'
+import type { FundingRecord } from '@/types/funding'
 import { cn } from '@/lib/utils'
 import type { Pagination } from '@/types/api'
 
