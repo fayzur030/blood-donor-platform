@@ -1,11 +1,15 @@
 import Link from 'next/link'
-import { HeartHandshake } from 'lucide-react'
+import { HeartHandshake, Mail, Phone } from 'lucide-react'
 import type { ComponentPropsWithoutRef } from 'react'
 
 import { buttonVariants } from '@/components/ui/button'
+import { HomepageMotion } from '@/components/home/homepage-motion'
 import { cn } from '@/lib/utils'
 import {
+  CONTACT_EMAIL,
   CONTACT_EMAIL_HREF,
+  CONTACT_PHONE,
+  CONTACT_PHONE_HREF,
 } from '@/components/layout/navbar/nav-config'
 
 type FooterLink = {
@@ -25,9 +29,8 @@ type FooterLink = {
  */
 const QUICK_LINKS: readonly FooterLink[] = [
   { label: 'Home', href: '/' },
-  { label: 'Find Donors', href: '/search' },
-  { label: 'Donation Requests', href: '/donation-requests' },
-  { label: 'Contact Us', href: CONTACT_EMAIL_HREF },
+  { label: 'Find a Donor', href: '/search' },
+  { label: 'Blood Requests', href: '/donation-requests' },
 ]
 
 const USEFUL_LINKS: readonly FooterLink[] = [
@@ -38,8 +41,6 @@ const USEFUL_LINKS: readonly FooterLink[] = [
 
 const GET_INVOLVED_LINKS: readonly FooterLink[] = [
   { label: 'Become a Donor', href: '/register' },
-  { label: 'Create an Account', href: '/register' },
-  { label: 'Find Blood Requests', href: '/donation-requests' },
   // Requires an account; the dashboard layout redirects visitors to /login.
   { label: 'Give Fund', href: '/dashboard/funding' },
 ]
@@ -64,7 +65,8 @@ function isExternalHref(href: string): boolean {
 
 export function Footer() {
   return (
-    <footer className='relative bg-[var(--brand-ink-900)] mt-24 text-white'>
+    <HomepageMotion revealSelector='.footer-reveal'>
+    <footer className='relative bg-[var(--brand-ink-900)] text-white'>
       {/* Subtle brand separator */}
       <div
         aria-hidden='true'
@@ -72,9 +74,9 @@ export function Footer() {
       />
 
       <div className='mx-auto w-full max-w-350 px-4 py-12 sm:px-6 sm:py-14 lg:px-8 lg:py-16'>
-        <div className='grid gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-8'>
+        <div className='grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-[1.35fr_repeat(4,minmax(0,1fr))] lg:gap-8'>
           {/* Brand */}
-          <div>
+          <div className='footer-reveal min-w-0'>
             <Link
               href='/'
               aria-label='RoktoBondhu — Home'
@@ -126,7 +128,7 @@ export function Footer() {
                     target='_blank'
                     rel='noreferrer noopener'
                     className={cn(
-                      'inline-flex size-11 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/80 transition-colors duration-150 hover:border-white/30 hover:bg-white/10 hover:text-white',
+                      'home-hover-lift inline-flex size-11 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/80 hover:border-white/30 hover:bg-white/10 hover:text-white',
                       FOCUS_RING
                     )}
                   >
@@ -138,12 +140,44 @@ export function Footer() {
           </div>
 
           <FooterColumn title='Quick Links' links={QUICK_LINKS} />
-          <FooterColumn title='Useful Information' links={USEFUL_LINKS} />
+          <FooterColumn title='Helpful Resources' links={USEFUL_LINKS} />
           <FooterColumn title='Get Involved' links={GET_INVOLVED_LINKS} />
+
+          <section aria-labelledby='footer-contact-title' className='footer-reveal min-w-0'>
+            <h2 id='footer-contact-title' className='font-heading text-base font-semibold text-white'>
+              Contact
+            </h2>
+            <ul className='mt-4 flex flex-col gap-2'>
+              <li>
+                <a
+                  href={CONTACT_EMAIL_HREF}
+                  className={cn(
+                    'home-hover-button inline-flex min-h-10 max-w-full items-center gap-2 rounded-sm text-body-sm text-white/70 hover:text-white',
+                    FOCUS_RING
+                  )}
+                >
+                  <Mail className='size-4 shrink-0' aria-hidden='true' />
+                  <span className='break-all'>{CONTACT_EMAIL}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={CONTACT_PHONE_HREF}
+                  className={cn(
+                    'home-hover-button inline-flex min-h-10 items-center gap-2 rounded-sm text-body-sm text-white/70 hover:text-white',
+                    FOCUS_RING
+                  )}
+                >
+                  <Phone className='size-4 shrink-0' aria-hidden='true' />
+                  <span>{CONTACT_PHONE}</span>
+                </a>
+              </li>
+            </ul>
+          </section>
         </div>
 
         {/* Call to action */}
-        <aside className='mt-10 rounded-2xl border border-white/10 bg-white/[0.04] p-6 sm:p-8 lg:mt-12 lg:flex lg:items-center lg:justify-between lg:gap-10'>
+        <aside className='footer-reveal mt-10 rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-colors duration-200 hover:border-white/15 hover:bg-white/[0.06] sm:p-8 lg:mt-12 lg:flex lg:items-center lg:justify-between lg:gap-10'>
           <div className='max-w-2xl'>
             <h2 className='font-heading text-h3 font-semibold text-balance text-white'>
               Be Someone’s Reason to Smile.
@@ -168,24 +202,27 @@ export function Footer() {
         </aside>
 
         {/* Bottom bar */}
-        <div className='mt-10 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs leading-5 text-white/60 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='footer-reveal mt-10 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs leading-5 text-white/60 sm:flex-row sm:items-center sm:justify-between'>
           <p>© 2026 RoktoBondhu. All rights reserved.</p>
           <p>Made with ❤️ to connect lives and save lives.</p>
         </div>
       </div>
     </footer>
+    </HomepageMotion>
   )
 }
 
 function FooterColumn({
   title,
   links,
+  className,
 }: {
   title: string
   links: readonly FooterLink[]
+  className?: string
 }) {
   return (
-    <nav aria-label={title}>
+    <nav aria-label={title} className={cn('footer-reveal min-w-0', className)}>
       <h2 className='font-heading text-base font-semibold text-white'>
         {title}
       </h2>
@@ -202,7 +239,7 @@ function FooterColumn({
 
 function FooterLinkItem({ link }: { link: FooterLink }) {
   const className = cn(
-    'rounded-sm text-body-sm text-white/70 transition-colors duration-150 hover:text-white',
+    'home-hover-button inline-flex min-h-10 items-center rounded-sm text-body-sm text-white/70 hover:text-white',
     FOCUS_RING
   )
 
