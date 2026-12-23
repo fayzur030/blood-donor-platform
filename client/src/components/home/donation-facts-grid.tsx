@@ -39,7 +39,7 @@ const GRID_CELLS: readonly GridCell[] = [
       'One day, in your own moment of need or emergency, someone else may step forward for you.',
       'Regular blood donation significantly lowers the risk of heart disease and heart attacks.',
     ],
-    actionLabel: 'Read More…',
+    actionLabel: 'Read More',
     href: '/donation-requests',
     tone: 'primary',
   },
@@ -59,7 +59,7 @@ const GRID_CELLS: readonly GridCell[] = [
       'Your body weight must be at least 50 kg (110 lbs) or more.',
       'You can safely donate blood once every 4 months.',
     ],
-    actionLabel: 'Read More…',
+    actionLabel: 'Read More',
     href: '/register',
     tone: 'primary',
   },
@@ -78,9 +78,9 @@ const GRID_CELLS: readonly GridCell[] = [
       'Donating blood weakens your health—this is a myth. In fact, it reduces heart disease risk and prevents excess iron buildup in the body.',
       'People with diabetes cannot donate blood—this is also a myth, provided they are cleared during health screening…',
     ],
-    actionLabel: 'Read More…',
+    actionLabel: 'Read More',
     href: '/search',
-    tone: 'secondary',
+    tone: 'primary',
   },
   {
     kind: 'photo',
@@ -149,7 +149,7 @@ function FactCard({ cell }: { cell: Extract<GridCell, { kind: 'card' }> }) {
             variant: cell.tone === 'primary' ? 'default' : 'secondary',
             size: 'lg',
           }),
-          'home-reveal home-hover-button h-11 w-fit gap-2.5 rounded-md px-5 text-label font-semibold shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+          'home-reveal home-hover-button h-11 w-fit gap-2.5 rounded-md px-5 text-label font-semibold text-primary-foreground shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
         )}
       >
         {cell.actionLabel}
