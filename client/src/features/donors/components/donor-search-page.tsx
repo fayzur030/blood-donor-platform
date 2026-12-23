@@ -57,8 +57,10 @@ export function DonorSearchPage() {
   const [results, setResults] = useState<DonorSearchResult[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [canRetry, setCanRetry] = useState(false)
   const [filterError, setFilterError] = useState<string | null>(null)
   const [lastSearch, setLastSearch] = useState<DonorSearchFilters | null>(null)
+  const [reloadTrigger, setReloadTrigger] = useState(0)
 
   const availableUpazilas = useMemo(
     () => BANGLADESH_DISTRICTS.find((item) => item.name === district)?.upazilas ?? [],
@@ -79,6 +81,7 @@ export function DonorSearchPage() {
       setHasSearched(false)
       setResults([])
       setError(`Unsupported search parameter: ${unsupportedKey}.`)
+      setCanRetry(false)
       setFilterError(null)
       return
     }
@@ -92,6 +95,7 @@ export function DonorSearchPage() {
       setHasSearched(false)
       setResults([])
       setError(`Use only one ${duplicateKey} value.`)
+      setCanRetry(false)
       setFilterError(null)
       return
     }
@@ -106,6 +110,7 @@ export function DonorSearchPage() {
     )
 
     if (hasEmptyValue) {
+      setCanRetry(false)
       const canonicalFilters = {
         ...(rawFilters.bloodGroup ? { bloodGroup: rawFilters.bloodGroup } : {}),
         ...(rawFilters.district ? { district: rawFilters.district } : {}),
@@ -137,6 +142,7 @@ export function DonorSearchPage() {
       setHasSearched(false)
       setResults([])
       setError('The search URL contains an invalid blood group or location.')
+      setCanRetry(false)
       return
     }
 
@@ -151,6 +157,7 @@ export function DonorSearchPage() {
       setResults([])
       setIsLoading(false)
       setError(null)
+      setCanRetry(false)
       return
     }
 
@@ -158,6 +165,7 @@ export function DonorSearchPage() {
     setHasSearched(true)
     setIsLoading(true)
     setError(null)
+    setCanRetry(false)
     setLastSearch(filters)
 
     searchDonors(filters, controller.signal)
@@ -175,18 +183,20 @@ export function DonorSearchPage() {
             ? searchError.message
             : 'Donor search could not be completed. Please try again.',
         )
+        setCanRetry(true)
       })
       .finally(() => {
         if (!controller.signal.aborted) setIsLoading(false)
       })
 
     return () => controller.abort()
-  }, [pathname, router, searchParamsKey])
+  }, [pathname, reloadTrigger, router, searchParamsKey])
 
   function clearSearchState() {
     setHasSearched(false)
     setResults([])
     setError(null)
+    setCanRetry(false)
     setFilterError(null)
   }
 
@@ -206,26 +216,6 @@ export function DonorSearchPage() {
     clearSearchState()
   }
 
-  function executeSearch(filters: DonorSearchFilters) {
-    setHasSearched(true)
-    setIsLoading(true)
-    setError(null)
-    setFilterError(null)
-    setLastSearch(filters)
-
-    void searchDonors(filters)
-      .then(setResults)
-      .catch((searchError: unknown) => {
-        setResults([])
-        setError(
-          searchError instanceof DonorSearchApiError
-            ? searchError.message
-            : 'Donor search could not be completed. Please try again.',
-        )
-      })
-      .finally(() => setIsLoading(false))
-  }
-
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const filters: DonorSearchFilters = {
@@ -239,6 +229,7 @@ export function DonorSearchPage() {
       setHasSearched(false)
       setResults([])
       setError(null)
+      setCanRetry(false)
       const cleanPath = formatSearchUrl(pathname, {})
       if (cleanPath !== `${pathname}${searchParamsKey ? `?${searchParamsKey}` : ''}`) {
         router.push(cleanPath, { scroll: false })
@@ -249,7 +240,7 @@ export function DonorSearchPage() {
     const targetUrl = formatSearchUrl(pathname, filters)
     const currentUrl = `${pathname}${searchParamsKey ? `?${searchParamsKey}` : ''}`
     if (targetUrl === currentUrl) {
-      executeSearch(filters)
+      setReloadTrigger((trigger) => trigger + 1)
       return
     }
 
@@ -415,13 +406,13 @@ export function DonorSearchPage() {
             className='rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive'
           >
             <p>{error}</p>
-            {lastSearch && (
+            {canRetry && lastSearch && (
               <Button
                 type='button'
                 variant='outline'
                 size='sm'
                 className='mt-3'
-                onClick={() => executeSearch(lastSearch)}
+                onClick={() => setReloadTrigger((trigger) => trigger + 1)}
               >
                 Try again
               </Button>
