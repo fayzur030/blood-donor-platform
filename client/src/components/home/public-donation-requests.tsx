@@ -65,15 +65,15 @@ export function PublicDonationRequests() {
         </div>
 
         {isLoading ? (
-          <p className='mt-8 text-sm text-muted-foreground' role='status'>
+          <p className='home-reveal mt-8 text-sm text-muted-foreground' role='status'>
             Loading pending requests…
           </p>
         ) : hasError ? (
-          <p className='mt-8 text-sm text-muted-foreground' role='status'>
+          <p className='home-reveal mt-8 text-sm text-muted-foreground' role='status'>
             Pending requests are unavailable right now. Please browse all requests to try again.
           </p>
         ) : requests.length === 0 ? (
-          <p className='mt-8 rounded-xl border border-border/70 bg-card px-5 py-6 text-sm text-muted-foreground'>
+          <p className='home-reveal mt-8 rounded-xl border border-border/70 bg-card px-5 py-6 text-sm text-muted-foreground'>
             There are no pending requests at the moment.
           </p>
         ) : (

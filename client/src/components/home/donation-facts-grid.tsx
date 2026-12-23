@@ -122,15 +122,15 @@ function FactCard({ cell }: { cell: Extract<GridCell, { kind: 'card' }> }) {
       className='home-reveal flex h-full scroll-mt-32 flex-col justify-between gap-8 bg-background p-6 transition-colors duration-200 hover:bg-muted/20 sm:p-10 lg:p-12'
     >
       <div>
-        <h3 className='font-heading text-h3 font-semibold text-balance text-foreground'>
+        <h3 className='home-reveal font-heading text-h3 font-semibold text-balance text-foreground'>
           {cell.title}
         </h3>
 
-        <ul className='mt-6 flex flex-col gap-3.5'>
+        <ul className='home-reveal-stagger mt-6 flex flex-col gap-3.5'>
           {cell.points.map((point) => (
             <li
               key={point}
-              className='flex gap-3 text-body text-pretty text-muted-foreground'
+              className='home-reveal flex gap-3 text-body text-pretty text-muted-foreground'
             >
               <span
                 aria-hidden='true'
@@ -149,7 +149,7 @@ function FactCard({ cell }: { cell: Extract<GridCell, { kind: 'card' }> }) {
             variant: cell.tone === 'primary' ? 'default' : 'secondary',
             size: 'lg',
           }),
-          'home-hover-button h-11 w-fit gap-2.5 rounded-md px-5 text-label font-semibold shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+          'home-reveal home-hover-button h-11 w-fit gap-2.5 rounded-md px-5 text-label font-semibold shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
         )}
       >
         {cell.actionLabel}

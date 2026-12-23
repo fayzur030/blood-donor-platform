@@ -48,9 +48,9 @@ export function DonorCommitment() {
 
         <div className='grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8'>
           {/* Left: two donor promises */}
-          <div className='home-reveal flex flex-col gap-10 lg:col-span-4'>
+          <div className='home-reveal-stagger flex flex-col gap-10 lg:col-span-4'>
             {SECTION_CONTENT.left.map((block) => (
-              <div key={block.lead}>
+              <div key={block.lead} className='home-reveal'>
                 <h3 className='font-heading text-h4 font-semibold text-primary'>
                   {block.lead}
                 </h3>
@@ -62,7 +62,7 @@ export function DonorCommitment() {
           </div>
 
           {/* Center: oval donor photo */}
-          <figure className='home-reveal mx-auto w-full max-w-76 sm:max-w-84 lg:col-span-4 lg:max-w-88' data-home-delay='1'>
+          <figure className='home-reveal home-commitment-image mx-auto w-full max-w-76 sm:max-w-84 lg:col-span-4 lg:max-w-88' data-home-delay='1'>
             <div className='rounded-full border border-primary/25 p-2 sm:p-3'>
               <div className='relative aspect-[3/4.6] w-full overflow-hidden rounded-full bg-muted'>
                 <Image
@@ -70,24 +70,24 @@ export function DonorCommitment() {
                   alt={SECTION_CONTENT.image.alt}
                   fill
                   sizes='(max-width: 640px) 80vw, (max-width: 1024px) 60vw, 22rem'
-                  className='object-cover object-center'
+                  className='home-commitment-photo object-cover object-center'
                 />
               </div>
             </div>
           </figure>
 
           {/* Right: maternal blood readiness callout */}
-          <div className='home-reveal lg:col-span-4' data-home-delay='2'>
-            <h3 className='font-heading text-h3 font-semibold text-balance text-primary'>
+          <div className='lg:col-span-4'>
+            <h3 className='home-reveal font-heading text-h3 font-semibold text-balance text-primary'>
               {SECTION_CONTENT.right.headline[0]}
               <span className='block'>{SECTION_CONTENT.right.headline[1]}</span>
             </h3>
 
-            <div className='mt-5 flex flex-col gap-4'>
+            <div className='home-reveal-stagger mt-5 flex flex-col gap-4'>
               {SECTION_CONTENT.right.paragraphs.map((paragraph) => (
                 <p
                   key={paragraph}
-                  className='text-body text-pretty text-muted-foreground'
+                  className='home-reveal text-body text-pretty text-muted-foreground'
                 >
                   {paragraph}
                 </p>
