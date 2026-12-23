@@ -1,6 +1,5 @@
 import { API_BASE_URL } from '@/config/env'
-import { apiFetch } from '@/lib/api'
-import type { ApiResponse } from '@/types/api'
+import { requestJson } from '@/lib/api-request'
 import type { AdminDashboardStats } from '@/types/admin'
 
 const ADMIN_DASHBOARD_STATS_URL = `${API_BASE_URL}/admin/dashboard-stats`
@@ -15,20 +14,16 @@ export class AdminDashboardApiError extends Error {
 export async function getAdminDashboardStats(
   signal?: AbortSignal
 ): Promise<AdminDashboardStats> {
-  const response = await apiFetch(ADMIN_DASHBOARD_STATS_URL, {
-    method: 'GET',
-    credentials: 'include',
-    signal,
-  })
-  const result = (await response.json().catch(() => null)) as
-    | ApiResponse<AdminDashboardStats>
-    | null
-
-  if (!response.ok || !result?.success || !result.data) {
-    throw new AdminDashboardApiError(
-      result?.message ?? 'Dashboard statistics could not be loaded.'
-    )
-  }
-
-  return result.data
+  return requestJson<AdminDashboardStats>(
+    ADMIN_DASHBOARD_STATS_URL,
+    {
+      method: 'GET',
+      credentials: 'include',
+      signal,
+    },
+    'Dashboard statistics could not be loaded.',
+    AdminDashboardApiError,
+    true,
+    true
+  )
 }

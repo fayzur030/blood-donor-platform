@@ -7,13 +7,14 @@ export async function parseApiResponse<T>(
     message: string,
     statusCode: number,
     fieldErrors?: Record<string, string>
-  ) => Error
+  ) => Error,
+  requireData = false
 ): Promise<T> {
   const result = (await response.json().catch(() => null)) as
     | ApiResponse<T>
     | null
 
-  if (!response.ok || !result?.success) {
+  if (!response.ok || !result?.success || (requireData && !result.data)) {
     throw createError(
       result?.message ?? fallbackMessage,
       response.status,

@@ -12,7 +12,8 @@ export async function requestJson<T>(
   options: RequestInit,
   fallbackMessage: string,
   ErrorClass: ApiErrorConstructor,
-  requiresAuth = true
+  requiresAuth = true,
+  requireData = false
 ): Promise<T> {
   // Protected requests use apiFetch so they include the JWT.
   // Public requests keep using plain fetch.
@@ -24,6 +25,7 @@ export async function requestJson<T>(
     response,
     fallbackMessage,
     (message, statusCode, fieldErrors) =>
-      new ErrorClass(message, statusCode, fieldErrors)
+      new ErrorClass(message, statusCode, fieldErrors),
+    requireData
   )
 }

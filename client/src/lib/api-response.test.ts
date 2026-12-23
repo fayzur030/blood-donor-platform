@@ -104,6 +104,30 @@ describe('parseApiResponse', () => {
     expect(createError).not.toHaveBeenCalled()
   })
 
+  it('rejects a successful response without data when data is required', async () => {
+    const createError = vi.fn(createApiError)
+
+    await expect(
+      parseApiResponse(
+        jsonResponse(
+          { success: true, message: 'Response data is missing.' },
+          200
+        ),
+        'Request failed.',
+        createError,
+        true
+      )
+    ).rejects.toMatchObject({
+      message: 'Response data is missing.',
+      statusCode: 200,
+    })
+    expect(createError).toHaveBeenCalledWith(
+      'Response data is missing.',
+      200,
+      undefined
+    )
+  })
+
   it('uses the fallback message for malformed JSON', async () => {
     const createError = vi.fn(createApiError)
 

@@ -111,6 +111,25 @@ describe('requestJson', () => {
     })
   })
 
+  it('throws the supplied error class when data is required but missing', async () => {
+    mockApiFetch.mockResolvedValue(jsonResponse({ success: true }))
+
+    await expect(
+      requestJson(
+        '/api/protected',
+        { method: 'GET' },
+        'Response data is missing.',
+        TestApiError,
+        true,
+        true
+      )
+    ).rejects.toMatchObject({
+      name: 'TestApiError',
+      message: 'Response data is missing.',
+      statusCode: 200,
+    })
+  })
+
   it('propagates AbortError unchanged', async () => {
     const abortError = new DOMException('The operation was aborted.', 'AbortError')
     mockFetch.mockRejectedValue(abortError)
