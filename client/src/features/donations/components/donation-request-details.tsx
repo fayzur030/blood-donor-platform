@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   AlertCircle,
   ArrowLeft,
@@ -10,7 +11,6 @@ import {
   Clock,
   HeartHandshake,
   LoaderCircle,
-  Lock,
   MapPin,
   RefreshCw,
   UserRound,
@@ -21,8 +21,8 @@ import {
   BloodGroupChip,
   BloodGroupLabel,
 } from '@/components/shared/blood-group-label'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { CardContent } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -74,6 +74,7 @@ function DetailItem({
 
 export function DonationRequestDetails({ donationId }: { donationId: string }) {
   const { data: session, isPending: isSessionPending } = authClient.useSession()
+  const router = useRouter()
   const sessionUser = session?.user
   const userId = sessionUser?.id
 
@@ -141,6 +142,16 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
     }
   }, [donationId, isSessionPending, reloadKey, userId])
 
+  useEffect(() => {
+    if (isSessionPending || userId) return
+
+    const currentUrl =
+      window.location.pathname + window.location.search + window.location.hash
+    router.replace(
+      `/login?redirectTo=${encodeURIComponent(currentUrl)}`
+    )
+  }, [isSessionPending, router, userId])
+
   function reloadDetails() {
     setIsLoading(true)
     setError(null)
@@ -191,48 +202,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
   }
 
   if (!userId) {
-    return (
-      <div className='mx-auto flex min-h-[60vh] w-full max-w-6xl items-center px-4 py-10 sm:px-6 lg:px-8'>
-        <Card className='mx-auto w-full max-w-lg border-border/80 bg-card shadow-none'>
-          <CardContent className='flex flex-col items-center py-10 text-center'>
-            <span
-              className='flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground'
-              aria-hidden='true'
-            >
-              <Lock className='size-5' strokeWidth={1.75} />
-            </span>
-            <h1 className='mt-4 font-heading text-xl font-semibold text-foreground'>
-              Login Required
-            </h1>
-            <p className='mt-2 max-w-[44ch] text-body-sm text-muted-foreground'>
-              You must be logged in to view donation request details and confirm
-              a donation.
-            </p>
-            <div className='mt-6 flex flex-wrap justify-center gap-2'>
-              <Link
-                href='/login'
-                className={cn(
-                  buttonVariants({ variant: 'default', size: 'default' }),
-                  'gap-2'
-                )}
-              >
-                Login to View Details
-              </Link>
-              <Link
-                href='/donation-requests'
-                className={cn(
-                  buttonVariants({ variant: 'outline', size: 'default' }),
-                  'gap-2'
-                )}
-              >
-                <ArrowLeft className='size-4' aria-hidden='true' />
-                Back to Requests
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    )
+    return null
   }
 
   if (isLoading && donationId) {

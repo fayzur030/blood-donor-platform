@@ -21,7 +21,11 @@ import {
 import { authClient } from '@/lib/auth-client'
 import { useRouter } from 'next/navigation'
 
-export function LoginForm() {
+interface LoginFormProps {
+  redirectTo?: string
+}
+
+export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
   const formId = useId()
   const [rememberMe, setRememberMe] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -64,7 +68,7 @@ export function LoginForm() {
       const name = session.data?.user?.name
 
       toast.success(`Welcome back${name ? `, ${name}` : ''}!`)
-      router.replace('/')
+      router.replace(redirectTo)
       router.refresh()
     } catch {
       toast.error('Unable to sign in. Please try again.')
