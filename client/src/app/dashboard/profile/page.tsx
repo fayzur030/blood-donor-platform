@@ -1,12 +1,19 @@
 'use client'
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Droplet, LoaderCircle, MapPin, Pencil, Save, User, X } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   Card,
   CardContent,
@@ -46,6 +53,7 @@ function ProfileManagementContent() {
   const { user, profile, role, isLoading, updateProfile } = useDashboard()
   const [isEditing, setIsEditing] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const submitStarted = useRef(false)
   const [name, setName] = useState('')
   const [district, setDistrict] = useState('')
   const [upazila, setUpazila] = useState('')
@@ -88,6 +96,7 @@ function ProfileManagementContent() {
   }
 
   function cancelEditing() {
+    if (submitStarted.current) return
     setIsEditing(false)
     setAvatarFile(null)
     setAvatarPreview(null)
@@ -146,6 +155,7 @@ function ProfileManagementContent() {
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submitStarted.current) return
     const errors = validateProfile()
     setFieldErrors((current) => ({ ...current, ...errors }))
     setFormError(null)
@@ -154,6 +164,7 @@ function ProfileManagementContent() {
       return
     }
 
+    submitStarted.current = true
     setIsSubmitting(true)
 
     try {
@@ -181,6 +192,7 @@ function ProfileManagementContent() {
       setFormError(message)
       toast.error(message)
     } finally {
+      submitStarted.current = false
       setIsSubmitting(false)
     }
   }
@@ -259,15 +271,71 @@ function ProfileManagementContent() {
           </CardContent>
         </Card>
 
-        <Card className='border-border/80 bg-card shadow-none lg:col-span-8'>
-          <CardHeader className='border-b border-border/60 pb-4'>
-            <CardTitle className='font-heading text-lg font-semibold'>
-              Account Details
-            </CardTitle>
-            <CardDescription>
-              Email, role, and account status are managed by the system.
-            </CardDescription>
-          </CardHeader>
+        {!isEditing && (
+          <Card className='border-border/80 bg-card shadow-none lg:col-span-8'>
+            <CardHeader className='border-b border-border/60 pb-4'>
+              <CardTitle className='font-heading text-lg font-semibold'>
+                Account Details
+              </CardTitle>
+              <CardDescription>
+                Email, role, and account status are managed by the system.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className='grid grid-cols-1 gap-5 pt-6 sm:grid-cols-2'>
+              <div>
+                <p className='text-sm text-muted-foreground'>Full Name</p>
+                <p className='mt-1 font-medium'>
+                  {profile.name ?? user?.name ?? 'Not set'}
+                </p>
+              </div>
+              <div>
+                <p className='text-sm text-muted-foreground'>Email Address</p>
+                <p className='mt-1 break-all font-medium'>
+                  {user?.email ?? 'Not set'}
+                </p>
+              </div>
+              <div>
+                <p className='text-sm text-muted-foreground'>Avatar</p>
+                <p className='mt-1 break-all font-medium'>
+                  {profile.avatar ?? 'No avatar set'}
+                </p>
+              </div>
+              <div>
+                <p className='text-sm text-muted-foreground'>District</p>
+                <p className='mt-1 font-medium'>{profile.district ?? 'Not set'}</p>
+              </div>
+              <div>
+                <p className='text-sm text-muted-foreground'>Upazila</p>
+                <p className='mt-1 font-medium'>{profile.upazila ?? 'Not set'}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      <Dialog
+        open={isEditing}
+        onOpenChange={(open) => {
+          if (!open && !submitStarted.current) cancelEditing()
+        }}
+      >
+        <DialogContent
+          className='max-h-[90dvh] overflow-y-auto sm:max-w-2xl'
+          showCloseButton={!isSubmitting}
+        >
+          <DialogHeader>
+            <DialogTitle className='font-heading text-lg font-semibold'>Edit Profile</DialogTitle>
+            <DialogDescription>Update your personal profile information.</DialogDescription>
+          </DialogHeader>
+          <Card className='w-full border-border/80 bg-card shadow-none'>
+            <CardHeader className='border-b border-border/60 pb-4'>
+              <CardTitle className='font-heading text-lg font-semibold'>
+                Account Details
+              </CardTitle>
+              <CardDescription>
+                Email, role, and account status are managed by the system.
+              </CardDescription>
+            </CardHeader>
 
           <CardContent className='pt-6'>
             <form onSubmit={handleSave} className='space-y-5' noValidate>
@@ -417,8 +485,9 @@ function ProfileManagementContent() {
               )}
             </form>
           </CardContent>
-        </Card>
-      </div>
+          </Card>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
