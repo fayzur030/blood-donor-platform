@@ -1,5 +1,5 @@
 import { API_BASE_URL } from "@/config/env";
-import type { ApiResponse } from "@/types/api";
+import { requestJson } from "@/lib/api-request";
 import type { RegisterAccountInput } from "@/types/user";
 
 export class RegistrationApiError extends Error {
@@ -12,48 +12,44 @@ export class RegistrationApiError extends Error {
   }
 }
 
-async function readResponse<T>(response: Response): Promise<ApiResponse<T>> {
-  const result = (await response.json().catch(() => null)) as ApiResponse<T> | null;
-
-  if (!response.ok || !result?.success) {
-    throw new RegistrationApiError(
-      result?.message ?? "The request could not be completed.",
-      response.status,
-    );
-  }
-
-  return result;
-}
-
 export async function uploadRegistrationAvatar(file: File): Promise<string> {
-  const response = await fetch(`${API_BASE_URL}/users/avatar`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": file.type,
+  const data = await requestJson<{ avatar: string } | undefined>(
+    `${API_BASE_URL}/users/avatar`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": file.type,
+      },
+      body: file,
     },
-    body: file,
-  });
-  const result = await readResponse<{ avatar: string }>(response);
+    "The request could not be completed.",
+    RegistrationApiError,
+    false,
+  );
 
-  if (!result.data?.avatar) {
+  if (!data?.avatar) {
     throw new Error("The avatar upload did not return an image URL.");
   }
 
-  return result.data.avatar;
+  return data.avatar;
 }
 
 export async function registerAccount(
   registration: RegisterAccountInput,
 ): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/users/register`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
+  await requestJson<unknown>(
+    `${API_BASE_URL}/users/register`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(registration),
     },
-    body: JSON.stringify(registration),
-  });
-
-  await readResponse<unknown>(response);
+    "The request could not be completed.",
+    RegistrationApiError,
+    false,
+  );
 }
