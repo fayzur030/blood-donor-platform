@@ -172,7 +172,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
 
   if (isSessionPending) {
     return (
-      <div className='mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 lg:px-8'>
+      <div className='mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8'>
         <div
           role='status'
           aria-live='polite'
@@ -192,7 +192,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
 
   if (!userId) {
     return (
-      <div className='mx-auto flex min-h-[60vh] w-full max-w-4xl items-center px-4 py-10 sm:px-6 lg:px-8'>
+      <div className='mx-auto flex min-h-[60vh] w-full max-w-6xl items-center px-4 py-10 sm:px-6 lg:px-8'>
         <Card className='mx-auto w-full max-w-lg border-border/80 bg-card shadow-none'>
           <CardContent className='flex flex-col items-center py-10 text-center'>
             <span
@@ -237,7 +237,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
 
   if (isLoading && donationId) {
     return (
-      <div className='mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 lg:px-8'>
+      <div className='mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8'>
         <div
           role='status'
           aria-live='polite'
@@ -267,7 +267,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
 
   if (requestError || !request) {
     return (
-      <div className='mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 lg:px-8'>
+      <div className='mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8'>
         <Link
           href='/donation-requests'
           className='mb-5 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
