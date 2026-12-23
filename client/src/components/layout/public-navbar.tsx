@@ -3,9 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { API_BASE_URL } from '@/config/env'
+import { getOwnProfile } from '@/features/dashboards/services/profile'
 import { authClient } from '@/lib/auth-client'
-import { apiFetch } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { TopBar } from './navbar/TopBar'
 import { MainNavbar } from './navbar/MainNavbar'
@@ -35,17 +34,10 @@ export function PublicNavbar({ className }: PublicNavbarProps) {
     }
 
     const controller = new AbortController()
-    apiFetch(`${API_BASE_URL}/users/profile`, {
-      credentials: 'include',
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) return null
-        return (await response.json()) as { data?: { avatar?: string } }
-      })
-      .then((result) => {
+    getOwnProfile(controller.signal)
+      .then((profile) => {
         if (!controller.signal.aborted) {
-          setProfileAvatar({ userId, url: result?.data?.avatar })
+          setProfileAvatar({ userId, url: profile?.avatar ?? undefined })
         }
       })
       .catch(() => {

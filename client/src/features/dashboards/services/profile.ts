@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '@/config/env'
 import { apiFetch } from '@/lib/api'
+import { parseApiResponse } from '@/lib/api-response'
 import type { ApiResponse } from '@/types/api'
 import type { OwnProfile, UpdateOwnProfileInput } from '@/types/user'
 
@@ -10,6 +11,22 @@ export class ProfileApiError extends Error {
     super(message)
     this.name = 'ProfileApiError'
   }
+}
+
+export async function getOwnProfile(
+  signal?: AbortSignal
+): Promise<OwnProfile> {
+  const response = await apiFetch(OWN_PROFILE_URL, {
+    method: 'GET',
+    credentials: 'include',
+    signal,
+  })
+
+  return parseApiResponse(
+    response,
+    'Profile could not be loaded. Please try again.',
+    (message, statusCode) => new ProfileApiError(message, statusCode)
+  )
 }
 
 export async function updateOwnProfile(

@@ -10,9 +10,8 @@ import {
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 
-import { API_BASE_URL } from '@/config/env'
+import { getOwnProfile } from '../services/profile'
 import { authClient } from '@/lib/auth-client'
-import { apiFetch } from '@/lib/api'
 import type {
   DashboardProfile,
   DashboardRole,
@@ -56,19 +55,9 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
     const controller = new AbortController()
 
-    apiFetch(`${API_BASE_URL}/users/profile`, {
-      credentials: 'include',
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) return null
-        return (await response.json()) as {
-          data?: Partial<DashboardProfile>
-        }
-      })
-      .then((result) => {
+    getOwnProfile(controller.signal)
+      .then((data) => {
         if (controller.signal.aborted) return
-        const data = result?.data
         const resolvedRole: DashboardRole | null =
           data?.role === 'admin' ||
           data?.role === 'volunteer' ||

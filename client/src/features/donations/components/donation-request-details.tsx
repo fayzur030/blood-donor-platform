@@ -40,11 +40,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { API_BASE_URL } from '@/config/env'
 import { authClient } from '@/lib/auth-client'
-import { apiFetch } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { RequestStatusBadge } from '@/features/dashboards/components/dashboard-shared'
+import { getOwnProfile } from '@/features/dashboards/services/profile'
 import type { DashboardRole } from '@/types/user'
 import {
   confirmDonationInterest,
@@ -96,16 +95,9 @@ export function DonationRequestDetails({
 
     Promise.all([
       getDonationRequest(donationId, controller.signal),
-      apiFetch(`${API_BASE_URL}/users/profile`, {
-        credentials: 'include',
-        signal: controller.signal,
-      })
-        .then(async (response) => {
-          if (!response.ok) return null
-          const result = (await response.json()) as {
-            data?: { role?: unknown }
-          }
-          const role = result.data?.role
+      getOwnProfile(controller.signal)
+        .then((profile) => {
+          const role = profile?.role
           return role === 'donor' || role === 'volunteer' || role === 'admin'
             ? role
             : null
