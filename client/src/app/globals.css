@@ -529,6 +529,159 @@
   animation: dashboard-route-enter 300ms ease-out both;
 }
 
+.not-found-page {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in oklab, var(--primary) 7%, transparent), transparent 48%),
+    var(--background);
+}
+
+.not-found-panel {
+  animation: not-found-enter 650ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+
+.not-found-step {
+  animation: not-found-step-in 560ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+
+.not-found-step-one {
+  animation-delay: 100ms;
+}
+
+.not-found-step-two {
+  animation-delay: 180ms;
+}
+
+.not-found-step-three {
+  animation-delay: 260ms;
+}
+
+.not-found-step-four {
+  animation-delay: 340ms;
+}
+
+.not-found-artwork {
+  animation: not-found-step-in 680ms cubic-bezier(0.2, 0.7, 0.25, 1) 120ms both;
+}
+
+.not-found-number {
+  color: color-mix(in oklab, var(--primary) 88%, var(--foreground));
+  font-size: clamp(8rem, 24vw, 12rem);
+  font-weight: 800;
+  letter-spacing: -0.105em;
+  line-height: 0.8;
+}
+
+.not-found-drop {
+  transform-origin: 50% 75%;
+  animation: not-found-float 4.2s ease-in-out 800ms infinite;
+}
+
+.not-found-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in oklab, var(--primary) 14%, var(--border));
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.not-found-ring-one {
+  width: 82%;
+}
+
+.not-found-ring-two {
+  width: 62%;
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+.not-found-decoration {
+  position: absolute;
+  z-index: -1;
+  width: 18rem;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in oklab, var(--primary) 10%, transparent);
+  border-radius: 50%;
+  animation: not-found-drift 14s ease-in-out infinite alternate;
+}
+
+.not-found-decoration-one {
+  top: -10rem;
+  left: -8rem;
+}
+
+.not-found-decoration-two {
+  right: -9rem;
+  bottom: -11rem;
+  width: 24rem;
+  animation-delay: -7s;
+}
+
+.not-found-spark {
+  position: absolute;
+  width: 0.55rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--secondary);
+  opacity: 0.7;
+}
+
+.not-found-spark-one {
+  top: 25%;
+  right: 18%;
+}
+
+.not-found-spark-two {
+  bottom: 25%;
+  left: 17%;
+  width: 0.4rem;
+  background: var(--primary);
+}
+
+@keyframes not-found-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes not-found-step-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes not-found-float {
+  0%,
+  100% {
+    transform: translate(-50%, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate(-50%, -9px) rotate(3deg);
+  }
+}
+
+@keyframes not-found-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(18px, 12px, 0) scale(1.04);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-slot='dialog-overlay'],
   [data-slot='dialog-content'],
@@ -583,5 +736,17 @@
   .home-motion-root .home-hero-visual:hover .home-hero-image,
   .home-motion-root .home-commitment-image:hover .home-commitment-photo {
     transform: none !important;
+  }
+
+  .not-found-panel,
+  .not-found-step,
+  .not-found-artwork,
+  .not-found-drop,
+  .not-found-decoration {
+    animation: none !important;
+  }
+
+  .not-found-page [data-slot='button'] {
+    transition: none !important;
   }
 }
