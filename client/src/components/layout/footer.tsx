@@ -64,7 +64,7 @@ function isExternalHref(href: string): boolean {
 
 export function Footer() {
   return (
-    <footer className='relative bg-[var(--brand-ink-900)] text-white'>
+    <footer className='relative bg-[var(--brand-ink-900)] mt-24 text-white'>
       {/* Subtle brand separator */}
       <div
         aria-hidden='true'
