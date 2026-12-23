@@ -4,37 +4,22 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   AlertCircle,
-  Calendar,
-  Clock,
   Droplets,
-  Eye,
-  MapPin,
   PlusCircle,
   RefreshCw,
   Search,
 } from 'lucide-react'
 
-import { BloodGroupChip } from '@/components/shared/blood-group-label'
 import { Button, buttonVariants } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { PublicDonationRequestCard } from '@/features/donations/components/public-donation-request-card'
 import { cn } from '@/lib/utils'
 import type { Pagination } from '@/types/api'
-import {
-  EmptyState,
-  RequestStatusBadge,
-} from '@/features/dashboards/components/dashboard-shared'
+import { EmptyState } from '@/features/dashboards/components/dashboard-shared'
 import {
   DonationRequestApiError,
   getPendingDonationRequests,
 } from '@/features/donations/services/donations'
-import { API_TO_DISPLAY_STATUS } from '@/features/donations/types'
 import type { PublicDonationRequestRecord } from '@/types/donation'
 
 const PAGE_LIMIT = 9
@@ -202,78 +187,12 @@ export default function DonationRequestsPage() {
           <>
             <div
               className={cn(
-                'grid grid-cols-1 gap-5 transition-opacity md:grid-cols-2 xl:grid-cols-3',
+                'grid grid-cols-1 gap-4 transition-opacity md:grid-cols-2 xl:grid-cols-3',
                 isFiltering && 'opacity-60'
               )}
             >
               {requests.map((request) => (
-                <Card
-                  key={request.id}
-                  className='h-full gap-0 overflow-hidden border-border/80 bg-card shadow-none'
-                >
-                  <div
-                    className='h-1 w-full bg-status-pending-border'
-                    aria-hidden='true'
-                  />
-                  <CardHeader className='pb-4'>
-                    <div className='flex items-start justify-between gap-3'>
-                      <BloodGroupChip value={request.bloodGroup} />
-                      <RequestStatusBadge
-                        status={API_TO_DISPLAY_STATUS[request.status]}
-                      />
-                    </div>
-                    <div className='pt-2'>
-                      <CardTitle className='font-heading text-lg font-semibold text-foreground'>
-                        {request.recipientName}
-                      </CardTitle>
-                      <CardDescription className='mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground'>
-                        <MapPin
-                          className='size-3.5 shrink-0'
-                          aria-hidden='true'
-                        />
-                        <span>
-                          {request.upazila}, {request.district}
-                        </span>
-                      </CardDescription>
-                    </div>
-                  </CardHeader>
-
-                  <CardContent className='flex flex-1 flex-col justify-between gap-5'>
-                    <dl className='space-y-2 text-xs text-muted-foreground'>
-                      <div className='flex items-center gap-2'>
-                        <dt className='sr-only'>Donation date</dt>
-                        <Calendar
-                          className='size-3.5 shrink-0'
-                          aria-hidden='true'
-                        />
-                        <dd className='tabular-nums'>
-                          {request.donationDate}
-                        </dd>
-                      </div>
-                      <div className='flex items-center gap-2'>
-                        <dt className='sr-only'>Donation time</dt>
-                        <Clock
-                          className='size-3.5 shrink-0'
-                          aria-hidden='true'
-                        />
-                        <dd className='tabular-nums'>
-                          {request.donationTime}
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <Link
-                      href={`/donation-requests/${request.id}`}
-                      className={cn(
-                        buttonVariants({ variant: 'outline', size: 'sm' }),
-                        'w-full justify-center gap-1.5'
-                      )}
-                    >
-                      <Eye className='size-3.5' aria-hidden='true' />
-                      View
-                    </Link>
-                  </CardContent>
-                </Card>
+                <PublicDonationRequestCard key={request.id} request={request} />
               ))}
             </div>
 
