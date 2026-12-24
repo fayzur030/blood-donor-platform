@@ -7,6 +7,7 @@ import {
   DonationRequestServiceError,
   createDonationRequest,
   deleteDonationRequest,
+  listPendingDonationRequests,
   updateDonationRequest,
   updateDonationRequestStatus,
 } from "../src/modules/donations/donation.service.js";
@@ -49,6 +50,40 @@ function stubProfile(profile: unknown) {
 
 afterEach(() => {
   mock.restoreAll();
+});
+
+test("public pending requests exclude donation times that have passed in Bangladesh", async () => {
+  let capturedFilter: unknown;
+  mock.method(DonationRequest, "find", ((filter: unknown) => {
+    capturedFilter = filter;
+    const query = {
+      sort: () => query,
+      skip: () => query,
+      limit: async () => [],
+    };
+    return query;
+  }) as unknown as typeof DonationRequest.find);
+  mock.method(
+    DonationRequest,
+    "countDocuments",
+    (async () => 0) as unknown as typeof DonationRequest.countDocuments,
+  );
+
+  await listPendingDonationRequests(
+    { page: "1", limit: "10" },
+    new Date("2026-12-24T18:00:00.000Z"),
+  );
+
+  assert.deepEqual(capturedFilter, {
+    status: "pending",
+    $or: [
+      { donationDate: { $gt: new Date("2026-12-25T00:00:00.000Z") } },
+      {
+        donationDate: new Date("2026-12-25T00:00:00.000Z"),
+        donationTime: { $gt: "00:00" },
+      },
+    ],
+  });
 });
 
 test("creating a donation request uses pending status and valid input", async () => {

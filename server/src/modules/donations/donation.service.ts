@@ -464,10 +464,32 @@ export async function deleteDonationRequest(
 }
 
 export async function listPendingDonationRequests(
-  query: MyDonationRequestsQuery
+  query: MyDonationRequestsQuery,
+  now = new Date()
 ): Promise<DonationRequestPage> {
   const { page, limit } = parsePaginationQuery(query)
-  const filter = { status: 'pending' as const }
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Dhaka',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now)
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? ''
+  const today = new Date(
+    `${part('year')}-${part('month')}-${part('day')}T00:00:00.000Z`
+  )
+  const currentTime = `${part('hour')}:${part('minute')}`
+  const filter = {
+    status: 'pending' as const,
+    $or: [
+      { donationDate: { $gt: today } },
+      { donationDate: today, donationTime: { $gt: currentTime } },
+    ],
+  }
 
   return getDonationRequestPage(filter, page, limit)
 }
