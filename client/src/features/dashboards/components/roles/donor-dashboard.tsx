@@ -371,10 +371,11 @@ export function DonorDashboardHome() {
                 <Table className='table-fixed'>
                   <TableHeader>
                     <TableRow className='hover:bg-transparent'>
-                      <TableHead className='w-[32%] whitespace-normal px-1.5 sm:w-[20%]'>Request</TableHead>
-                      <TableHead className='hidden whitespace-normal px-1.5 sm:table-cell sm:w-[24%]'>Location</TableHead>
-                      <TableHead className='w-[24%] whitespace-normal px-1.5 sm:w-[20%]'>Date &amp; time</TableHead>
-                      <TableHead className='w-[27%] whitespace-normal px-1.5 sm:w-[20%]'>Status</TableHead>
+                      <TableHead className='w-[23%] whitespace-normal px-1.5 sm:w-[17%]'>Request</TableHead>
+                      <TableHead className='w-[17%] whitespace-normal px-1.5 sm:w-[14%]'>Blood Group</TableHead>
+                      <TableHead className='hidden whitespace-normal px-1.5 sm:table-cell sm:w-[23%]'>Location</TableHead>
+                      <TableHead className='w-[20%] whitespace-normal px-1.5 sm:w-[18%]'>Date &amp; time</TableHead>
+                      <TableHead className='w-[24%] whitespace-normal px-1.5 sm:w-[18%]'>Status</TableHead>
                       <TableHead className='w-9 px-1.5 text-right'>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -389,8 +390,10 @@ export function DonorDashboardHome() {
                               <span className='max-w-full break-words font-heading text-sm font-semibold text-foreground'>
                                 {req.recipientName}
                               </span>
-                              <BloodGroupChip value={req.bloodGroup} />
                             </div>
+                          </TableCell>
+                          <TableCell className='whitespace-normal px-1.5 align-top'>
+                            <BloodGroupChip value={req.bloodGroup} />
                           </TableCell>
                           <TableCell className='hidden whitespace-normal px-1.5 align-top sm:table-cell'>
                             <div className='break-words text-xs font-medium text-foreground'>
