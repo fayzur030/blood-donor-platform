@@ -5,15 +5,18 @@ import Link from 'next/link'
 import {
   AlertCircle,
   ArrowRight,
-  Calendar,
   CheckCircle2,
   ClipboardList,
   Clock,
   Droplet,
+  Eye,
   LoaderCircle,
   MapPin,
+  MoreHorizontal,
+  Pencil,
   PlusCircle,
   RefreshCw,
+  Trash2,
   UserCircle,
   Wallet,
   XCircle,
@@ -23,6 +26,29 @@ import { toast } from 'sonner'
 import { BloodGroupChip, BloodGroupLabel } from '@/components/shared/blood-group-label'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import {
   Card,
   CardContent,
   CardDescription,
@@ -31,6 +57,8 @@ import {
 } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { FundingCheckoutDialog } from '@/features/funding/components/funding-checkout-dialog'
+import { EditDonationRequestDialog } from '@/features/donations/components/edit-donation-request-dialog'
+import { ViewDonationRequestDialog } from '@/features/donations/components/view-donation-request-dialog'
 import { cn } from '@/lib/utils'
 import type { DashboardProfile, DashboardUser } from '@/types/user'
 import { useDashboard } from '../dashboard-context'
@@ -43,6 +71,7 @@ import {
 import { DashboardWelcome } from '../dashboard-welcome'
 import {
   DonationRequestApiError,
+  deleteDonationRequest,
   getMyDonationRequests,
   updateDonationRequestStatus,
 } from '@/features/donations/services/donations'
@@ -66,6 +95,13 @@ export function DonorDashboardHome() {
   const [reloadKey, setReloadKey] = useState(0)
   const [updatingStatus, setUpdatingStatus] =
     useState<StatusUpdateState | null>(null)
+  const [viewingRequest, setViewingRequest] =
+    useState<DonationRequestRecord | null>(null)
+  const [editingRequest, setEditingRequest] =
+    useState<DonationRequestRecord | null>(null)
+  const [deletingRequest, setDeletingRequest] =
+    useState<DonationRequestRecord | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -137,6 +173,27 @@ export function DonorDashboardHome() {
     }
   }
 
+  async function handleDeleteConfirm() {
+    if (!deletingRequest) return
+
+    setIsDeleting(true)
+
+    try {
+      await deleteDonationRequest(deletingRequest.id)
+      toast.success('Donation request deleted successfully.')
+      setDeletingRequest(null)
+      reloadRequests()
+    } catch (requestError) {
+      toast.error(
+        requestError instanceof DonationRequestApiError
+          ? requestError.message
+          : 'Unable to delete donation request. Please try again.'
+      )
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   const latestThree = requests.slice(0, LATEST_REQUESTS_COUNT)
   const pendingCount = requests.filter((r) => r.status === 'pending').length
   const inprogressCount = requests.filter(
@@ -144,6 +201,8 @@ export function DonorDashboardHome() {
   ).length
   const doneCount = requests.filter((r) => r.status === 'done').length
   const isUpdating = Boolean(updatingStatus)
+  const isActionDisabled =
+    isLoading || isUpdating || isDeleting || Boolean(editingRequest)
 
   return (
     <div className='space-y-6'>
@@ -305,103 +364,111 @@ export function DonorDashboardHome() {
             ) : (
               <div
                 className={cn(
-                  'space-y-3 transition-opacity',
+                  'transition-opacity',
                   isLoading && 'opacity-60'
                 )}
               >
-                {latestThree.map((req) => {
-                  const isUpdatingThisRequest = updatingStatus?.id === req.id
+                <Table className='table-fixed'>
+                  <TableHeader>
+                    <TableRow className='hover:bg-transparent'>
+                      <TableHead className='w-[32%] whitespace-normal px-1.5 sm:w-[20%]'>Request</TableHead>
+                      <TableHead className='hidden whitespace-normal px-1.5 sm:table-cell sm:w-[24%]'>Location</TableHead>
+                      <TableHead className='w-[24%] whitespace-normal px-1.5 sm:w-[20%]'>Date &amp; time</TableHead>
+                      <TableHead className='w-[27%] whitespace-normal px-1.5 sm:w-[20%]'>Status</TableHead>
+                      <TableHead className='w-9 px-1.5 text-right'>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {latestThree.map((req) => {
+                      const isUpdatingThisRequest = updatingStatus?.id === req.id
 
-                  return (
-                    <div
-                      key={req.id}
-                      className='flex flex-col justify-between gap-4 rounded-xl border border-border/80 bg-background/60 p-4 sm:flex-row sm:items-center'
-                    >
-                      <div className='min-w-0 space-y-1.5'>
-                        <div className='flex flex-wrap items-center gap-2'>
-                          <BloodGroupChip value={req.bloodGroup} />
-                          <span className='truncate font-heading text-base font-semibold text-foreground'>
-                            {req.recipientName}
-                          </span>
-                          <RequestStatusBadge
-                            status={API_TO_DISPLAY_STATUS[req.status]}
-                          />
-                        </div>
-
-                        <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground'>
-                          <span className='inline-flex items-center gap-1'>
-                            <MapPin className='size-3.5' aria-hidden='true' />
-                            {req.hospitalName} • {req.upazila}, {req.district}
-                          </span>
-                          <span className='inline-flex items-center gap-1 tabular-nums'>
-                            <Calendar className='size-3.5' aria-hidden='true' />
-                            {req.donationDate} at {req.donationTime}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className='flex shrink-0 flex-wrap items-center gap-2'>
-                        <Link
-                          href={`/donation-requests/${req.id}`}
-                          className={cn(
-                            buttonVariants({ variant: 'outline', size: 'sm' }),
-                            'gap-1.5'
-                          )}
-                        >
-                          View Details
-                          <ArrowRight className='size-3.5' aria-hidden='true' />
-                        </Link>
-                        {req.status === 'inprogress' && (
-                          <>
-                            <Button
-                              type='button'
-                              size='sm'
-                              disabled={isLoading || isUpdating}
-                              className='gap-1.5'
-                              onClick={() => handleStatusChange(req, 'done')}
-                            >
-                              {isUpdatingThisRequest &&
-                              updatingStatus?.status === 'done' ? (
-                                <LoaderCircle
-                                  className='size-3.5 animate-spin'
-                                  aria-hidden='true'
-                                />
-                              ) : (
-                                <CheckCircle2
-                                  className='size-3.5'
-                                  aria-hidden='true'
-                                />
-                              )}
-                              Done
-                            </Button>
-                            <Button
-                              type='button'
-                              size='sm'
-                              variant='outline'
-                              disabled={isLoading || isUpdating}
-                              className='gap-1.5'
-                              onClick={() => handleStatusChange(req, 'canceled')}
-                            >
-                              {isUpdatingThisRequest &&
-                              updatingStatus?.status === 'canceled' ? (
-                                <LoaderCircle
-                                  className='size-3.5 animate-spin'
-                                  aria-hidden='true'
-                                />
-                              ) : (
-                                <XCircle
-                                  className='size-3.5'
-                                  aria-hidden='true'
-                                />
-                              )}
-                              Cancel
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
+                      return (
+                        <TableRow key={req.id}>
+                          <TableCell className='whitespace-normal px-1.5 align-top'>
+                            <div className='flex min-w-0 flex-col items-start gap-1'>
+                              <span className='max-w-full break-words font-heading text-sm font-semibold text-foreground'>
+                                {req.recipientName}
+                              </span>
+                              <BloodGroupChip value={req.bloodGroup} />
+                            </div>
+                          </TableCell>
+                          <TableCell className='hidden whitespace-normal px-1.5 align-top sm:table-cell'>
+                            <div className='break-words text-xs font-medium text-foreground'>
+                              {req.hospitalName}
+                            </div>
+                            <div className='mt-1 flex items-start gap-1 break-words text-xs text-muted-foreground'>
+                              <MapPin className='mt-0.5 size-3.5 shrink-0' aria-hidden='true' />
+                              <span>{req.upazila}, {req.district}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className='whitespace-normal px-1.5 align-top'>
+                            <div className='break-words text-xs text-muted-foreground tabular-nums'>
+                              {req.donationDate}
+                            </div>
+                            <div className='mt-1 break-words text-xs text-muted-foreground tabular-nums'>
+                              {req.donationTime}
+                            </div>
+                          </TableCell>
+                          <TableCell className='px-1.5 align-top'>
+                            <RequestStatusBadge status={API_TO_DISPLAY_STATUS[req.status]} />
+                          </TableCell>
+                          <TableCell className='px-1.5 align-top'>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    type='button'
+                                    variant='ghost'
+                                    size='icon-sm'
+                                    className='text-muted-foreground hover:text-foreground'
+                                    aria-label={`Open actions for ${req.recipientName}`}
+                                    disabled={isActionDisabled}
+                                  />
+                                }
+                              >
+                                {isUpdatingThisRequest ? (
+                                  <LoaderCircle className='size-4 animate-spin' aria-hidden='true' />
+                                ) : (
+                                  <MoreHorizontal className='size-4' aria-hidden='true' />
+                                )}
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align='end' className='w-40'>
+                                <DropdownMenuItem onClick={() => setViewingRequest(req)}>
+                                  <Eye aria-hidden='true' />
+                                  View
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setEditingRequest(req)}>
+                                  <Pencil aria-hidden='true' />
+                                  Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  variant='destructive'
+                                  onClick={() => setDeletingRequest(req)}
+                                >
+                                  <Trash2 aria-hidden='true' />
+                                  Delete
+                                </DropdownMenuItem>
+                                {req.status === 'inprogress' && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => handleStatusChange(req, 'done')}>
+                                      <CheckCircle2 aria-hidden='true' />
+                                      Done
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleStatusChange(req, 'canceled')}>
+                                      <XCircle aria-hidden='true' />
+                                      Cancel
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
               </div>
             )}
           </CardContent>
@@ -409,6 +476,72 @@ export function DonorDashboardHome() {
 
         <DonorProfileCard user={user} profile={profile} />
       </div>
+
+      {viewingRequest && (
+        <ViewDonationRequestDialog
+          key={viewingRequest.id}
+          request={viewingRequest}
+          onClose={() => setViewingRequest(null)}
+        />
+      )}
+
+      {editingRequest && (
+        <EditDonationRequestDialog
+          key={editingRequest.id}
+          request={editingRequest}
+          onClose={() => setEditingRequest(null)}
+          onUpdated={reloadRequests}
+        />
+      )}
+
+      <Dialog
+        open={Boolean(deletingRequest)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setDeletingRequest(null)
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle className='font-heading text-base font-semibold'>
+              Delete Donation Request
+            </DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete the request for{' '}
+              {deletingRequest?.recipientName}? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type='button'
+              variant='outline'
+              disabled={isDeleting}
+              onClick={() => setDeletingRequest(null)}
+            >
+              Keep Request
+            </Button>
+            <Button
+              type='button'
+              variant='destructive'
+              className='gap-1.5'
+              disabled={isDeleting}
+              aria-busy={isDeleting}
+              onClick={handleDeleteConfirm}
+            >
+              {isDeleting ? (
+                <>
+                  <LoaderCircle className='size-3.5 animate-spin' aria-hidden='true' />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className='size-3.5' aria-hidden='true' />
+                  Delete Request
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
