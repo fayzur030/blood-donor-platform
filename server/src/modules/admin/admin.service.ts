@@ -45,21 +45,12 @@ export class AdminUserServiceError extends Error {
   }
 }
 
-async function assertActiveAdmin(
-  authUserId: string,
-): Promise<ProfileDocument> {
+async function assertAdmin(authUserId: string): Promise<ProfileDocument> {
   const profile = await Profile.findOne({ authUserId });
 
   if (!profile) {
     throw new AdminUserServiceError(
       "Your admin profile could not be found.",
-      403,
-    );
-  }
-
-  if (profile.status !== "active") {
-    throw new AdminUserServiceError(
-      "Your account is blocked and cannot manage users.",
       403,
     );
   }
@@ -269,7 +260,7 @@ export async function listUsers(
   viewer: AuthenticatedUser,
   query: AdminUsersQuery = {},
 ): Promise<AdminUsersPage> {
-  await assertActiveAdmin(viewer.authUserId);
+  await assertAdmin(viewer.authUserId);
 
   const { status, page, limit } = parseAdminUsersQuery(query);
   const filter: Record<string, unknown> = {};
@@ -312,7 +303,7 @@ export async function listUsers(
 export async function getAdminDashboardStats(
   viewer: AuthenticatedUser,
 ): Promise<AdminDashboardStats> {
-  await assertActiveAdmin(viewer.authUserId);
+  await assertAdmin(viewer.authUserId);
 
   const [
     totalFunding,
@@ -370,7 +361,7 @@ export async function updateUserStatus(
   authUserId: unknown,
   body: unknown,
 ): Promise<AdminUserRecord> {
-  await assertActiveAdmin(viewer.authUserId);
+  await assertAdmin(viewer.authUserId);
 
   if (typeof authUserId !== "string" || authUserId.trim().length === 0) {
     throw new AdminUserServiceError("User not found.", 404);
@@ -399,7 +390,7 @@ export async function updateUserRole(
   authUserId: unknown,
   body: unknown,
 ): Promise<AdminUserRecord> {
-  await assertActiveAdmin(viewer.authUserId);
+  await assertAdmin(viewer.authUserId);
 
   if (typeof authUserId !== "string" || authUserId.trim().length === 0) {
     throw new AdminUserServiceError("User not found.", 404);

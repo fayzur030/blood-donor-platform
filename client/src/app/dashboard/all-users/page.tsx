@@ -736,7 +736,7 @@ function AllUsersContent() {
             </DialogTitle>
             <DialogDescription>
               {statusDialogUser?.status === 'active'
-                ? `Block ${statusDialogUser?.name || 'this user'}? Their account status will change to blocked and protected operations will deny access.`
+                ? `Block ${statusDialogUser?.name || 'this user'}? Their account status will change to blocked and they will not be able to create new blood donation requests.`
                 : `Unblock ${statusDialogUser?.name || 'this user'}? Their account status will change back to active.`}
             </DialogDescription>
           </DialogHeader>
@@ -871,7 +871,7 @@ function AllUsersContent() {
 
 export default function AllUsersPage() {
   return (
-    <RoleGuard allowedRoles={['admin']} requireActiveRoles={['admin']}>
+    <RoleGuard allowedRoles={['admin']}>
       <AllUsersContent />
     </RoleGuard>
   )

@@ -477,7 +477,7 @@ function FundingHistoryContent() {
 
 export default function FundingHistoryPage() {
   return (
-    <RoleGuard allowedRoles={['admin']} requireActiveRoles={['admin']}>
+    <RoleGuard allowedRoles={['admin']}>
       <FundingHistoryContent />
     </RoleGuard>
   )

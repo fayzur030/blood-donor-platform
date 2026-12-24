@@ -33,15 +33,11 @@ function formatOwnProfile(
   };
 }
 
-async function getActiveProfile(authUserId: string, blockedMessage: string) {
+async function getProfile(authUserId: string) {
   const profile = await Profile.findOne({ authUserId });
 
   if (!profile) {
     throw new ProfileServiceError("Your profile could not be found.", 404);
-  }
-
-  if (profile.status !== "active") {
-    throw new ProfileServiceError(blockedMessage, 403);
   }
 
   return profile;
@@ -50,10 +46,7 @@ async function getActiveProfile(authUserId: string, blockedMessage: string) {
 export async function getOwnProfile(
   viewer: AuthenticatedUser,
 ): Promise<OwnProfile> {
-  const profile = await getActiveProfile(
-    viewer.authUserId,
-    "Blocked accounts cannot access their profile.",
-  );
+  const profile = await getProfile(viewer.authUserId);
 
   return formatOwnProfile(profile, viewer.name);
 }
@@ -103,10 +96,7 @@ export async function updateOwnProfile(
   body: unknown,
   requestHeaders: Headers,
 ): Promise<UpdateOwnProfileResult> {
-  const profile = await getActiveProfile(
-    viewer.authUserId,
-    "Blocked accounts cannot update their profile.",
-  );
+  const profile = await getProfile(viewer.authUserId);
 
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new ProfileServiceError("Enter valid profile information.", 400);

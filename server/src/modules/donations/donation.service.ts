@@ -181,13 +181,24 @@ function validateDonationRequestInput(body: unknown): DonationRequestInput {
   }
 }
 
-async function assertActiveDonor(
+async function getProfile(authUserId: string) {
+  const profile = await Profile.findOne({ authUserId })
+
+  if (!profile) {
+    throw new DonationRequestServiceError(
+      'Your profile could not be found.',
+      403
+    )
+  }
+
+  return profile
+}
+
+async function assertDonor(
   authUserId: string,
-  action: 'create' | 'manage' | 'donate' = 'manage'
+  action: 'manage' | 'donate' = 'manage'
 ) {
-  const profile = await Profile.findOne({
-    authUserId,
-  })
+  const profile = await Profile.findOne({ authUserId })
 
   if (!profile) {
     throw new DonationRequestServiceError(
@@ -196,20 +207,8 @@ async function assertActiveDonor(
     )
   }
 
-  if (profile.status !== 'active') {
-    const blockedMessages = {
-      create: 'Your account is blocked and cannot create donation requests.',
-      manage: 'Your account is blocked and cannot manage donation requests.',
-      donate:
-        'Your account is blocked and cannot confirm donations for donation requests.',
-    }
-
-    throw new DonationRequestServiceError(blockedMessages[action], 403)
-  }
-
   if (profile.role !== 'donor') {
     const roleMessages = {
-      create: 'Only donors can create donation requests.',
       manage: 'Only donors can manage donation requests.',
       donate: 'Only donors can confirm donations for donation requests.',
     }
@@ -220,31 +219,8 @@ async function assertActiveDonor(
   return profile
 }
 
-async function assertActiveProfile(
-  authUserId: string,
-  blockedMessage: string
-) {
-  const profile = await Profile.findOne({ authUserId })
-
-  if (!profile) {
-    throw new DonationRequestServiceError(
-      'Your profile could not be found.',
-      403
-    )
-  }
-
-  if (profile.status !== 'active') {
-    throw new DonationRequestServiceError(blockedMessage, 403)
-  }
-
-  return profile
-}
-
 async function assertCanManageDonationRequests(authUserId: string) {
-  const profile = await assertActiveProfile(
-    authUserId,
-    'Your account is blocked and cannot manage donation requests.'
-  )
+  const profile = await getProfile(authUserId)
 
   if (profile.role !== 'donor' && profile.role !== 'admin') {
     throw new DonationRequestServiceError(
@@ -395,10 +371,14 @@ export async function createDonationRequest(
   donor: AuthenticatedUser,
   body: unknown
 ): Promise<DonationRequestDocument> {
-  const profile = await assertActiveProfile(
-    donor.authUserId,
-    'Your account is blocked and cannot create donation requests.'
-  )
+  const profile = await getProfile(donor.authUserId)
+
+  if (profile.status !== 'active') {
+    throw new DonationRequestServiceError(
+      'Your account is blocked and cannot create donation requests.',
+      403
+    )
+  }
 
   if (profile.role !== 'donor' && profile.role !== 'admin') {
     throw new DonationRequestServiceError(
@@ -422,7 +402,7 @@ export async function listMyDonationRequests(
   donor: AuthenticatedUser,
   query: MyDonationRequestsQuery
 ): Promise<DonationRequestPage> {
-  await assertActiveDonor(donor.authUserId)
+  await assertDonor(donor.authUserId)
 
   const { status, bloodGroup, page, limit } =
     parseMyDonationRequestsQuery(query)
@@ -496,10 +476,7 @@ export async function getDonationRequest(
   viewer: AuthenticatedUser,
   donationId: unknown
 ): Promise<DonationRequestDocument> {
-  const profile = await assertActiveProfile(
-    viewer.authUserId,
-    'Your account is blocked and cannot view donation request details.'
-  )
+  const profile = await getProfile(viewer.authUserId)
 
   const id = parseDonationRequestId(donationId)
   const request = await DonationRequest.findById(id)
@@ -524,7 +501,7 @@ export async function confirmDonationInterest(
   donor: AuthenticatedUser,
   donationId: unknown
 ): Promise<DonationRequestDocument> {
-  await assertActiveDonor(donor.authUserId, 'donate')
+  await assertDonor(donor.authUserId, 'donate')
 
   const id = parseDonationRequestId(donationId)
   const request = await DonationRequest.findById(id)
@@ -574,10 +551,7 @@ export async function listAllDonationRequests(
   viewer: AuthenticatedUser,
   query: MyDonationRequestsQuery
 ): Promise<DonationRequestPage> {
-  const profile = await assertActiveProfile(
-    viewer.authUserId,
-    'Your account is blocked and cannot view all donation requests.'
-  )
+  const profile = await getProfile(viewer.authUserId)
 
   if (profile.role !== 'volunteer' && profile.role !== 'admin') {
     throw new DonationRequestServiceError(
@@ -606,10 +580,7 @@ export async function updateDonationRequestStatus(
   donationId: unknown,
   body: unknown
 ): Promise<DonationRequestDocument> {
-  const profile = await assertActiveProfile(
-    requester.authUserId,
-    'Your account is blocked and cannot update donation request statuses.'
-  )
+  const profile = await getProfile(requester.authUserId)
 
   if (profile.role === 'admin') {
     throw new DonationRequestServiceError(

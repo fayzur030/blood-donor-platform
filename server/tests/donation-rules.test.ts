@@ -71,6 +71,31 @@ test("creating a donation request uses pending status and valid input", async ()
   assert.equal(createdData?.status, "pending");
 });
 
+test("blocked donors cannot create donation requests", async () => {
+  stubProfile({ role: "donor", status: "blocked" });
+
+  let createCalled = false;
+  mock.method(DonationRequest, "create", (async () => {
+    createCalled = true;
+    return {};
+  }) as unknown as typeof DonationRequest.create);
+
+  await assert.rejects(
+    () => createDonationRequest(donor, createValidDonationBody()),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 403);
+      assert.equal(
+        error.message,
+        "Your account is blocked and cannot create donation requests.",
+      );
+      return true;
+    },
+  );
+
+  assert.equal(createCalled, false);
+});
+
 test("donation requests reject invalid location, date, time, and blood group", async () => {
   stubProfile({ role: "donor", status: "active" });
 

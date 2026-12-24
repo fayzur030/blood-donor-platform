@@ -3,7 +3,7 @@
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { LoaderCircle, PlusCircle } from 'lucide-react'
+import { LoaderCircle, PlusCircle, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -42,10 +42,37 @@ import {
   DonationRequestApiError,
 } from '@/features/donations/services/donations'
 
+function BlockedAccountNotice() {
+  return (
+    <Card
+      role='alert'
+      className='home-reveal overflow-hidden border border-status-blocked-border bg-status-blocked-bg shadow-sm'
+    >
+      <CardContent className='flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:p-6'>
+        <span
+          className='flex size-11 shrink-0 items-center justify-center rounded-full border border-status-blocked-border bg-background/80 text-status-blocked-fg'
+          aria-hidden='true'
+        >
+          <ShieldAlert className='size-5' strokeWidth={1.75} />
+        </span>
+        <div className='min-w-0'>
+          <h2 className='font-heading text-lg font-semibold text-foreground'>
+            Account blocked
+          </h2>
+          <p className='mt-1 text-sm leading-relaxed text-status-blocked-fg'>
+            Your account is currently blocked. You cannot create a blood donation request. Please contact the administrator for assistance.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
 function CreateDonationRequestContent() {
   const { user, profile, role } = useDashboard()
   const router = useRouter()
   const roleMeta = role ? ROLE_META[role] : null
+  const isBlocked = profile.status === 'blocked'
 
   const {
     register,
@@ -76,6 +103,8 @@ function CreateDonationRequestContent() {
     BANGLADESH_DISTRICTS.find((d) => d.name === district)?.upazilas ?? []
 
   const onSubmit = handleSubmit(async (values) => {
+    if (isBlocked) return
+
     try {
       await createDonationRequest(values)
 
@@ -116,8 +145,11 @@ function CreateDonationRequestContent() {
         </p>
       </div>
 
-      <Card className='home-reveal overflow-hidden border-border/80 bg-card shadow-sm'>
-        <CardHeader className='border-b border-border/60 bg-muted/20 pb-5'>
+      {isBlocked ? (
+        <BlockedAccountNotice />
+      ) : (
+        <Card className='home-reveal overflow-hidden border-border/80 bg-card shadow-sm'>
+          <CardHeader className='border-b border-border/60 bg-muted/20 pb-5'>
           <CardTitle className='font-heading text-lg font-semibold'>
             Request information
           </CardTitle>
@@ -481,17 +513,15 @@ function CreateDonationRequestContent() {
             </dl>
           </div>
         </CardContent>
-      </Card>
+        </Card>
+      )}
     </div>
   )
 }
 
 export default function CreateDonationRequestPage() {
   return (
-    <RoleGuard
-      allowedRoles={['admin', 'donor']}
-      requireActiveRoles={['admin', 'donor']}
-    >
+    <RoleGuard allowedRoles={['admin', 'donor']}>
       <CreateDonationRequestContent />
     </RoleGuard>
   )

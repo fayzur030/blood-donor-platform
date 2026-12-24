@@ -47,21 +47,13 @@ async function authorizeUser(
 ) {
   const profile = await Profile.findOne(
     { authUserId: authUserId },
-    { status: 1 },
+    { _id: 1 },
   ).lean();
 
   if (!profile) {
     res.status(403).json({
       success: false,
       message: "Your profile could not be found.",
-    });
-    return;
-  }
-
-  if (profile.status !== "active") {
-    res.status(403).json({
-      success: false,
-      message: "Your account is blocked and cannot access this resource.",
     });
     return;
   }

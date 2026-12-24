@@ -101,7 +101,7 @@ describe('RoleGuard', () => {
     })
   })
 
-  it('prevents inactive users from accessing protected content', () => {
+  it('allows blocked users to access role-protected content', () => {
     setDashboardState({
       role: 'donor',
       profile: {
@@ -115,15 +115,12 @@ describe('RoleGuard', () => {
     })
 
     render(
-      <RoleGuard allowedRoles={['donor']} requireActiveRoles={['donor']}>
+      <RoleGuard allowedRoles={['donor']}>
         <p>Protected content</p>
       </RoleGuard>
     )
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Your active account is required to access this dashboard.'
-    )
-    expect(screen.queryByText('Protected content')).not.toBeInTheDocument()
+    expect(screen.getByText('Protected content')).toBeInTheDocument()
     expect(mockReplace).not.toHaveBeenCalled()
   })
 

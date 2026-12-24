@@ -7,7 +7,6 @@ import {
   LoaderCircle,
   LogOut,
   RefreshCw,
-  ShieldAlert,
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -22,16 +21,13 @@ interface RoleGuardProps {
 
 export default function RoleGuard({
   allowedRoles,
-  requireActiveRoles = [],
   children,
 }: RoleGuardProps) {
   const router = useRouter()
-  const { role, profile, isAuthenticated, isLoading, handleLogout } = useDashboard()
+  const { role, isAuthenticated, isLoading, handleLogout } = useDashboard()
   const hasAllowedRole =
     isAuthenticated && role !== null && allowedRoles.includes(role)
-  const requiresActive = role !== null && requireActiveRoles.includes(role)
-  const isActive = !requiresActive || profile.status === 'active'
-  const isAllowed = hasAllowedRole && isActive
+  const isAllowed = hasAllowedRole
 
   useEffect(() => {
     if (isLoading) return
@@ -42,14 +38,10 @@ export default function RoleGuard({
       return
     }
 
-    if (
-      role !== null &&
-      !allowedRoles.includes(role) &&
-      !requireActiveRoles.includes(role)
-    ) {
+    if (role !== null && !allowedRoles.includes(role)) {
       router.replace('/dashboard')
     }
-  }, [allowedRoles, isAuthenticated, isLoading, requireActiveRoles, role, router])
+  }, [allowedRoles, isAuthenticated, isLoading, role, router])
 
   if (isLoading) {
     return (
@@ -113,20 +105,6 @@ export default function RoleGuard({
               Sign Out
             </Button>
           </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (hasAllowedRole && !isActive) {
-    return (
-      <div
-        role='alert'
-        className='flex min-h-[40vh] items-center justify-center px-4 text-center'
-      >
-        <div className='flex items-center gap-3 text-sm text-muted-foreground'>
-          <ShieldAlert className='size-5 shrink-0 text-destructive' aria-hidden='true' />
-          <span>Your active account is required to access this dashboard.</span>
         </div>
       </div>
     )

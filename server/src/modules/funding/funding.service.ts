@@ -62,7 +62,7 @@ function parseCheckoutSessionId(sessionId: unknown): string {
   return sessionId.trim();
 }
 
-async function assertActiveFundingRole(
+async function assertFundingRole(
   authUserId: string,
   action: "create" | "cancel" | "verify",
 ) {
@@ -73,16 +73,6 @@ async function assertActiveFundingRole(
       "Your profile could not be found.",
       403,
     );
-  }
-
-  if (profile.status !== "active") {
-    const blockedMessages = {
-      create: "Your account is blocked and cannot create funding payments.",
-      cancel: "Your account is blocked and cannot cancel funding payments.",
-      verify: "Your account is blocked and cannot verify funding payments.",
-    };
-
-    throw new FundingServiceError(blockedMessages[action], 403);
   }
 
   if (
@@ -157,7 +147,7 @@ function parseFundingHistoryQuery(query: FundingHistoryQuery) {
   return { status, page, limit };
 }
 
-async function assertActiveFundingViewer(
+async function assertFundingViewer(
   authUserId: string,
   access: "own" | "all",
 ) {
@@ -166,15 +156,6 @@ async function assertActiveFundingViewer(
   if (!profile) {
     throw new FundingServiceError(
       "Your profile could not be found.",
-      403,
-    );
-  }
-
-  if (profile.status !== "active") {
-    throw new FundingServiceError(
-      access === "own"
-        ? "Your account is blocked and cannot view funding history."
-        : "Your account is blocked and cannot view all funding history.",
       403,
     );
   }
@@ -230,7 +211,7 @@ export async function listMyFunding(
   funder: AuthenticatedUser,
   query: FundingHistoryQuery = {},
 ): Promise<FundingHistoryResult> {
-  await assertActiveFundingViewer(funder.authUserId, "own");
+  await assertFundingViewer(funder.authUserId, "own");
 
   return listFundingRecords(
     { funderAuthUserId: funder.authUserId },
@@ -242,7 +223,7 @@ export async function listAllFunding(
   viewer: AuthenticatedUser,
   query: FundingHistoryQuery = {},
 ): Promise<FundingHistoryResult> {
-  await assertActiveFundingViewer(viewer.authUserId, "all");
+  await assertFundingViewer(viewer.authUserId, "all");
 
   return listFundingRecords({}, query);
 }
@@ -289,7 +270,7 @@ export async function createFundingCheckout(
   funder: AuthenticatedUser,
   body: unknown,
 ): Promise<FundingCheckoutResult> {
-  await assertActiveFundingRole(funder.authUserId, "create");
+  await assertFundingRole(funder.authUserId, "create");
 
   const amount = validateFundingAmount(body);
   const stripeAmount = Math.round(amount * BDT_MINOR_UNIT_FACTOR);
@@ -442,7 +423,7 @@ export async function getFundingCheckoutStatus(
   funder: AuthenticatedUser,
   sessionId: unknown,
 ): Promise<FundingDocument> {
-  await assertActiveFundingRole(funder.authUserId, "verify");
+  await assertFundingRole(funder.authUserId, "verify");
 
   const checkoutSessionId = parseCheckoutSessionId(sessionId);
   const funding = await Funding.findOne({
@@ -697,7 +678,7 @@ export async function cancelFundingPayment(
   funder: AuthenticatedUser,
   fundingId: unknown,
 ): Promise<FundingCancellationResult> {
-  await assertActiveFundingRole(funder.authUserId, "cancel");
+  await assertFundingRole(funder.authUserId, "cancel");
 
   const id = parseFundingId(fundingId);
   const funding = await Funding.findById(id);

@@ -24,10 +24,7 @@ export default function DashboardPage() {
     ) : null
 
   return (
-    <RoleGuard
-      allowedRoles={DASHBOARD_ROLES}
-      requireActiveRoles={DASHBOARD_ROLES}
-    >
+    <RoleGuard allowedRoles={DASHBOARD_ROLES}>
       {dashboardHome}
     </RoleGuard>
   )

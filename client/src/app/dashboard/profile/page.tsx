@@ -222,7 +222,7 @@ function ProfileManagementContent() {
           </p>
         </div>
 
-        {!isEditing && profile.status === 'active' && (
+        {!isEditing && (
           <Button
             onClick={startEditing}
             className='h-10 gap-2 self-start rounded-lg px-4 text-sm font-medium transition-colors sm:h-11 sm:self-auto sm:px-5'
@@ -232,12 +232,6 @@ function ProfileManagementContent() {
           </Button>
         )}
       </div>
-
-      {profile.status !== 'active' && (
-        <div role='alert' className='rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive'>
-          Blocked accounts cannot update profile information.
-        </div>
-      )}
 
       <div className='grid grid-cols-1 gap-6 lg:grid-cols-12'>
         <Card className='border-border/80 bg-card shadow-none lg:col-span-4'>
@@ -560,10 +554,7 @@ function ProfileManagementContent() {
 
 export default function DashboardProfilePage() {
   return (
-    <RoleGuard
-      allowedRoles={['admin', 'donor', 'volunteer']}
-      requireActiveRoles={['admin', 'donor', 'volunteer']}
-    >
+    <RoleGuard allowedRoles={['admin', 'donor', 'volunteer']}>
       <ProfileManagementContent />
     </RoleGuard>
   )

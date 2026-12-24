@@ -123,7 +123,7 @@ test("authenticate sets the active user and continues", async () => {
   });
 });
 
-test("authenticate rejects a blocked account", async () => {
+test("authenticate allows a blocked account to continue", async () => {
   mock.method(fakeAuth.api, "getSession", async () => ({
     user: {
       id: "user-1",
@@ -141,12 +141,12 @@ test("authenticate rejects a blocked account", async () => {
     next.next as NextFunction,
   );
 
-  assert.equal(res.statusCode, 403);
-  assert.deepEqual(res.body, {
-    success: false,
-    message: "Your account is blocked and cannot access this resource.",
+  assert.equal(next.wasCalled(), true);
+  assert.deepEqual(res.locals.authUser, {
+    authUserId: "user-1",
+    name: "Blocked User",
+    email: "blocked@example.com",
   });
-  assert.equal(next.wasCalled(), false);
 });
 
 test("authenticate rejects a missing profile", async () => {

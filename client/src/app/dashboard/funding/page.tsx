@@ -576,10 +576,7 @@ function FundingPageFallback() {
 
 export default function FundingPage() {
   return (
-    <RoleGuard
-      allowedRoles={['admin', 'donor', 'volunteer']}
-      requireActiveRoles={['admin', 'donor', 'volunteer']}
-    >
+    <RoleGuard allowedRoles={['admin', 'donor', 'volunteer']}>
       <Suspense fallback={<FundingPageFallback />}>
         <FundingContent />
       </Suspense>

@@ -76,21 +76,26 @@ test("only admins can list all funding history", async () => {
   );
 });
 
-test("blocked users cannot view their funding history", async () => {
+test("blocked users can view their funding history", async () => {
   stubProfile({ role: "donor", status: "blocked" });
+  const records = [createFunding({ status: "completed" })];
 
-  await assert.rejects(
-    () => listMyFunding(funder),
-    (error: unknown) => {
-      assert.ok(error instanceof FundingServiceError);
-      assert.equal(error.statusCode, 403);
-      assert.equal(
-        error.message,
-        "Your account is blocked and cannot view funding history.",
-      );
-      return true;
-    },
-  );
+  mock.method(Funding, "find", (() => ({
+    select: () => ({
+      sort: () => ({
+        skip: () => ({
+          limit: async () => records,
+        }),
+      }),
+    }),
+  })) as unknown as typeof Funding.find);
+  mock.method(Funding, "countDocuments", (async () =>
+    records.length) as unknown as typeof Funding.countDocuments);
+
+  const result = await listMyFunding(funder);
+
+  assert.equal(result.fundings.length, 1);
+  assert.equal(result.pagination.total, 1);
 });
 
 test("funding checkout rejects amounts below the minimum", async () => {

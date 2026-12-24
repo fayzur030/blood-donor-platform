@@ -32,19 +32,12 @@ export type VolunteerDashboardData = {
   }>;
 };
 
-async function assertActiveVolunteer(authUserId: string) {
+async function assertVolunteer(authUserId: string) {
   const profile = await Profile.findOne({ authUserId });
 
   if (!profile) {
     throw new DashboardServiceError(
       "Your volunteer profile could not be found.",
-      403,
-    );
-  }
-
-  if (profile.status !== "active") {
-    throw new DashboardServiceError(
-      "Your account is blocked and cannot access the volunteer dashboard.",
       403,
     );
   }
@@ -62,7 +55,7 @@ async function assertActiveVolunteer(authUserId: string) {
 export async function getVolunteerDashboard(
   viewer: AuthenticatedUser,
 ): Promise<VolunteerDashboardData> {
-  await assertActiveVolunteer(viewer.authUserId);
+  await assertVolunteer(viewer.authUserId);
 
   const [
     totalFunding,
