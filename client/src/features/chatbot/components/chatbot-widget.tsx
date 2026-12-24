@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type PointerEvent as ReactPointerEvent,
 } from 'react'
 
 import {
@@ -48,10 +49,12 @@ function useIsMobileViewport() {
 export function ChatbotWidget() {
   const [open, setOpen] = useState(false)
   const [closing, setClosing] = useState(false)
+  const [sheetDragOffset, setSheetDragOffset] = useState(0)
   const isMobile = useIsMobileViewport()
   const panelId = useId()
   const launcherRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const sheetDragStartRef = useRef<{ pointerId: number; y: number } | null>(null)
   const exitTimerRef = useRef<number | null>(null)
 
   const clearExitTimer = useCallback(() => {
@@ -87,8 +90,44 @@ export function ChatbotWidget() {
   const openPanel = useCallback(() => {
     clearExitTimer()
     setClosing(false)
+    setSheetDragOffset(0)
     setOpen(true)
   }, [clearExitTimer])
+
+  const handleSheetPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+
+    sheetDragStartRef.current = {
+      pointerId: event.pointerId,
+      y: event.clientY,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const handleSheetPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = sheetDragStartRef.current
+    if (!start || start.pointerId !== event.pointerId) return
+
+    setSheetDragOffset(Math.max(0, event.clientY - start.y))
+  }
+
+  const handleSheetPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = sheetDragStartRef.current
+    if (!start || start.pointerId !== event.pointerId) return
+
+    const shouldClose = event.clientY - start.y > 88
+    sheetDragStartRef.current = null
+    setSheetDragOffset(0)
+
+    if (shouldClose) closePanel()
+  }
+
+  const handleSheetPointerCancel = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (sheetDragStartRef.current?.pointerId !== event.pointerId) return
+
+    sheetDragStartRef.current = null
+    setSheetDragOffset(0)
+  }
 
   useEffect(() => {
     return () => clearExitTimer()
@@ -119,6 +158,7 @@ export function ChatbotWidget() {
         buttonRef={launcherRef}
         open={open}
         controlsId={panelId}
+        className={cn(isMobile && open && 'hidden')}
         onClick={() => {
           if (open) {
             closePanel()
@@ -161,12 +201,27 @@ export function ChatbotWidget() {
           id={panelId}
           side='bottom'
           showCloseButton={false}
-          className='data-[side=bottom]:h-[min(85dvh,640px)] gap-0 overflow-hidden rounded-t-2xl border-border bg-popover p-0 shadow-lg ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none'
+          className={cn(
+            'data-[side=bottom]:h-[min(85dvh,640px)] gap-0 overflow-hidden rounded-t-2xl border-border bg-popover p-0 shadow-lg ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none',
+            sheetDragOffset === 0 &&
+              'motion-safe:transition-[translate] motion-safe:duration-150'
+          )}
+          style={{ translate: `0 ${sheetDragOffset}px` }}
         >
           <SheetTitle className='sr-only'>Ask RoktoBondhu</SheetTitle>
           <SheetDescription className='sr-only'>
             General blood donation information, not medical advice.
           </SheetDescription>
+          <div
+            aria-hidden='true'
+            className='flex h-6 shrink-0 touch-none items-center justify-center'
+            onPointerDown={handleSheetPointerDown}
+            onPointerMove={handleSheetPointerMove}
+            onPointerUp={handleSheetPointerEnd}
+            onPointerCancel={handleSheetPointerCancel}
+          >
+            <span className='h-1 w-10 rounded-full bg-muted-foreground/35' />
+          </div>
           <ChatbotPanel onClose={closePanel} className='min-h-0 flex-1' />
         </SheetContent>
       </Sheet>

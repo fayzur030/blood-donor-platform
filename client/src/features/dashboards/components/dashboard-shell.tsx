@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { useDashboard } from './dashboard-context'
 import { DashboardSidebar } from './dashboard-sidebar'
@@ -13,6 +13,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  useEffect(() => {
+    document.body.dataset.dashboardMobileNavOpen = String(mobileOpen)
+
+    return () => {
+      delete document.body.dataset.dashboardMobileNavOpen
+    }
+  }, [mobileOpen])
 
   if (role === null) {
     return (
@@ -56,7 +64,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           >
             <div
               key={pathname}
-              className='dashboard-route-enter mx-auto min-h-full w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8'
+              className='dashboard-route-enter mx-auto min-h-full w-full max-w-[1440px] px-4 py-6 pb-24 sm:px-6 md:pb-6 lg:px-8 lg:py-8'
             >
               {children}
             </div>

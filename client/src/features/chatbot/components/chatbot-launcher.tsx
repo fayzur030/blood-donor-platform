@@ -30,8 +30,9 @@ export function ChatbotLauncher({
       aria-expanded={open}
       aria-controls={open ? controlsId : undefined}
       aria-haspopup='dialog'
+      data-chatbot-launcher='true'
       className={cn(
-        'pointer-events-auto fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] h-11 touch-manipulation gap-2 rounded-full border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-md transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-secondary/40 hover:bg-muted/60 hover:text-foreground hover:shadow-lg active:translate-y-px aria-expanded:border-secondary/40 aria-expanded:bg-muted/60 aria-expanded:text-foreground aria-expanded:shadow-lg focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none sm:right-6 sm:bottom-6 sm:h-10 sm:px-4 dark:bg-card dark:hover:border-secondary/50 dark:hover:bg-muted/60',
+        'pointer-events-auto fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] h-11 touch-manipulation gap-2 rounded-full border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-md transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-secondary/40 hover:bg-muted/60 hover:text-foreground hover:shadow-lg active:translate-y-px aria-expanded:border-secondary/40 aria-expanded:bg-muted/60 aria-expanded:text-foreground aria-expanded:shadow-lg focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none md:right-6 md:bottom-6 md:h-10 md:px-4 dark:bg-card dark:hover:border-secondary/50 dark:hover:bg-muted/60',
         className
       )}
     >
@@ -40,7 +41,8 @@ export function ChatbotLauncher({
         strokeWidth={1.5}
         aria-hidden='true'
       />
-      <span>Ask RoktoBondhu</span>
+      <span className='sm:hidden'>Ask me</span>
+      <span className='hidden sm:inline'>Ask RoktoBondhu</span>
     </Button>
   )
 }
