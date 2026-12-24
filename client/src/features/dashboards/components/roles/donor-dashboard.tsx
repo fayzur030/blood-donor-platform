@@ -340,53 +340,65 @@ export function DonorDashboardHome() {
                         </div>
                       </div>
 
-                      {req.status === 'inprogress' && (
-                        <div className='flex shrink-0 items-center gap-2'>
-                          <Button
-                            type='button'
-                            size='sm'
-                            disabled={isLoading || isUpdating}
-                            className='gap-1.5'
-                            onClick={() => handleStatusChange(req, 'done')}
-                          >
-                            {isUpdatingThisRequest &&
-                            updatingStatus?.status === 'done' ? (
-                              <LoaderCircle
-                                className='size-3.5 animate-spin'
-                                aria-hidden='true'
-                              />
-                            ) : (
-                              <CheckCircle2
-                                className='size-3.5'
-                                aria-hidden='true'
-                              />
-                            )}
-                            Done
-                          </Button>
-                          <Button
-                            type='button'
-                            size='sm'
-                            variant='outline'
-                            disabled={isLoading || isUpdating}
-                            className='gap-1.5'
-                            onClick={() => handleStatusChange(req, 'canceled')}
-                          >
-                            {isUpdatingThisRequest &&
-                            updatingStatus?.status === 'canceled' ? (
-                              <LoaderCircle
-                                className='size-3.5 animate-spin'
-                                aria-hidden='true'
-                              />
-                            ) : (
-                              <XCircle
-                                className='size-3.5'
-                                aria-hidden='true'
-                              />
-                            )}
-                            Cancel
-                          </Button>
-                        </div>
-                      )}
+                      <div className='flex shrink-0 flex-wrap items-center gap-2'>
+                        <Link
+                          href={`/donation-requests/${req.id}`}
+                          className={cn(
+                            buttonVariants({ variant: 'outline', size: 'sm' }),
+                            'gap-1.5'
+                          )}
+                        >
+                          View Details
+                          <ArrowRight className='size-3.5' aria-hidden='true' />
+                        </Link>
+                        {req.status === 'inprogress' && (
+                          <>
+                            <Button
+                              type='button'
+                              size='sm'
+                              disabled={isLoading || isUpdating}
+                              className='gap-1.5'
+                              onClick={() => handleStatusChange(req, 'done')}
+                            >
+                              {isUpdatingThisRequest &&
+                              updatingStatus?.status === 'done' ? (
+                                <LoaderCircle
+                                  className='size-3.5 animate-spin'
+                                  aria-hidden='true'
+                                />
+                              ) : (
+                                <CheckCircle2
+                                  className='size-3.5'
+                                  aria-hidden='true'
+                                />
+                              )}
+                              Done
+                            </Button>
+                            <Button
+                              type='button'
+                              size='sm'
+                              variant='outline'
+                              disabled={isLoading || isUpdating}
+                              className='gap-1.5'
+                              onClick={() => handleStatusChange(req, 'canceled')}
+                            >
+                              {isUpdatingThisRequest &&
+                              updatingStatus?.status === 'canceled' ? (
+                                <LoaderCircle
+                                  className='size-3.5 animate-spin'
+                                  aria-hidden='true'
+                                />
+                              ) : (
+                                <XCircle
+                                  className='size-3.5'
+                                  aria-hidden='true'
+                                />
+                              )}
+                              Cancel
+                            </Button>
+                          </>
+                        )}
+                      </div>
                     </div>
                   )
                 })}
