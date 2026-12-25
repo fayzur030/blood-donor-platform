@@ -1,7 +1,10 @@
 import type { Request, Response } from 'express'
 
 import type { AuthenticatedUser } from '../../middlewares/authenticate.js'
-import type { MyDonationRequestsQuery } from '../../types/donation.types.js'
+import type {
+  EmergencyDonationRequestsQuery,
+  MyDonationRequestsQuery,
+} from '../../types/donation.types.js'
 import {
   DonationRequestServiceError,
   confirmDonationInterest,
@@ -9,6 +12,7 @@ import {
   deleteDonationRequest,
   getDonationRequest,
   listAllDonationRequests,
+  listEmergencyDonationRequests,
   listMyDonationRequests,
   listPendingDonationRequests,
   updateDonationRequest,
@@ -121,6 +125,31 @@ export async function handleListMyDonationRequests(
       res,
       error,
       'Donation requests could not be loaded. Please try again.'
+    )
+  }
+}
+
+export async function handleListEmergencyDonationRequests(
+  req: Request,
+  res: Response
+) {
+  try {
+    const result = await listEmergencyDonationRequests(
+      req.query as EmergencyDonationRequestsQuery
+    )
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        requests: result.requests.map(formatPublicDonationRequest),
+        pagination: result.pagination,
+      },
+    })
+  } catch (error) {
+    return sendDonationRequestError(
+      res,
+      error,
+      'Emergency donation requests could not be loaded. Please try again.'
     )
   }
 }

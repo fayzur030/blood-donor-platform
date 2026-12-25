@@ -7,6 +7,7 @@ import {
   handleDeleteDonationRequest,
   handleGetDonationRequest,
   handleListAllDonationRequests,
+  handleListEmergencyDonationRequests,
   handleListMyDonationRequests,
   handleListPendingDonationRequests,
   handleUpdateDonationRequest,
@@ -16,6 +17,7 @@ import {
 export const donationsRouter = Router();
 
 donationsRouter.get("/pending", handleListPendingDonationRequests);
+donationsRouter.get("/emergency", handleListEmergencyDonationRequests);
 donationsRouter.post("/", authenticate, handleCreateDonationRequest);
 donationsRouter.get("/", authenticate, handleListAllDonationRequests);
 donationsRouter.get("/my", authenticate, handleListMyDonationRequests);

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test, mock } from "node:test";
+import type { Request, Response } from "express";
 
 import { Profile } from "../src/modules/users/profile.model.js";
 import { DonationRequest } from "../src/modules/donations/donation.model.js";
@@ -8,10 +9,12 @@ import {
   confirmDonationInterest,
   createDonationRequest,
   deleteDonationRequest,
+  listEmergencyDonationRequests,
   listPendingDonationRequests,
   updateDonationRequest,
   updateDonationRequestStatus,
 } from "../src/modules/donations/donation.service.js";
+import { handleListEmergencyDonationRequests } from "../src/modules/donations/donation.controller.js";
 
 const donor = {
   authUserId: "donor-user-1",
@@ -449,6 +452,176 @@ test("donation request update uses the owner filter for donors", async () => {
     _id: donationId,
     requesterAuthUserId: donor.authUserId,
   });
+});
+
+test("emergency request listing filters emergency pending requests and excludes expired ones", async () => {
+  const captured: { filter?: unknown; pipeline?: unknown[] } = {};
+
+  mock.method(DonationRequest, "aggregate", ((pipeline: unknown[]) => {
+    captured.pipeline = pipeline;
+    captured.filter = (pipeline[0] as { $match: unknown }).$match;
+    return Promise.resolve([]);
+  }) as unknown as typeof DonationRequest.aggregate);
+  mock.method(
+    DonationRequest,
+    "countDocuments",
+    (async () => 0) as unknown as typeof DonationRequest.countDocuments,
+  );
+
+  const now = new Date("2026-12-25T00:00:00.000Z");
+  const result = await listEmergencyDonationRequests(
+    {
+      bloodGroup: "A+",
+      district: "Bagerhat",
+      upazila: "Bagerhat Sadar",
+      urgencyLevel: "urgent",
+      page: "2",
+      limit: "5",
+    },
+    now,
+  );
+
+  assert.deepEqual(captured.filter, {
+    requestType: "emergency",
+    status: "pending",
+    bloodGroup: "A+",
+    urgencyLevel: "urgent",
+    district: "Bagerhat",
+    upazila: "Bagerhat Sadar",
+    $or: [
+      { expiresAt: { $exists: false } },
+      { expiresAt: null },
+      { expiresAt: { $gt: now } },
+    ],
+  });
+  assert.deepEqual(captured.pipeline?.[1], {
+    $addFields: {
+      urgencyOrder: {
+        $switch: {
+          branches: [
+            { case: { $eq: ["$urgencyLevel", "critical"] }, then: 0 },
+            { case: { $eq: ["$urgencyLevel", "urgent"] }, then: 1 },
+          ],
+          default: 2,
+        },
+      },
+    },
+  });
+  assert.deepEqual(captured.pipeline?.[2], {
+    $sort: { urgencyOrder: 1, createdAt: -1, _id: -1 },
+  });
+  assert.deepEqual(result.pagination, {
+    page: 2,
+    limit: 5,
+    total: 0,
+    totalPages: 1,
+  });
+});
+
+test("emergency request listing rejects invalid filters", async () => {
+  await assert.rejects(
+    () =>
+      listEmergencyDonationRequests({
+        bloodGroup: "Z+",
+        district: "Invalid District",
+        urgencyLevel: "extreme",
+      }),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 400);
+      assert.equal(error.fieldErrors?.bloodGroup, "Select a valid blood group.");
+      assert.equal(error.fieldErrors?.district, "Select a valid district.");
+      assert.equal(
+        error.fieldErrors?.urgencyLevel,
+        "Select a valid urgency level.",
+      );
+      return true;
+    },
+  );
+
+  await assert.rejects(
+    () =>
+      listEmergencyDonationRequests({
+        district: "Bagerhat",
+        upazila: "Dhaka Sadar",
+      }),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(
+        error.fieldErrors?.upazila,
+        "Select a valid upazila for the selected district.",
+      );
+      return true;
+    },
+  );
+
+  await assert.rejects(
+    () => listEmergencyDonationRequests({ upazila: "Bagerhat Sadar" }),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(
+        error.fieldErrors?.upazila,
+        "Select a district before selecting an upazila.",
+      );
+      return true;
+    },
+  );
+});
+
+test("public emergency listing does not expose private donor contact information", async () => {
+  mock.method(DonationRequest, "aggregate", (() =>
+    Promise.resolve([
+      {
+        _id: "507f1f77bcf86cd799439011",
+        recipientName: "Test Recipient",
+        bloodGroup: "A+",
+        district: "Bagerhat",
+        upazila: "Bagerhat Sadar",
+        donationDate: new Date("2026-12-26T00:00:00.000Z"),
+        donationTime: "10:30",
+        requestType: "emergency",
+        urgencyLevel: "critical",
+        expiresAt: new Date("2026-12-26T12:00:00.000Z"),
+        status: "pending",
+        requesterEmail: "requester@example.com",
+        requesterName: "Requester",
+        donorName: "Donor",
+        donorEmail: "donor@example.com",
+      },
+    ])) as unknown as typeof DonationRequest.aggregate);
+  mock.method(
+    DonationRequest,
+    "countDocuments",
+    (async () => 1) as unknown as typeof DonationRequest.countDocuments,
+  );
+
+  const response = {
+    statusCode: 0,
+    body: undefined as unknown,
+    status(code: number) {
+      response.statusCode = code;
+      return response;
+    },
+    json(body: unknown) {
+      response.body = body;
+      return response;
+    },
+  };
+
+  await handleListEmergencyDonationRequests(
+    { query: {} } as unknown as Request,
+    response as unknown as Response,
+  );
+
+  assert.equal(response.statusCode, 200);
+  const body = response.body as {
+    data: { requests: Array<Record<string, unknown>> };
+  };
+  const publicRequest = body.data.requests[0];
+  assert.equal(publicRequest.requestType, "emergency");
+  assert.equal(publicRequest.urgencyLevel, "critical");
+  assert.equal(publicRequest.requesterEmail, undefined);
+  assert.equal(publicRequest.donorEmail, undefined);
 });
 
 test("donation request deletion uses owner filters for donors and admins", async () => {

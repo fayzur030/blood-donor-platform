@@ -35,3 +35,12 @@ export type MyDonationRequestsQuery = {
   page?: unknown
   limit?: unknown
 }
+
+export type EmergencyDonationRequestsQuery = {
+  bloodGroup?: unknown
+  district?: unknown
+  upazila?: unknown
+  urgencyLevel?: unknown
+  page?: unknown
+  limit?: unknown
+}

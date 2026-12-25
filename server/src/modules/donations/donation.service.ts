@@ -9,6 +9,7 @@ import type { FieldErrors } from '../../types/common.types.js'
 import type {
   DonationRequestInput,
   DonationRequestPage,
+  EmergencyDonationRequestsQuery,
   MyDonationRequestsQuery,
 } from '../../types/donation.types.js'
 import { isAllowedBloodGroup } from '../../utils/blood-groups.js'
@@ -543,6 +544,165 @@ export async function deleteDonationRequest(
 
   if (!deleted) {
     throw new DonationRequestServiceError('Donation request not found.', 404)
+  }
+}
+
+function parseEmergencyBloodGroup(value: unknown, errors: FieldErrors) {
+  if (
+    value === undefined ||
+    value === null ||
+    value === '' ||
+    value === 'all'
+  ) {
+    return undefined
+  }
+
+  if (typeof value !== 'string' || !isAllowedBloodGroup(value)) {
+    errors.bloodGroup = 'Select a valid blood group.'
+    return undefined
+  }
+
+  return value
+}
+
+function parseEmergencyUrgencyLevel(value: unknown, errors: FieldErrors) {
+  if (
+    value === undefined ||
+    value === null ||
+    value === '' ||
+    value === 'all'
+  ) {
+    return undefined
+  }
+
+  if (
+    typeof value !== 'string' ||
+    !URGENCY_LEVELS.includes(value as UrgencyLevel)
+  ) {
+    errors.urgencyLevel = 'Select a valid urgency level.'
+    return undefined
+  }
+
+  return value as UrgencyLevel
+}
+
+function parseEmergencyLocation(
+  value: unknown,
+  field: 'district' | 'upazila',
+  errors: FieldErrors
+) {
+  if (value === undefined || value === null || value === '') return undefined
+
+  if (
+    typeof value !== 'string' ||
+    value.trim().length === 0 ||
+    value.trim().length > 100
+  ) {
+    errors[field] = 'Select a valid location.'
+    return undefined
+  }
+
+  return value.trim()
+}
+
+function parseEmergencyDonationRequestsQuery(
+  query: EmergencyDonationRequestsQuery
+) {
+  const errors: FieldErrors = {}
+  const bloodGroup = parseEmergencyBloodGroup(query.bloodGroup, errors)
+  const urgencyLevel = parseEmergencyUrgencyLevel(query.urgencyLevel, errors)
+  const district = parseEmergencyLocation(
+    query.district,
+    'district',
+    errors
+  )
+  const upazila = parseEmergencyLocation(query.upazila, 'upazila', errors)
+
+  if (district && !findDistrictByName(district)) {
+    errors.district = 'Select a valid district.'
+  } else if (
+    district &&
+    upazila &&
+    !isValidDistrictAndUpazila(district, upazila)
+  ) {
+    errors.upazila = 'Select a valid upazila for the selected district.'
+  }
+
+  if (upazila && !district) {
+    errors.upazila = 'Select a district before selecting an upazila.'
+  }
+
+  const { page, limit } = parsePaginationQuery(query)
+
+  if (Object.keys(errors).length > 0) {
+    throw new DonationRequestServiceError(
+      'Please correct the highlighted fields.',
+      400,
+      errors
+    )
+  }
+
+  return { bloodGroup, urgencyLevel, district, upazila, page, limit }
+}
+
+function getActiveExpiryFilter(now: Date) {
+  return {
+    $or: [
+      { expiresAt: { $exists: false } },
+      { expiresAt: null },
+      { expiresAt: { $gt: now } },
+    ],
+  }
+}
+
+export async function listEmergencyDonationRequests(
+  query: EmergencyDonationRequestsQuery,
+  now = new Date()
+): Promise<DonationRequestPage> {
+  const { bloodGroup, urgencyLevel, district, upazila, page, limit } =
+    parseEmergencyDonationRequestsQuery(query)
+  const filter: Record<string, unknown> = {
+    requestType: 'emergency',
+    status: 'pending',
+    ...(bloodGroup ? { bloodGroup } : {}),
+    ...(urgencyLevel ? { urgencyLevel } : {}),
+    ...(district ? { district } : {}),
+    ...(upazila ? { upazila } : {}),
+    ...getActiveExpiryFilter(now),
+  }
+  const skip = (page - 1) * limit
+
+  const [requests, total] = await Promise.all([
+    DonationRequest.aggregate<DonationRequestDocument>([
+      { $match: filter },
+      {
+        $addFields: {
+          urgencyOrder: {
+            $switch: {
+              branches: [
+                { case: { $eq: ['$urgencyLevel', 'critical'] }, then: 0 },
+                { case: { $eq: ['$urgencyLevel', 'urgent'] }, then: 1 },
+              ],
+              default: 2,
+            },
+          },
+        },
+      },
+      { $sort: { urgencyOrder: 1, createdAt: -1, _id: -1 } },
+      { $skip: skip },
+      { $limit: limit },
+    ]),
+    DonationRequest.countDocuments(filter),
+  ])
+
+  return {
+    requests,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
   }
 }
 
