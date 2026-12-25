@@ -1,0 +1,271 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { Bell, CheckCheck, RefreshCw } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  getNotifications,
+  getUnreadNotificationCount,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+  NotificationApiError,
+} from '@/features/dashboards/services/notifications'
+import { formatDateTime } from '@/i18n/format'
+import type { AppLocale } from '@/i18n/routing'
+import type { NotificationRecord } from '@/types/notification'
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof NotificationApiError ? error.message : fallback
+}
+
+export function NotificationBell() {
+  const locale = useLocale() as AppLocale
+  const t = useTranslations('Dashboard.shell')
+  const [isOpen, setIsOpen] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [notifications, setNotifications] = useState<NotificationRecord[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [isMarkingAll, setIsMarkingAll] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let isActive = true
+
+    getUnreadNotificationCount(controller.signal)
+      .then((count) => {
+        if (isActive) setUnreadCount(count)
+      })
+      .catch((requestError: unknown) => {
+        if (
+          !isActive ||
+          (requestError instanceof DOMException &&
+            requestError.name === 'AbortError')
+        ) {
+          return
+        }
+        setError(getErrorMessage(requestError, t('notificationError')))
+      })
+
+    return () => {
+      isActive = false
+      controller.abort()
+    }
+  }, [reloadKey, t])
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const controller = new AbortController()
+    let isActive = true
+
+    getNotifications({ page: 1, limit: 10 }, controller.signal)
+      .then((result) => {
+        if (isActive) setNotifications(result.notifications)
+      })
+      .catch((requestError: unknown) => {
+        if (
+          !isActive ||
+          (requestError instanceof DOMException &&
+            requestError.name === 'AbortError')
+        ) {
+          return
+        }
+        setError(getErrorMessage(requestError, t('notificationError')))
+      })
+      .finally(() => {
+        if (isActive) setIsLoading(false)
+      })
+
+    return () => {
+      isActive = false
+      controller.abort()
+    }
+  }, [isOpen, reloadKey, t])
+
+  async function handleMarkAsRead(notification: NotificationRecord) {
+    if (notification.isRead) return
+
+    try {
+      await markNotificationAsRead(notification.id)
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === notification.id ? { ...item, isRead: true } : item,
+        ),
+      )
+      setUnreadCount((current) => Math.max(0, current - 1))
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, t('notificationError')))
+    }
+  }
+
+  async function handleMarkAllAsRead() {
+    setIsMarkingAll(true)
+    setError(null)
+
+    try {
+      await markAllNotificationsAsRead()
+      setNotifications((current) =>
+        current.map((item) => ({ ...item, isRead: true })),
+      )
+      setUnreadCount(0)
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, t('notificationError')))
+    } finally {
+      setIsMarkingAll(false)
+    }
+  }
+
+  function handleOpenChange(open: boolean) {
+    setIsOpen(open)
+    if (open) {
+      setIsLoading(true)
+      setError(null)
+    }
+  }
+
+  function handleRetry() {
+    setIsLoading(true)
+    setError(null)
+    setReloadKey((key) => key + 1)
+  }
+
+  const triggerLabel =
+    unreadCount > 0
+      ? t('notificationUnreadCount', { count: unreadCount })
+      : t('notifications')
+
+  return (
+    <DropdownMenu onOpenChange={handleOpenChange}>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon-sm'
+            aria-label={triggerLabel}
+            className='relative min-h-10 min-w-10 text-muted-foreground hover:text-foreground'
+          />
+        }
+      >
+        <Bell className='size-[18px]' aria-hidden='true' />
+        {unreadCount > 0 && (
+          <span
+            aria-hidden='true'
+            className='absolute -right-0.5 -top-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground'
+          >
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end' className='w-80 p-3'>
+        <DropdownMenuGroup>
+          <div className='flex items-center justify-between gap-3 px-1 pb-2'>
+            <DropdownMenuLabel className='p-0 text-sm font-semibold text-foreground'>
+              {t('notifications')}
+            </DropdownMenuLabel>
+            {unreadCount > 0 && (
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                disabled={isMarkingAll}
+                onClick={() => void handleMarkAllAsRead()}
+                className='h-8 gap-1.5 px-2 text-xs'
+              >
+                <CheckCheck className='size-3.5' aria-hidden='true' />
+                {t('notificationMarkAllRead')}
+              </Button>
+            )}
+          </div>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+
+        {isLoading ? (
+          <p
+            role='status'
+            aria-live='polite'
+            className='py-6 text-center text-sm text-muted-foreground'
+          >
+            {t('notificationLoading')}
+          </p>
+        ) : error ? (
+          <div
+            role='alert'
+            className='flex flex-col items-center gap-3 py-6 text-center'
+          >
+            <p className='text-sm text-destructive'>{error}</p>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              onClick={handleRetry}
+              className='gap-2'
+            >
+              <RefreshCw className='size-3.5' aria-hidden='true' />
+              {t('notificationTryAgain')}
+            </Button>
+          </div>
+        ) : notifications.length === 0 ? (
+          <div className='py-6 text-center'>
+            <p className='text-sm font-medium text-foreground'>
+              {t('noNotificationsTitle')}
+            </p>
+            <p className='mt-1 text-xs text-muted-foreground'>
+              {t('noNotificationsDescription')}
+            </p>
+          </div>
+        ) : (
+          <DropdownMenuGroup className='max-h-80 overflow-y-auto py-1'>
+            {notifications.map((notification) => (
+              <DropdownMenuItem
+                key={notification.id}
+                onClick={() => void handleMarkAsRead(notification)}
+                className='items-start gap-3 rounded-lg px-2 py-2'
+              >
+                <span
+                  aria-hidden='true'
+                  className={
+                    notification.isRead
+                      ? 'mt-1.5 size-2 rounded-full bg-muted-foreground/30'
+                      : 'mt-1.5 size-2 rounded-full bg-primary'
+                  }
+                />
+                <span className='min-w-0 flex-1'>
+                  <span className='block text-sm font-medium text-foreground'>
+                    {notification.title}
+                  </span>
+                  <span className='mt-0.5 block text-xs leading-5 text-muted-foreground'>
+                    {notification.message}
+                  </span>
+                  <span className='mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground'>
+                    {notification.createdAt
+                      ? formatDateTime(notification.createdAt, locale)
+                      : null}
+                    <span>
+                      {notification.isRead
+                        ? t('notificationRead')
+                        : t('notificationUnread')}
+                    </span>
+                  </span>
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

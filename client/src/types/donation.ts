@@ -1,4 +1,5 @@
 import type { Pagination } from '@/types/api'
+import type { MatchedDonor } from '@/types/donor'
 
 export type DonationRequestStatus =
   | 'Pending'
@@ -13,6 +14,24 @@ export type DonationRequestApiStatus =
   | 'canceled'
 
 export type EmergencyUrgencyLevel = 'normal' | 'urgent' | 'critical'
+
+export type DonorResponseStatus = 'accepted' | 'rejected'
+
+export interface OwnDonorResponse {
+  status: DonorResponseStatus
+  respondedAt: string
+}
+
+export interface EmergencyDonorResponse
+  extends MatchedDonor,
+    OwnDonorResponse {
+  donorId: string
+}
+
+export interface MyEmergencyMatch {
+  donor: MatchedDonor | null
+  response: OwnDonorResponse | null
+}
 
 export interface DonationRequestRecord {
   id: string

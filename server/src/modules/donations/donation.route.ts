@@ -7,10 +7,13 @@ import {
   handleDeleteDonationRequest,
   handleGetDonationRequest,
   handleGetEmergencyRequestMatches,
+  handleGetEmergencyRequestResponses,
+  handleGetMyEmergencyMatch,
   handleListAllDonationRequests,
   handleListEmergencyDonationRequests,
   handleListMyDonationRequests,
   handleListPendingDonationRequests,
+  handleSubmitEmergencyDonorResponse,
   handleUpdateDonationRequest,
   handleUpdateDonationRequestStatus,
 } from "./donation.controller.js";
@@ -26,6 +29,21 @@ donationsRouter.get(
   "/:donationId/matches",
   authenticate,
   handleGetEmergencyRequestMatches,
+);
+donationsRouter.get(
+  "/:donationId/my-match",
+  authenticate,
+  handleGetMyEmergencyMatch,
+);
+donationsRouter.get(
+  "/:donationId/responses",
+  authenticate,
+  handleGetEmergencyRequestResponses,
+);
+donationsRouter.post(
+  "/:donationId/responses",
+  authenticate,
+  handleSubmitEmergencyDonorResponse,
 );
 donationsRouter.get("/:donationId", authenticate, handleGetDonationRequest);
 donationsRouter.post(

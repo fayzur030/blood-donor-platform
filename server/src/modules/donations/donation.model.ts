@@ -18,6 +18,16 @@ export const URGENCY_LEVELS = ["normal", "urgent", "critical"] as const;
 
 export type UrgencyLevel = (typeof URGENCY_LEVELS)[number];
 
+export const DONOR_RESPONSE_STATUSES = ["accepted", "rejected"] as const;
+
+export type DonorResponseStatus = (typeof DONOR_RESPONSE_STATUSES)[number];
+
+export interface IDonorResponse {
+  donorId: string;
+  status: DonorResponseStatus;
+  respondedAt: Date;
+}
+
 export interface IDonationRequest {
   requesterAuthUserId: string;
   requesterName: string;
@@ -38,6 +48,7 @@ export interface IDonationRequest {
   donorAuthUserId?: string;
   donorName?: string;
   donorEmail?: string;
+  donorResponses?: IDonorResponse[];
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -143,6 +154,21 @@ const donationRequestSchema = new Schema<IDonationRequest>(
       type: String,
       trim: true,
       lowercase: true,
+    },
+    donorResponses: {
+      type: [
+        {
+          _id: false,
+          donorId: { type: String, required: true, trim: true },
+          status: {
+            type: String,
+            enum: DONOR_RESPONSE_STATUSES,
+            required: true,
+          },
+          respondedAt: { type: Date, required: true, default: Date.now },
+        },
+      ],
+      default: [],
     },
   },
   {

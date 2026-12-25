@@ -28,6 +28,8 @@ import { cn } from '@/lib/utils'
 import type { AppLocale } from '@/i18n/routing'
 import type { DonationRequestRecord } from '@/types/donation'
 
+import { DonorResponsePanel } from './donor-response-panel'
+import { EmergencyResponsesPanel } from './emergency-responses-panel'
 import { EmergencyUrgencyBadge } from './emergency-urgency-badge'
 import { MatchedDonorsPanel } from './matched-donors-panel'
 
@@ -256,7 +258,22 @@ export function EmergencyRequestDetails({
 
             <Card className='mt-6 border-border/80 bg-card'>
               <CardContent className='p-5 sm:p-6'>
+                <DonorResponsePanel
+                  donationId={donationId}
+                  canRespond={request.status === 'pending' && !isExpired}
+                />
+              </CardContent>
+            </Card>
+
+            <Card className='mt-6 border-border/80 bg-card'>
+              <CardContent className='p-5 sm:p-6'>
                 <MatchedDonorsPanel donationId={donationId} />
+              </CardContent>
+            </Card>
+
+            <Card className='mt-6 border-border/80 bg-card'>
+              <CardContent className='p-5 sm:p-6'>
+                <EmergencyResponsesPanel donationId={donationId} />
               </CardContent>
             </Card>
           </>

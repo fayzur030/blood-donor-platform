@@ -8,7 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "node --experimental-test-module-mocks --import tsx --import ./tests/helpers/test-env.ts --test tests/auth-permissions.test.ts tests/donation-rules.test.ts tests/registration-validation.test.ts tests/funding-webhook.test.ts tests/chatbot-rate-limit.test.ts tests/error-handler.test.ts"
+    "test": "node --experimental-test-module-mocks --import tsx --import ./tests/helpers/test-env.ts --test tests/auth-permissions.test.ts tests/donation-rules.test.ts tests/registration-validation.test.ts tests/funding-webhook.test.ts tests/chatbot-rate-limit.test.ts tests/error-handler.test.ts tests/notification.test.ts"
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "1.7.30",

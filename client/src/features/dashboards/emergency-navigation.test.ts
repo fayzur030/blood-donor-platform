@@ -30,5 +30,17 @@ describe('emergency request navigation', () => {
     expect(messagesByLocale.bn.EmergencyRequests.title).toBe(
       'জরুরি রক্তের অনুরোধ'
     )
+    expect(messagesByLocale.en.EmergencyRequests.myResponse.accept).toBe(
+      'Accept'
+    )
+    expect(messagesByLocale.bn.EmergencyRequests.myResponse.accept).toBe(
+      'গ্রহণ করুন'
+    )
+    expect(messagesByLocale.en.EmergencyRequests.responses.accepted).toBe(
+      'Accepted'
+    )
+    expect(messagesByLocale.bn.EmergencyRequests.responses.accepted).toBe(
+      'গ্রহণযোগ্য'
+    )
   })
 })

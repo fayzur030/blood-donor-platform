@@ -153,7 +153,7 @@ function removeDuplicateDonors(
   })
 }
 
-async function loadDonorNames(authUserIds: string[]) {
+export async function loadDonorNames(authUserIds: string[]) {
   const objectIds = authUserIds
     .filter((authUserId) => ObjectId.isValid(authUserId))
     .map((authUserId) => new ObjectId(authUserId))

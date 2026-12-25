@@ -3,7 +3,6 @@
 import { Link, usePathname } from '@/i18n/navigation'
 import { useTranslations } from 'next-intl'
 import {
-  Bell,
   ChevronRight,
   Home,
   LogOut,
@@ -30,6 +29,7 @@ import {
 import { cn } from '@/lib/utils'
 import { ROLE_META } from '../nav-config'
 import { useDashboard } from './dashboard-context'
+import { NotificationBell } from './notification-bell'
 
 interface DashboardTopbarProps {
   onToggleDesktopSidebar: () => void
@@ -151,38 +151,7 @@ export function DashboardTopbar({
 
         <LanguageSwitcher compact />
 
-        {/* Notification Bell Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type='button'
-                variant='ghost'
-                size='icon-sm'
-                aria-label={t('shell.notifications')}
-                className='relative min-h-10 min-w-10 text-muted-foreground hover:text-foreground'
-              />
-            }
-          >
-            <Bell className='size-[18px]' aria-hidden='true' />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='end' className='w-72 p-3'>
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className='px-1 pb-2 text-sm font-semibold text-foreground'>
-                {t('shell.notifications')}
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <div className='py-6 text-center'>
-              <p className='text-sm font-medium text-foreground'>
-                {t('shell.noNotificationsTitle')}
-              </p>
-              <p className='mt-1 text-xs text-muted-foreground'>
-                {t('shell.noNotificationsDescription')}
-              </p>
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <NotificationBell />
 
         {/* User Profile Dropdown */}
         <DropdownMenu>

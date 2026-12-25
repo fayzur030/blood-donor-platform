@@ -4,8 +4,12 @@ import type {
   CreateDonationRequestInput,
   DonationRequestApiStatus,
   DonationRequestRecord,
+  DonorResponseStatus,
   EmergencyDonationRequestsResponse,
+  EmergencyDonorResponse,
   EmergencyRequestFilters,
+  MyEmergencyMatch,
+  OwnDonorResponse,
   ListMyDonationRequestsParams,
   MyDonationRequestsResponse,
   PublicDonationRequestsResponse,
@@ -147,6 +151,59 @@ export async function getEmergencyRequestMatches(
   )
 
   return data.donors
+}
+
+export async function getMyEmergencyMatch(
+  donationId: string,
+  signal?: AbortSignal,
+): Promise<MyEmergencyMatch> {
+  const data = await requestJson<MyEmergencyMatch>(
+    `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}/my-match`,
+    { method: 'GET', credentials: 'include', signal },
+    'Your emergency match could not be loaded.',
+    DonationRequestApiError,
+    true,
+    true
+  )
+
+  return data
+}
+
+export async function getEmergencyRequestResponses(
+  donationId: string,
+  signal?: AbortSignal,
+): Promise<EmergencyDonorResponse[]> {
+  const data = await requestJson<{ responses: EmergencyDonorResponse[] }>(
+    `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}/responses`,
+    { method: 'GET', credentials: 'include', signal },
+    'Donor responses could not be loaded.',
+    DonationRequestApiError,
+    true,
+    true
+  )
+
+  return data.responses
+}
+
+export async function submitEmergencyDonorResponse(
+  donationId: string,
+  status: DonorResponseStatus,
+): Promise<OwnDonorResponse> {
+  const data = await requestJson<{ response: OwnDonorResponse }>(
+    `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}/responses`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    },
+    'Your response could not be saved.',
+    DonationRequestApiError,
+    true,
+    true
+  )
+
+  return data.response
 }
 
 export async function getDonationRequest(

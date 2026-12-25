@@ -20,6 +20,11 @@ import {
   getCompatibleBloodGroups,
   getMatchedDonorsForEmergencyRequest,
 } from "../src/modules/donations/matching.service.js";
+import {
+  getEmergencyRequestResponses,
+  getMyEmergencyMatch,
+  submitEmergencyDonorResponse,
+} from "../src/modules/donations/response.service.js";
 
 const donor = {
   authUserId: "donor-user-1",
@@ -177,7 +182,7 @@ test("expired requests do not accept new donor responses", async () => {
   stubProfile({ role: "donor", status: "active" });
 
   mock.method(DonationRequest, "findById", (async () => ({
-    requesterAuthUserId: "requester-1",
+    requesterAuthUserId: "507f1f77bcf86cd799439022",
     status: "pending",
     requestType: "emergency",
     expiresAt: new Date(Date.now() - 60 * 1000),
@@ -201,7 +206,7 @@ test("canceled requests do not accept new donor responses", async () => {
   stubProfile({ role: "donor", status: "active" });
 
   mock.method(DonationRequest, "findById", (async () => ({
-    requesterAuthUserId: "requester-1",
+    requesterAuthUserId: "507f1f77bcf86cd799439022",
     status: "canceled",
     requestType: "emergency",
     expiresAt: new Date(Date.now() + 60 * 60 * 1000),
@@ -225,7 +230,7 @@ test("blocked donors cannot respond to emergency requests", async () => {
   stubProfile({ role: "donor", status: "blocked" });
 
   mock.method(DonationRequest, "findById", (async () => ({
-    requesterAuthUserId: "requester-1",
+    requesterAuthUserId: "507f1f77bcf86cd799439022",
     status: "pending",
     requestType: "emergency",
     expiresAt: new Date(Date.now() + 60 * 60 * 1000),
@@ -943,4 +948,341 @@ test("emergency matching rejects invalid and missing request ids", async () => {
       return true;
     },
   );
+});
+
+function makeResponseRequest(overrides: Record<string, unknown> = {}) {
+  return {
+    requesterAuthUserId: "507f1f77bcf86cd799439022",
+    bloodGroup: "A+",
+    district: "Bagerhat",
+    upazila: "Bagerhat Sadar",
+    status: "pending",
+    requestType: "emergency",
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+    donorResponses: [] as Array<Record<string, unknown>>,
+    ...overrides,
+  };
+}
+
+function activeDonorProfile(bloodGroup = "A+") {
+  return {
+    role: "donor",
+    status: "active",
+    bloodGroup,
+    avatar: null,
+    district: "Bagerhat",
+    upazila: "Bagerhat Sadar",
+  };
+}
+
+function stubResponseNames(names: Record<string, string>) {
+  mock.method(authDatabase, "collection", (() => ({
+    find: () => ({
+      toArray: async () =>
+        Object.entries(names).map(([id, name]) => ({ _id: id, name })),
+    }),
+  })) as unknown as typeof authDatabase.collection);
+}
+
+test("donor can submit an accepted emergency response", async () => {
+  stubViewerProfiles({ "507f1f77bcf86cd799439021": activeDonorProfile() });
+  mock.method(DonationRequest, "findById", (async () =>
+    makeResponseRequest()) as unknown as typeof DonationRequest.findById);
+
+  let capturedFilter: Record<string, unknown> | undefined;
+  let capturedUpdate: Record<string, unknown> | undefined;
+  const now = new Date("2026-12-25T10:00:00.000Z");
+
+  mock.method(DonationRequest, "findOneAndUpdate", (async (
+    filter: Record<string, unknown>,
+    update: Record<string, unknown>,
+  ) => {
+    capturedFilter = filter;
+    capturedUpdate = update;
+    return makeResponseRequest({
+      donorResponses: [
+        { donorId: "507f1f77bcf86cd799439021", status: "accepted", respondedAt: now },
+      ],
+    });
+  }) as unknown as typeof DonationRequest.findOneAndUpdate);
+
+  const response = await submitEmergencyDonorResponse(
+    { authUserId: "507f1f77bcf86cd799439021", name: "Donor", email: "donor@example.com" },
+    donationId,
+    { status: "accepted" },
+    now,
+  );
+
+  assert.deepEqual(response, {
+    status: "accepted",
+    respondedAt: now.toISOString(),
+  });
+  assert.deepEqual(capturedFilter?.["donorResponses.donorId"], { $ne: "507f1f77bcf86cd799439021" });
+  assert.equal(capturedFilter?.status, "pending");
+  assert.ok(capturedUpdate?.$push);
+});
+
+test("duplicate donor responses are prevented atomically", async () => {
+  stubViewerProfiles({ "507f1f77bcf86cd799439021": activeDonorProfile() });
+  mock.method(DonationRequest, "findById", (async () =>
+    makeResponseRequest()) as unknown as typeof DonationRequest.findById);
+  mock.method(
+    DonationRequest,
+    "findOneAndUpdate",
+    (async () => null) as unknown as typeof DonationRequest.findOneAndUpdate,
+  );
+
+  await assert.rejects(
+    () =>
+      submitEmergencyDonorResponse(
+        { authUserId: "507f1f77bcf86cd799439021", name: "Donor", email: "donor@example.com" },
+        donationId,
+        { status: "rejected" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 400);
+      return true;
+    },
+  );
+});
+
+test("rejected donor responses are saved", async () => {
+  stubViewerProfiles({ "507f1f77bcf86cd799439021": activeDonorProfile() });
+  mock.method(DonationRequest, "findById", (async () =>
+    makeResponseRequest()) as unknown as typeof DonationRequest.findById);
+  const now = new Date("2026-12-25T10:00:00.000Z");
+  mock.method(DonationRequest, "findOneAndUpdate", (async () =>
+    makeResponseRequest({
+      donorResponses: [
+        { donorId: "507f1f77bcf86cd799439021", status: "rejected", respondedAt: now },
+      ],
+    })) as unknown as typeof DonationRequest.findOneAndUpdate);
+
+  const response = await submitEmergencyDonorResponse(
+    { authUserId: "507f1f77bcf86cd799439021", name: "Donor", email: "donor@example.com" },
+    donationId,
+    { status: "rejected" },
+    now,
+  );
+
+  assert.equal(response.status, "rejected");
+});
+
+test("inactive, blocked, incompatible, and own-request donors cannot respond", async () => {
+  const testCases = [
+    {
+      name: "missing profile",
+      viewerId: "507f1f77bcf86cd799439021",
+      profile: null,
+      request: makeResponseRequest(),
+    },
+    {
+      name: "blocked donor",
+      viewerId: "507f1f77bcf86cd799439021",
+      profile: { ...activeDonorProfile(), status: "blocked" },
+      request: makeResponseRequest(),
+    },
+    {
+      name: "incompatible donor",
+      viewerId: "507f1f77bcf86cd799439021",
+      profile: activeDonorProfile("B+"),
+      request: makeResponseRequest(),
+    },
+    {
+      name: "request owner",
+      viewerId: "507f1f77bcf86cd799439022",
+      profile: activeDonorProfile("A+"),
+      request: makeResponseRequest(),
+    },
+  ];
+
+  for (const testCase of testCases) {
+    stubViewerProfiles(
+      testCase.profile ? { [testCase.viewerId]: testCase.profile } : {},
+    );
+    mock.method(DonationRequest, "findById", (async () =>
+      testCase.request) as unknown as typeof DonationRequest.findById);
+    let updateCalled = false;
+    mock.method(DonationRequest, "findOneAndUpdate", (async () => {
+      updateCalled = true;
+      return testCase.request;
+    }) as unknown as typeof DonationRequest.findOneAndUpdate);
+
+    await assert.rejects(
+      () =>
+        submitEmergencyDonorResponse(
+          {
+            authUserId: testCase.viewerId,
+            name: "User",
+            email: "user@example.com",
+          },
+          donationId,
+          { status: "accepted" },
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof DonationRequestServiceError);
+        assert.equal(error.statusCode, 403);
+        return true;
+      },
+      testCase.name,
+    );
+    assert.equal(updateCalled, false, testCase.name);
+  }
+});
+
+test("expired and canceled emergency requests do not accept responses", async () => {
+  stubViewerProfiles({ "507f1f77bcf86cd799439021": activeDonorProfile() });
+
+  for (const request of [
+    makeResponseRequest({ expiresAt: new Date(Date.now() - 60 * 1000) }),
+    makeResponseRequest({ status: "canceled" }),
+  ]) {
+    mock.method(DonationRequest, "findById", (async () =>
+      request) as unknown as typeof DonationRequest.findById);
+
+    await assert.rejects(
+      () =>
+        submitEmergencyDonorResponse(
+          { authUserId: "507f1f77bcf86cd799439021", name: "Donor", email: "donor@example.com" },
+          donationId,
+          { status: "accepted" },
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof DonationRequestServiceError);
+        assert.equal(error.statusCode, 400);
+        return true;
+      },
+    );
+  }
+});
+
+test("response status validation accepts only accepted or rejected", async () => {
+  await assert.rejects(
+    () =>
+      submitEmergencyDonorResponse(
+        { authUserId: "507f1f77bcf86cd799439021", name: "Donor", email: "donor@example.com" },
+        donationId,
+        { status: "maybe" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 400);
+      assert.equal(
+        error.fieldErrors?.status,
+        "Select accept or reject.",
+      );
+      return true;
+    },
+  );
+});
+
+test("request owner can view safe donor responses", async () => {
+  const now = new Date("2026-12-25T10:00:00.000Z");
+  const request = makeResponseRequest({
+    donorResponses: [
+      { donorId: "507f1f77bcf86cd799439021", status: "accepted", respondedAt: now },
+    ],
+  });
+
+  stubViewerProfiles({ "507f1f77bcf86cd799439022": activeDonorProfile() });
+  mock.method(DonationRequest, "findById", (async () =>
+    request) as unknown as typeof DonationRequest.findById);
+  stubResponseNames({ "507f1f77bcf86cd799439021": "Safe Donor" });
+  mock.method(Profile, "find", ((filter: Record<string, unknown>) => {
+    assert.deepEqual(filter, { authUserId: { $in: ["507f1f77bcf86cd799439021"] } });
+    const query = {
+      select: () => query,
+      async lean() {
+        return [
+          {
+            authUserId: "507f1f77bcf86cd799439021",
+            avatar: "https://example.com/avatar.png",
+            bloodGroup: "A+",
+            district: "Bagerhat",
+            upazila: "Bagerhat Sadar",
+          },
+        ];
+      },
+    };
+    return query;
+  }) as unknown as typeof Profile.find);
+
+  const responses = await getEmergencyRequestResponses(
+    {
+      authUserId: "507f1f77bcf86cd799439022",
+      name: "Requester",
+      email: "requester@example.com",
+    },
+    donationId,
+  );
+
+  assert.equal(responses.length, 1);
+  assert.equal(responses[0].name, "Safe Donor");
+  assert.equal(responses[0].status, "accepted");
+  assert.equal(responses[0].respondedAt, now.toISOString());
+  assert.equal(responses[0].donorId, "507f1f77bcf86cd799439021");
+  assert.equal(responses[0].email, undefined);
+  assert.equal(responses[0].phone, undefined);
+});
+
+test("admins and volunteers can view donor responses", async () => {
+  for (const role of ["admin", "volunteer"] as const) {
+    stubViewerProfiles({
+      [`${role}-1`]: { role, status: "active" },
+    });
+    mock.method(DonationRequest, "findById", (async () =>
+      makeResponseRequest()) as unknown as typeof DonationRequest.findById);
+
+    const responses = await getEmergencyRequestResponses(
+      {
+        authUserId: `${role}-1`,
+        name: role,
+        email: `${role}@example.com`,
+      },
+      donationId,
+    );
+
+    assert.deepEqual(responses, [], role);
+  }
+});
+
+test("unauthorized users cannot view donor responses", async () => {
+  stubViewerProfiles({ "507f1f77bcf86cd799439023": activeDonorProfile() });
+  mock.method(DonationRequest, "findById", (async () =>
+    makeResponseRequest()) as unknown as typeof DonationRequest.findById);
+
+  await assert.rejects(
+    () =>
+      getEmergencyRequestResponses(
+        { authUserId: "507f1f77bcf86cd799439023", name: "Donor", email: "donor@example.com" },
+        donationId,
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 403);
+      return true;
+    },
+  );
+});
+
+test("matched donor can view their own match and saved response", async () => {
+  const now = new Date("2026-12-25T10:00:00.000Z");
+  stubViewerProfiles({ "507f1f77bcf86cd799439021": activeDonorProfile() });
+  mock.method(DonationRequest, "findById", (async () =>
+    makeResponseRequest({
+      donorResponses: [
+        { donorId: "507f1f77bcf86cd799439021", status: "accepted", respondedAt: now },
+      ],
+    })) as unknown as typeof DonationRequest.findById);
+  stubResponseNames({ "507f1f77bcf86cd799439021": "Matched Donor" });
+
+  const result = await getMyEmergencyMatch(
+    { authUserId: "507f1f77bcf86cd799439021", name: "Donor", email: "donor@example.com" },
+    donationId,
+  );
+
+  assert.equal(result.donor?.name, "Matched Donor");
+  assert.equal(result.response?.status, "accepted");
+  assert.equal(result.response?.respondedAt, now.toISOString());
 });

@@ -19,6 +19,12 @@ import {
   updateDonationRequestStatus,
 } from './donation.service.js'
 import { getMatchedDonorsForEmergencyRequest } from './matching.service.js'
+import { createEmergencyResponseNotifications } from '../notifications/notification.service.js'
+import {
+  getEmergencyRequestResponses,
+  getMyEmergencyMatch,
+  submitEmergencyDonorResponse,
+} from './response.service.js'
 import type { DonationRequestDocument } from './donation.model.js'
 
 function formatDonationRequest(request: DonationRequestDocument) {
@@ -200,6 +206,91 @@ export async function handleGetEmergencyRequestMatches(
       res,
       error,
       'Matched donors could not be loaded. Please try again.'
+    )
+  }
+}
+
+export async function handleSubmitEmergencyDonorResponse(
+  req: Request,
+  res: Response
+) {
+  try {
+    const donor = res.locals.authUser as AuthenticatedUser
+    const response = await submitEmergencyDonorResponse(
+      donor,
+      req.params.donationId,
+      req.body
+    )
+
+    try {
+      const request = await getDonationRequest(donor, req.params.donationId)
+      await createEmergencyResponseNotifications(
+        request,
+        donor,
+        response.status
+      )
+    } catch (notificationError) {
+      console.error(
+        'Emergency response was saved but notification creation failed.',
+        notificationError
+      )
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: 'Your response has been saved.',
+      data: { response },
+    })
+  } catch (error) {
+    return sendDonationRequestError(
+      res,
+      error,
+      'Your response could not be saved. Please try again.'
+    )
+  }
+}
+
+export async function handleGetMyEmergencyMatch(
+  req: Request,
+  res: Response
+) {
+  try {
+    const donor = res.locals.authUser as AuthenticatedUser
+    const match = await getMyEmergencyMatch(donor, req.params.donationId)
+
+    return res.status(200).json({
+      success: true,
+      data: match,
+    })
+  } catch (error) {
+    return sendDonationRequestError(
+      res,
+      error,
+      'Your emergency match could not be loaded. Please try again.'
+    )
+  }
+}
+
+export async function handleGetEmergencyRequestResponses(
+  req: Request,
+  res: Response
+) {
+  try {
+    const viewer = res.locals.authUser as AuthenticatedUser
+    const responses = await getEmergencyRequestResponses(
+      viewer,
+      req.params.donationId
+    )
+
+    return res.status(200).json({
+      success: true,
+      data: { responses },
+    })
+  } catch (error) {
+    return sendDonationRequestError(
+      res,
+      error,
+      'Donor responses could not be loaded. Please try again.'
     )
   }
 }

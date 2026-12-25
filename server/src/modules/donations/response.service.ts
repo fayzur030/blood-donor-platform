@@ -1,0 +1,299 @@
+import { isValidObjectId } from 'mongoose'
+
+import type { AuthenticatedUser } from '../../middlewares/authenticate.js'
+import { Profile } from '../users/profile.model.js'
+import {
+  DONOR_RESPONSE_STATUSES,
+  DonationRequest,
+  type DonationRequestDocument,
+  type DonorResponseStatus,
+} from './donation.model.js'
+import { DonationRequestServiceError } from './donation.service.js'
+import {
+  getCompatibleBloodGroups,
+  loadDonorNames,
+  type MatchedDonor,
+} from './matching.service.js'
+
+export type OwnDonorResponse = {
+  status: DonorResponseStatus
+  respondedAt: string
+}
+
+export type EmergencyDonorResponse = MatchedDonor & OwnDonorResponse & {
+  donorId: string
+}
+
+function parseResponseStatus(body: unknown): DonorResponseStatus {
+  const status =
+    typeof body === 'object' && body !== null && !Array.isArray(body)
+      ? (body as Record<string, unknown>).status
+      : undefined
+
+  if (
+    typeof status !== 'string' ||
+    !DONOR_RESPONSE_STATUSES.includes(status as DonorResponseStatus)
+  ) {
+    throw new DonationRequestServiceError(
+      'Please correct the highlighted fields.',
+      400,
+      { status: 'Select accept or reject.' }
+    )
+  }
+
+  return status as DonorResponseStatus
+}
+
+function parseDonationId(donationId: unknown): string {
+  if (typeof donationId !== 'string' || !isValidObjectId(donationId)) {
+    throw new DonationRequestServiceError(
+      'Emergency donation request not found.',
+      404
+    )
+  }
+
+  return donationId
+}
+
+async function loadEmergencyRequest(
+  donationId: unknown
+): Promise<DonationRequestDocument> {
+  const id = parseDonationId(donationId)
+  const request = await DonationRequest.findById(id)
+
+  if (!request || request.requestType !== 'emergency') {
+    throw new DonationRequestServiceError(
+      'Emergency donation request not found.',
+      404
+    )
+  }
+
+  return request
+}
+
+function assertRequestIsActive(
+  request: DonationRequestDocument,
+  now: Date
+): void {
+  if (request.status !== 'pending') {
+    throw new DonationRequestServiceError(
+      'Only pending emergency requests can receive donor responses.',
+      400
+    )
+  }
+
+  if (request.expiresAt && request.expiresAt.getTime() <= now.getTime()) {
+    throw new DonationRequestServiceError(
+      'This emergency request has expired.',
+      400
+    )
+  }
+}
+
+async function assertCanRespond(
+  donor: AuthenticatedUser,
+  request: DonationRequestDocument
+) {
+  const profile = await Profile.findOne({ authUserId: donor.authUserId })
+
+  if (!profile || profile.status !== 'active') {
+    throw new DonationRequestServiceError(
+      'Only active donors can respond to emergency requests.',
+      403
+    )
+  }
+
+  if (profile.role !== 'donor') {
+    throw new DonationRequestServiceError(
+      'Only donors can respond to emergency requests.',
+      403
+    )
+  }
+
+  if (request.requesterAuthUserId === donor.authUserId) {
+    throw new DonationRequestServiceError(
+      'You cannot respond to your own emergency request.',
+      403
+    )
+  }
+
+  const compatibleGroups = getCompatibleBloodGroups(request.bloodGroup)
+  if (!profile.bloodGroup || !compatibleGroups.includes(profile.bloodGroup)) {
+    throw new DonationRequestServiceError(
+      'Only compatible donors can respond to this emergency request.',
+      403
+    )
+  }
+
+  return profile
+}
+
+function findOwnResponse(
+  request: DonationRequestDocument,
+  donorId: string
+): OwnDonorResponse | null {
+  const response = request.donorResponses?.find(
+    (item) => item.donorId === donorId
+  )
+
+  if (!response) return null
+
+  return {
+    status: response.status,
+    respondedAt: response.respondedAt.toISOString(),
+  }
+}
+
+function getActiveExpiryFilter(now: Date) {
+  return {
+    $or: [
+      { expiresAt: { $exists: false } },
+      { expiresAt: null },
+      { expiresAt: { $gt: now } },
+    ],
+  }
+}
+
+export async function submitEmergencyDonorResponse(
+  donor: AuthenticatedUser,
+  donationId: unknown,
+  body: unknown,
+  now = new Date()
+): Promise<OwnDonorResponse> {
+  const status = parseResponseStatus(body)
+  const id = parseDonationId(donationId)
+  const request = await loadEmergencyRequest(id)
+
+  await assertCanRespond(donor, request)
+  assertRequestIsActive(request, now)
+
+  const updated = await DonationRequest.findOneAndUpdate(
+    {
+      _id: id,
+      requestType: 'emergency',
+      status: 'pending',
+      ...getActiveExpiryFilter(now),
+      'donorResponses.donorId': { $ne: donor.authUserId },
+    },
+    {
+      $push: {
+        donorResponses: {
+          donorId: donor.authUserId,
+          status,
+          respondedAt: now,
+        },
+      },
+    },
+    { new: true, runValidators: true }
+  )
+
+  if (!updated) {
+    throw new DonationRequestServiceError(
+      'This response could not be saved. You may have already responded or the request is no longer active.',
+      400
+    )
+  }
+
+  const savedResponse = findOwnResponse(updated, donor.authUserId)
+  if (!savedResponse) {
+    throw new DonationRequestServiceError(
+      'This response could not be saved. Please try again.',
+      400
+    )
+  }
+
+  return savedResponse
+}
+
+export async function getMyEmergencyMatch(
+  donor: AuthenticatedUser,
+  donationId: unknown
+): Promise<{
+  donor: MatchedDonor | null
+  response: OwnDonorResponse | null
+}> {
+  const request = await loadEmergencyRequest(donationId)
+  const profile = await assertCanRespond(donor, request)
+  const response = findOwnResponse(request, donor.authUserId)
+  const compatibleGroups = getCompatibleBloodGroups(request.bloodGroup)
+
+  if (!profile.bloodGroup || !compatibleGroups.includes(profile.bloodGroup)) {
+    return { donor: null, response }
+  }
+
+  const namesById = await loadDonorNames([donor.authUserId])
+
+  return {
+    donor: {
+      name: namesById.get(donor.authUserId) ?? 'Donor',
+      avatar: profile.avatar ?? null,
+      bloodGroup: profile.bloodGroup,
+      district: profile.district ?? null,
+      upazila: profile.upazila ?? null,
+    },
+    response,
+  }
+}
+
+async function assertCanViewResponses(
+  viewer: AuthenticatedUser,
+  request: DonationRequestDocument
+) {
+  const profile = await Profile.findOne({ authUserId: viewer.authUserId })
+
+  if (!profile || profile.status !== 'active') {
+    throw new DonationRequestServiceError(
+      'You do not have permission to view donor responses.',
+      403
+    )
+  }
+
+  const isOwner = request.requesterAuthUserId === viewer.authUserId
+  const canManage =
+    profile.role === 'admin' || profile.role === 'volunteer'
+
+  if (!isOwner && !canManage) {
+    throw new DonationRequestServiceError(
+      'You do not have permission to view donor responses.',
+      403
+    )
+  }
+}
+
+export async function getEmergencyRequestResponses(
+  viewer: AuthenticatedUser,
+  donationId: unknown
+): Promise<EmergencyDonorResponse[]> {
+  const request = await loadEmergencyRequest(donationId)
+  await assertCanViewResponses(viewer, request)
+
+  const storedResponses = request.donorResponses ?? []
+  if (storedResponses.length === 0) return []
+
+  const donorIds = [...new Set(storedResponses.map((item) => item.donorId))]
+  const profiles = await Profile.find({
+    authUserId: { $in: donorIds },
+  })
+    .select('authUserId avatar bloodGroup district upazila')
+    .lean()
+  const namesById = await loadDonorNames(donorIds)
+  const profilesById = new Map(profiles.map((profile) => [profile.authUserId, profile]))
+
+  return storedResponses.flatMap((response) => {
+    const profile = profilesById.get(response.donorId)
+    if (!profile) return []
+
+    return [
+      {
+        donorId: response.donorId,
+        status: response.status,
+        respondedAt: response.respondedAt.toISOString(),
+        name: namesById.get(response.donorId) ?? 'Donor',
+        avatar: profile.avatar ?? null,
+        bloodGroup: profile.bloodGroup ?? null,
+        district: profile.district ?? null,
+        upazila: profile.upazila ?? null,
+      },
+    ]
+  })
+}
