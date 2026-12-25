@@ -15,5 +15,4 @@ export type OwnProfile = {
 
 export type UpdateOwnProfileResult = {
   profile: OwnProfile;
-  setCookies: string[];
 };

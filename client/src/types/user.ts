@@ -33,7 +33,6 @@ export interface OwnProfile extends DashboardProfile {
 }
 
 export interface UpdateOwnProfileInput {
-  name: string
   avatar: string | null
   district: string
   upazila: string

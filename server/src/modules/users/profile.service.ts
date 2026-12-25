@@ -1,4 +1,3 @@
-import { auth } from "../../config/better-auth.js";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
 import { isValidDistrictAndUpazila } from "../../shared/bangladesh-locations.js";
 import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
@@ -51,50 +50,9 @@ export async function getOwnProfile(
   return formatOwnProfile(profile, viewer.name);
 }
 
-async function updateOwnAuthName(
-  requestHeaders: Headers,
-  name: string,
-): Promise<string[]> {
-  let authResponse: globalThis.Response;
-
-  try {
-    authResponse = await auth.api.updateUser({
-      headers: requestHeaders,
-      body: { name },
-      asResponse: true,
-    });
-  } catch {
-    throw new ProfileServiceError(
-      "Your name could not be updated. Please try again.",
-      502,
-    );
-  }
-
-  if (!authResponse.ok) {
-    const authError: unknown = await authResponse.json().catch(() => null);
-    const message =
-      typeof authError === "object" &&
-      authError !== null &&
-      "message" in authError &&
-      typeof authError.message === "string"
-        ? authError.message
-        : "Your name could not be updated. Please try again.";
-
-    throw new ProfileServiceError(
-      message,
-      authResponse.status >= 400 && authResponse.status < 500
-        ? authResponse.status
-        : 502,
-    );
-  }
-
-  return authResponse.headers.getSetCookie();
-}
-
 export async function updateOwnProfile(
   viewer: AuthenticatedUser,
   body: unknown,
-  requestHeaders: Headers,
 ): Promise<UpdateOwnProfileResult> {
   const profile = await getProfile(viewer.authUserId);
 
@@ -103,7 +61,15 @@ export async function updateOwnProfile(
   }
 
   const input = body as Record<string, unknown>;
-  const allowedFields = new Set(["name", "avatar", "district", "upazila"]);
+
+  if ("name" in input) {
+    throw new ProfileServiceError(
+      "The name field cannot be updated here.",
+      400,
+    );
+  }
+
+  const allowedFields = new Set(["avatar", "district", "upazila"]);
   const unknownField = Object.keys(input).find(
     (field) => !allowedFields.has(field),
   );
@@ -119,25 +85,7 @@ export async function updateOwnProfile(
     throw new ProfileServiceError("Choose at least one profile field to update.", 400);
   }
 
-  let nameUpdate: string | undefined;
   const updates: Partial<Pick<IProfile, "avatar" | "district" | "upazila">> = {};
-
-  if ("name" in input) {
-    const name = input.name;
-
-    if (
-      typeof name !== "string" ||
-      name.trim().length === 0 ||
-      name.trim().length > 120
-    ) {
-      throw new ProfileServiceError(
-        "Name must be between 1 and 120 characters.",
-        400,
-      );
-    }
-
-    nameUpdate = name.trim();
-  }
 
   for (const field of ["district", "upazila"] as const) {
     if (!(field in input)) continue;
@@ -199,20 +147,13 @@ export async function updateOwnProfile(
     }
   }
 
-  let setCookies: string[] = [];
-
-  if (nameUpdate !== undefined) {
-    setCookies = await updateOwnAuthName(requestHeaders, nameUpdate);
-  }
-
   if (Object.keys(updates).length > 0) {
     profile.set(updates);
     await profile.save();
   }
 
   return {
-    profile: formatOwnProfile(profile, nameUpdate ?? viewer.name),
-    setCookies,
+    profile: formatOwnProfile(profile, viewer.name),
   };
 }
 

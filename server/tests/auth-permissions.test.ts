@@ -9,10 +9,15 @@ import {
   updateUserRole,
   updateUserStatus,
 } from "../src/modules/admin/admin.service.js";
+import {
+  ProfileServiceError,
+  updateOwnProfile,
+} from "../src/modules/users/profile.service.js";
 
 const fakeAuth = {
   api: {
     getSession: async (_options: unknown): Promise<unknown> => null,
+    updateUser: async (): Promise<unknown> => ({ user: {} }),
   },
 };
 
@@ -337,4 +342,98 @@ test("admins can apply an allowed role transition", async () => {
   assert.equal(result.role, "volunteer");
   assert.equal(result.name, "Target User");
   assert.equal(result.email, "target@example.com");
+});
+
+test("profile update saves only Mongoose-owned fields and skips Better Auth", async () => {
+  let authUpdateCalled = false;
+  mock.method(fakeAuth.api, "updateUser", (async () => {
+    authUpdateCalled = true;
+    return { user: {} };
+  }) as unknown as typeof fakeAuth.api.updateUser);
+
+  let capturedQuery: { authUserId: string } | undefined;
+  const profile = {
+    authUserId: "user-1",
+    avatar: null as string | null,
+    bloodGroup: "A+",
+    district: "Bagerhat",
+    upazila: "Bagerhat Sadar",
+    role: "donor",
+    status: "active",
+    set(updates: Record<string, unknown>) {
+      Object.assign(this, updates);
+    },
+    save: async () => {},
+  };
+
+  mock.method(Profile, "findOne", (async (query: { authUserId: string }) => {
+    capturedQuery = query;
+    return profile;
+  }) as unknown as typeof Profile.findOne);
+
+  const result = await updateOwnProfile(
+    { authUserId: "user-1", name: "Test User", email: "user@example.com" },
+    {
+      avatar: "https://example.com/avatar.png",
+      district: "Bagerhat",
+      upazila: "Bagerhat Sadar",
+    },
+  );
+
+  assert.equal(authUpdateCalled, false);
+  assert.equal(capturedQuery?.authUserId, "user-1");
+  assert.equal(result.profile.name, "Test User");
+  assert.equal(result.profile.avatar, "https://example.com/avatar.png");
+  assert.equal(result.profile.district, "Bagerhat");
+});
+
+test("profile update rejects name changes through the Express endpoint", async () => {
+  mock.method(Profile, "findOne", (async () => ({
+    authUserId: "user-1",
+    role: "donor",
+    status: "active",
+  })) as unknown as typeof Profile.findOne);
+
+  await assert.rejects(
+    () =>
+      updateOwnProfile(
+        { authUserId: "user-1", name: "Test User", email: "user@example.com" },
+        { name: "New Name" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof ProfileServiceError);
+      assert.equal(error.statusCode, 400);
+      assert.equal(
+        error.message,
+        "The name field cannot be updated here.",
+      );
+      return true;
+    },
+  );
+});
+
+test("volunteers and admins can update their own profile fields", async () => {
+  for (const role of ["volunteer", "admin"] as const) {
+    mock.method(Profile, "findOne", (async (query: { authUserId: string }) => ({
+      authUserId: query.authUserId,
+      avatar: null,
+      bloodGroup: "A+",
+      district: "Bagerhat",
+      upazila: "Bagerhat Sadar",
+      role,
+      status: "active",
+      set(updates: Record<string, unknown>) {
+        Object.assign(this, updates);
+      },
+      save: async () => {},
+    })) as unknown as typeof Profile.findOne);
+
+    const result = await updateOwnProfile(
+      { authUserId: `${role}-1`, name: `${role} user`, email: `${role}@example.com` },
+      { district: "Bagerhat", upazila: "Bagerhat Sadar" },
+    );
+
+    assert.equal(result.profile.role, role);
+    assert.equal(result.profile.name, `${role} user`);
+  }
 });

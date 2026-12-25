@@ -42,6 +42,7 @@ import {
 } from '@/components/ui/select'
 import RoleGuard from '@/components/auth/RoleGuard'
 import { FormFieldError } from '@/features/auth/components/form-field-error'
+import { authClient } from '@/lib/auth-client'
 import { BloodGroupLabel } from '@/components/shared/blood-group-label'
 import { uploadRegistrationAvatar } from '@/features/auth/services/registration'
 import {
@@ -191,29 +192,43 @@ function ProfileManagementContent() {
     submitStarted.current = true
     setIsSubmitting(true)
 
+    let nameWasUpdated = false
+
     try {
       setIsUploadingAvatar(Boolean(avatarFile))
       const avatar = avatarFile
         ? await uploadRegistrationAvatar(avatarFile)
         : (profile.avatar ?? null)
 
+      const currentName = profile.name ?? user?.name ?? ''
+      const nextName = name.trim()
+
+      if (nextName !== currentName) {
+        const nameResult = await authClient.updateUser({ name: nextName })
+        if (nameResult.error) {
+          throw new Error(t('nameUpdateError'))
+        }
+        nameWasUpdated = true
+      }
+
       const updatedProfile = await updateOwnProfile({
-        name: name.trim(),
         avatar,
         district,
         upazila,
       })
 
-      updateProfile(updatedProfile)
+      updateProfile({ ...updatedProfile, name: nextName })
       setAvatarFile(null)
       setAvatarPreview(null)
       setIsEditing(false)
       toast.success(t('updateSuccess'))
     } catch (error) {
       const message =
-        error instanceof ProfileApiError || error instanceof Error
-          ? error.message
-          : t('updateError')
+        nameWasUpdated && error instanceof ProfileApiError
+          ? t('profileUpdateAfterNameError')
+          : error instanceof Error
+            ? error.message
+            : t('updateError')
       setFormError(message)
       toast.error(message)
     } finally {

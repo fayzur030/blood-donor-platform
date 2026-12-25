@@ -350,7 +350,9 @@
       "upazilaMismatch": "Choose an upazila in the selected district."
     },
     "updateSuccess": "Profile updated successfully.",
-    "updateError": "Profile could not be updated. Please try again."
+    "updateError": "Profile could not be updated. Please try again.",
+    "nameUpdateError": "Your name could not be updated. No profile changes were saved.",
+    "profileUpdateAfterNameError": "Your name was updated, but your other profile changes could not be saved. Please try again."
   },
   "DonationRequestForm": {
     "eyebrowNew": "New blood request",
