@@ -53,7 +53,7 @@ export function DashboardWelcome({
                 className='gap-1 border-primary/20 bg-primary/5 text-primary'
               >
                 <Droplet className='size-3' aria-hidden='true' />
-                <BloodGroupLabel value={profile.bloodGroup} />
+                <BloodGroupLabel value={profile.bloodGroup} locale={locale} />
               </Badge>
             )}
 

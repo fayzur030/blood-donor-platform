@@ -60,7 +60,7 @@ function MobileDonationRequestCard({
           <div>
             <dt className='text-muted-foreground'>{t('bloodGroupLabel')}</dt>
             <dd className='mt-1'>
-              <BloodGroupChip value={request.bloodGroup} />
+              <BloodGroupChip value={request.bloodGroup} locale={locale} />
             </dd>
           </div>
           <div>

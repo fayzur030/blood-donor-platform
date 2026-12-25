@@ -278,6 +278,7 @@ function ProfileManagementContent() {
                 </span>
                 <BloodGroupLabel
                   value={profile.bloodGroup}
+                  locale={locale}
                   className='font-heading font-semibold text-foreground'
                 />
               </div>

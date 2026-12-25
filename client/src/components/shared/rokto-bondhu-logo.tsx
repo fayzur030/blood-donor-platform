@@ -1,4 +1,7 @@
-﻿import type { CSSProperties } from 'react'
+'use client'
+
+import type { CSSProperties } from 'react'
+import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 
@@ -15,6 +18,7 @@ export function RoktoBondhuLogo({
   showTagline = true,
   iconSize = 64,
 }: RoktoBondhuLogoProps) {
+  const t = useTranslations('Common.brand')
   const markStyle: CSSProperties = {
     width: iconSize,
     height: iconSize,
@@ -26,7 +30,7 @@ export function RoktoBondhuLogo({
         'inline-flex items-center gap-3.5 text-foreground',
         className
       )}
-      aria-label='RoktoBondhu - Give Blood. Save Lives.'
+      aria-label={t('logoAria')}
       role='img'
     >
       <span
@@ -58,7 +62,7 @@ export function RoktoBondhuLogo({
 
         {showTagline && (
           <span className='mt-1.5 block text-sm text-muted-foreground'>
-            Give Blood. Save Lives.
+            {t('tagline')}
           </span>
         )}
       </span>

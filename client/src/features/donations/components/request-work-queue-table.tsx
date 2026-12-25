@@ -33,7 +33,7 @@ function DesktopDonationRequestRow({
         </span>
       </TableCell>
       <TableCell className='align-top'>
-        <BloodGroupChip value={request.bloodGroup} />
+        <BloodGroupChip value={request.bloodGroup} locale={locale} />
       </TableCell>
       <TableCell className='whitespace-normal align-top'>
         <p className='font-medium text-foreground'>{request.hospitalName}</p>

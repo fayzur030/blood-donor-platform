@@ -28,7 +28,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import { BREADCRUMB_LABELS, ROLE_META } from '../nav-config'
+import { ROLE_META } from '../nav-config'
 import { useDashboard } from './dashboard-context'
 
 interface DashboardTopbarProps {
@@ -71,9 +71,7 @@ export function DashboardTopbar({
   const roleMeta = ROLE_META[role]
   const roleLabel = t(`roles.${role}`)
   const breadcrumbKey = BREADCRUMB_KEYS[pathname]
-  const currentTitle = breadcrumbKey
-    ? t(breadcrumbKey)
-    : (BREADCRUMB_LABELS[pathname] ?? t('title'))
+  const currentTitle = breadcrumbKey ? t(breadcrumbKey) : t('title')
   const dashboardHomePath = '/dashboard'
   const isSubPage = pathname !== dashboardHomePath
   const displayName = user?.name ?? t('shell.guestUser')

@@ -1,4 +1,5 @@
 import type { AppLocale } from '@/i18n/routing'
+import { createAppTranslator } from '@/i18n/translate'
 import { cn } from '@/lib/utils'
 import {
   formatBloodGroup,
@@ -14,11 +15,14 @@ interface BloodGroupLabelProps {
 
 export function BloodGroupLabel({
   value,
-  emptyLabel = 'Not set',
+  emptyLabel,
   className,
   locale = 'en',
 }: BloodGroupLabelProps) {
-  const displayValue = value ? formatBloodGroup(value) : emptyLabel
+  const t = createAppTranslator(locale)
+  const displayValue = value
+    ? formatBloodGroup(value)
+    : (emptyLabel ?? t('Common.notSet'))
 
   return (
     <span className={className}>
@@ -41,11 +45,14 @@ interface BloodGroupChipProps {
 
 export function BloodGroupChip({
   value,
-  emptyLabel = 'Not set',
+  emptyLabel,
   className,
   locale = 'en',
 }: BloodGroupChipProps) {
-  const displayValue = value ? formatBloodGroup(value) : emptyLabel
+  const t = createAppTranslator(locale)
+  const displayValue = value
+    ? formatBloodGroup(value)
+    : (emptyLabel ?? t('Common.notSet'))
 
   return (
     <span
@@ -57,7 +64,7 @@ export function BloodGroupChip({
       <span className='sr-only'>
         {value
           ? getBloodGroupAccessibleLabel(value, locale)
-          : emptyLabel}
+          : displayValue}
       </span>
       <span aria-hidden='true'>{displayValue}</span>
     </span>

@@ -6,12 +6,15 @@
       "edit": "Edit",
       "delete": "Delete",
       "search": "Search",
-      "back": "Back"
+      "back": "Back",
+      "close": "Close"
     },
     "brand": {
       "tagline": "Give Blood. Save Lives.",
-      "homeAria": "RoktoBondhu home"
+      "homeAria": "RoktoBondhu home",
+      "logoAria": "RoktoBondhu - Give Blood. Save Lives."
     },
+    "notSet": "Not set",
     "loading": {
       "default": "Loading...",
       "pleaseWait": "Please wait..."

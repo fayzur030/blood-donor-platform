@@ -71,7 +71,7 @@ export function ViewDonationRequestDialog({
             <p className='text-xs font-medium text-muted-foreground'>
               {t('bloodGroup')}
             </p>
-            <BloodGroupChip value={request.bloodGroup} />
+            <BloodGroupChip value={request.bloodGroup} locale={locale} />
           </div>
 
           <div className='space-y-1'>

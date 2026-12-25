@@ -402,7 +402,7 @@ export function DonorDashboardHome() {
                             </div>
                           </TableCell>
                           <TableCell className='whitespace-normal px-1.5 align-top'>
-                            <BloodGroupChip value={req.bloodGroup} />
+                            <BloodGroupChip value={req.bloodGroup} locale={locale} />
                           </TableCell>
                           <TableCell className='hidden whitespace-normal px-1.5 align-top sm:table-cell'>
                             <div className='break-words text-xs font-medium text-foreground'>
@@ -597,7 +597,7 @@ function DonorProfileCard({
           <div className='flex items-center justify-between gap-2'>
             <dt className='text-muted-foreground'>{t('profileBloodGroup')}</dt>
             <dd className='font-heading font-semibold text-primary'>
-              <BloodGroupLabel value={profile.bloodGroup} />
+              <BloodGroupLabel value={profile.bloodGroup} locale={locale} />
             </dd>
           </div>
           <div className='flex items-center justify-between gap-2'>
