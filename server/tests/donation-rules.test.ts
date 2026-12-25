@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test, mock } from "node:test";
 import type { Request, Response } from "express";
 
+import { authDatabase } from "../src/config/database.js";
 import { Profile } from "../src/modules/users/profile.model.js";
 import { DonationRequest } from "../src/modules/donations/donation.model.js";
 import {
@@ -15,6 +16,10 @@ import {
   updateDonationRequestStatus,
 } from "../src/modules/donations/donation.service.js";
 import { handleListEmergencyDonationRequests } from "../src/modules/donations/donation.controller.js";
+import {
+  getCompatibleBloodGroups,
+  getMatchedDonorsForEmergencyRequest,
+} from "../src/modules/donations/matching.service.js";
 
 const donor = {
   authUserId: "donor-user-1",
@@ -649,4 +654,293 @@ test("donation request deletion uses owner filters for donors and admins", async
     { _id: donationId, requesterAuthUserId: donor.authUserId },
     { _id: donationId },
   ]);
+});
+
+function stubMatchingProfiles(profiles: Array<Record<string, unknown>>) {
+  let capturedFilter: Record<string, unknown> | undefined;
+
+  mock.method(Profile, "find", ((filter: Record<string, unknown>) => {
+    capturedFilter = filter;
+    const query = {
+      select() {
+        return query;
+      },
+      async lean() {
+        return profiles;
+      },
+    };
+    return query;
+  }) as unknown as typeof Profile.find);
+
+  return {
+    getFilter: () => capturedFilter,
+  };
+}
+
+function stubViewerProfiles(
+  profilesByUserId: Record<string, Record<string, unknown>>,
+) {
+  mock.method(Profile, "findOne", (async (query: { authUserId: string }) =>
+    profilesByUserId[query.authUserId] ?? null) as unknown as typeof Profile.findOne);
+}
+
+function stubAuthUserNames(names: Record<string, string>) {
+  mock.method(authDatabase, "collection", (() => ({
+    find: () => ({
+      toArray: async () =>
+        Object.entries(names).map(([id, name]) => ({ _id: id, name })),
+    }),
+  })) as unknown as typeof authDatabase.collection);
+}
+
+test("blood compatibility returns only medically compatible donor groups", () => {
+  assert.deepEqual(getCompatibleBloodGroups("A+"), [
+    "O-",
+    "O+",
+    "A-",
+    "A+",
+  ]);
+  assert.equal(getCompatibleBloodGroups("A+").includes("B+"), false);
+  assert.deepEqual(getCompatibleBloodGroups("Z+"), []);
+});
+
+test("emergency matching ranks exact blood group and location matches safely", async () => {
+  const ownerId = "507f1f77bcf86cd799439020";
+  const exactUpazilaId = "507f1f77bcf86cd799439012";
+  const exactDistrictId = "507f1f77bcf86cd799439013";
+  const compatibleUpazilaId = "507f1f77bcf86cd799439014";
+  const compatibleOtherId = "507f1f77bcf86cd799439015";
+
+  const profiles = [
+    {
+      authUserId: exactUpazilaId,
+      avatar: "https://example.com/1.png",
+      bloodGroup: "A+",
+      district: "Bagerhat",
+      upazila: "Bagerhat Sadar",
+    },
+    {
+      authUserId: exactDistrictId,
+      bloodGroup: "A+",
+      district: "Bagerhat",
+      upazila: "Mollahat",
+    },
+    {
+      authUserId: compatibleUpazilaId,
+      bloodGroup: "O+",
+      district: "Bagerhat",
+      upazila: "Bagerhat Sadar",
+    },
+    {
+      authUserId: compatibleOtherId,
+      bloodGroup: "O-",
+      district: "Khulna",
+      upazila: "Dumuria",
+    },
+    {
+      authUserId: exactUpazilaId,
+      bloodGroup: "A+",
+      district: "Bagerhat",
+      upazila: "Bagerhat Sadar",
+    },
+    {
+      authUserId: ownerId,
+      bloodGroup: "A+",
+      district: "Bagerhat",
+      upazila: "Bagerhat Sadar",
+    },
+  ];
+
+  const profileStub = stubMatchingProfiles(profiles);
+  stubViewerProfiles({
+    [ownerId]: { role: "donor", status: "active" },
+  });
+  stubAuthUserNames({
+    [ownerId]: "Requester",
+    [exactUpazilaId]: "Exact Upazila",
+    [exactDistrictId]: "Exact District",
+    [compatibleUpazilaId]: "Compatible Upazila",
+    [compatibleOtherId]: "Compatible Other",
+  });
+
+  mock.method(DonationRequest, "findById", (async () => ({
+    requesterAuthUserId: ownerId,
+    bloodGroup: "A+",
+    district: "Bagerhat",
+    upazila: "Bagerhat Sadar",
+    status: "pending",
+    requestType: "emergency",
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+  })) as unknown as typeof DonationRequest.findById);
+
+  const donors = await getMatchedDonorsForEmergencyRequest(
+    { authUserId: ownerId, name: "Requester", email: "r@example.com" },
+    donationId,
+  );
+
+  assert.deepEqual(
+    donors.map((donor) => donor.name),
+    [
+      "Exact Upazila",
+      "Exact District",
+      "Compatible Upazila",
+      "Compatible Other",
+    ],
+  );
+  assert.equal(donors.length, 4);
+  assert.deepEqual(Object.keys(donors[0]).sort(), [
+    "avatar",
+    "bloodGroup",
+    "district",
+    "name",
+    "upazila",
+  ]);
+  assert.deepEqual(profileStub.getFilter(), {
+    role: "donor",
+    status: "active",
+    bloodGroup: { $in: ["O-", "O+", "A-", "A+"] },
+    authUserId: { $ne: ownerId },
+  });
+});
+
+test("emergency matching permissions allow owners, admins, and volunteers only", async () => {
+  const profiles = {
+    owner: { role: "donor", status: "active" },
+    admin: { role: "admin", status: "active" },
+    volunteer: { role: "volunteer", status: "active" },
+    otherDonor: { role: "donor", status: "active" },
+    blockedAdmin: { role: "admin", status: "blocked" },
+  };
+
+  stubMatchingProfiles([]);
+  stubViewerProfiles(profiles);
+
+  mock.method(DonationRequest, "findById", (async () => ({
+    requesterAuthUserId: "owner",
+    bloodGroup: "A+",
+    district: "Bagerhat",
+    upazila: "Bagerhat Sadar",
+    status: "pending",
+    requestType: "emergency",
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+  })) as unknown as typeof DonationRequest.findById);
+
+  for (const userId of ["owner", "admin", "volunteer"]) {
+    const donors = await getMatchedDonorsForEmergencyRequest(
+      { authUserId: userId, name: userId, email: `${userId}@example.com` },
+      donationId,
+    );
+    assert.deepEqual(donors, []);
+  }
+
+  for (const userId of ["otherDonor", "blockedAdmin"]) {
+    await assert.rejects(
+      () =>
+        getMatchedDonorsForEmergencyRequest(
+          { authUserId: userId, name: userId, email: `${userId}@example.com` },
+          donationId,
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof DonationRequestServiceError);
+        assert.equal(error.statusCode, 403);
+        return true;
+      },
+    );
+  }
+});
+
+test("emergency matching rejects expired requests", async () => {
+  stubViewerProfiles({ owner: { role: "donor", status: "active" } });
+  mock.method(DonationRequest, "findById", (async () => ({
+    requesterAuthUserId: "owner",
+    bloodGroup: "A+",
+    district: "Bagerhat",
+    upazila: "Bagerhat Sadar",
+    status: "pending",
+    requestType: "emergency",
+    expiresAt: new Date(Date.now() - 60 * 1000),
+  })) as unknown as typeof DonationRequest.findById);
+
+  await assert.rejects(
+    () =>
+      getMatchedDonorsForEmergencyRequest(
+        { authUserId: "owner", name: "Owner", email: "owner@example.com" },
+        donationId,
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 400);
+      assert.equal(error.message, "This emergency request has expired.");
+      return true;
+    },
+  );
+});
+
+test("emergency matching rejects canceled and completed requests", async () => {
+  stubViewerProfiles({ owner: { role: "donor", status: "active" } });
+
+  for (const status of ["canceled", "done", "inprogress"]) {
+    mock.method(DonationRequest, "findById", (async () => ({
+      requesterAuthUserId: "owner",
+      bloodGroup: "A+",
+      district: "Bagerhat",
+      upazila: "Bagerhat Sadar",
+      status,
+      requestType: "emergency",
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+    })) as unknown as typeof DonationRequest.findById);
+
+    await assert.rejects(
+      () =>
+        getMatchedDonorsForEmergencyRequest(
+          { authUserId: "owner", name: "Owner", email: "owner@example.com" },
+          donationId,
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof DonationRequestServiceError);
+        assert.equal(error.statusCode, 400);
+        assert.equal(
+          error.message,
+          "Only pending emergency requests can be matched.",
+        );
+        return true;
+      },
+    );
+  }
+});
+
+test("emergency matching rejects invalid and missing request ids", async () => {
+  stubViewerProfiles({ owner: { role: "donor", status: "active" } });
+
+  await assert.rejects(
+    () =>
+      getMatchedDonorsForEmergencyRequest(
+        { authUserId: "owner", name: "Owner", email: "owner@example.com" },
+        "invalid-id",
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 404);
+      return true;
+    },
+  );
+
+  mock.method(
+    DonationRequest,
+    "findById",
+    (async () => null) as unknown as typeof DonationRequest.findById,
+  );
+
+  await assert.rejects(
+    () =>
+      getMatchedDonorsForEmergencyRequest(
+        { authUserId: "owner", name: "Owner", email: "owner@example.com" },
+        donationId,
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 404);
+      return true;
+    },
+  );
 });

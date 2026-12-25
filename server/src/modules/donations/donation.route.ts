@@ -6,6 +6,7 @@ import {
   handleCreateDonationRequest,
   handleDeleteDonationRequest,
   handleGetDonationRequest,
+  handleGetEmergencyRequestMatches,
   handleListAllDonationRequests,
   handleListEmergencyDonationRequests,
   handleListMyDonationRequests,
@@ -21,6 +22,11 @@ donationsRouter.get("/emergency", handleListEmergencyDonationRequests);
 donationsRouter.post("/", authenticate, handleCreateDonationRequest);
 donationsRouter.get("/", authenticate, handleListAllDonationRequests);
 donationsRouter.get("/my", authenticate, handleListMyDonationRequests);
+donationsRouter.get(
+  "/:donationId/matches",
+  authenticate,
+  handleGetEmergencyRequestMatches,
+);
 donationsRouter.get("/:donationId", authenticate, handleGetDonationRequest);
 donationsRouter.post(
   "/:donationId/donors",

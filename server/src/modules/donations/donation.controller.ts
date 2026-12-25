@@ -18,6 +18,7 @@ import {
   updateDonationRequest,
   updateDonationRequestStatus,
 } from './donation.service.js'
+import { getMatchedDonorsForEmergencyRequest } from './matching.service.js'
 import type { DonationRequestDocument } from './donation.model.js'
 
 function formatDonationRequest(request: DonationRequestDocument) {
@@ -175,6 +176,30 @@ export async function handleListPendingDonationRequests(
       res,
       error,
       'Pending donation requests could not be loaded. Please try again.'
+    )
+  }
+}
+
+export async function handleGetEmergencyRequestMatches(
+  req: Request,
+  res: Response
+) {
+  try {
+    const viewer = res.locals.authUser as AuthenticatedUser
+    const donors = await getMatchedDonorsForEmergencyRequest(
+      viewer,
+      req.params.donationId
+    )
+
+    return res.status(200).json({
+      success: true,
+      data: { donors },
+    })
+  } catch (error) {
+    return sendDonationRequestError(
+      res,
+      error,
+      'Matched donors could not be loaded. Please try again.'
     )
   }
 }
