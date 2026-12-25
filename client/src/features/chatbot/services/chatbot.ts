@@ -135,6 +135,7 @@ async function readStream(
 export async function sendChatbotMessage(
   message: string,
   onChunk: (text: string) => void,
+  locale?: string,
   signal?: AbortSignal
 ): Promise<void> {
   throwIfAborted(signal)
@@ -142,7 +143,7 @@ export async function sendChatbotMessage(
   const response = await apiFetch(CHATBOT_MESSAGES_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify(locale ? { message, locale } : { message }),
     ...(signal ? { signal } : {}),
   })
 

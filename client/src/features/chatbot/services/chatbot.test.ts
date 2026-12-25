@@ -63,6 +63,25 @@ describe('sendChatbotMessage', () => {
     )
   })
 
+  it('sends the selected locale with the message', async () => {
+    const { response } = createSseResponse(
+      ['data: {"type":"chunk","text":"হ্যালো"}\n\n', 'data: {"type":"done"}\n\n'],
+      { close: true }
+    )
+    mockApiFetch.mockResolvedValue(response)
+
+    await sendChatbotMessage('রক্তদান', vi.fn(), 'bn')
+
+    expect(mockApiFetch).toHaveBeenCalledWith(
+      expect.stringContaining('/chatbot/messages'),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'রক্তদান', locale: 'bn' }),
+      }
+    )
+  })
+
   it('handles multiple chunks, split frames, and both separators', async () => {
     const { response } = createSseResponse(
       [
@@ -154,7 +173,7 @@ describe('sendChatbotMessage', () => {
     controller.abort()
 
     await expect(
-      sendChatbotMessage('Hello', vi.fn(), controller.signal)
+      sendChatbotMessage('Hello', vi.fn(), 'en', controller.signal)
     ).rejects.toMatchObject({ name: 'AbortError' })
 
     expect(mockApiFetch).not.toHaveBeenCalled()
@@ -179,7 +198,7 @@ describe('sendChatbotMessage', () => {
     const response = new Response(stream, { status: 200 })
     mockApiFetch.mockResolvedValue(response)
 
-    const promise = sendChatbotMessage('Hello', vi.fn(), controller.signal)
+    const promise = sendChatbotMessage('Hello', vi.fn(), 'en', controller.signal)
     await readStarted
     controller.abort()
 

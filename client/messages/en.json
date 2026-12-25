@@ -962,5 +962,30 @@
     "description": "The page you're looking for doesn't exist or may have been moved.",
     "backHome": "Back to Home",
     "exploreRequests": "Explore Blood Requests"
+  },
+  "Chatbot": {
+    "title": "Ask RoktoBondhu",
+    "badge": "Blood donation help",
+    "launcherShort": "Ask me",
+    "launcher": "Ask RoktoBondhu",
+    "close": "Close chat",
+    "conversationLabel": "Chat conversation",
+    "messagesLabel": "Chat messages",
+    "disclaimer": "General donation information, not medical advice.",
+    "welcome": "Hi there. I can help you learn about blood donation in a simple, friendly way.",
+    "welcomeHint": "Pick a question below or type your own.",
+    "suggestedTitle": "Suggested questions",
+    "suggested": {
+      "eligibility": "Who can donate blood?",
+      "preparation": "What should I do before donating?",
+      "process": "What happens during blood donation?",
+      "aftercare": "What should I do after donating?"
+    },
+    "inputLabel": "Ask about blood donation",
+    "inputPlaceholder": "Ask about blood donation",
+    "send": "Send message",
+    "typing": "RoktoBondhu is typing",
+    "error": "Sorry, I could not get an answer right now. Please try again.",
+    "inputHelp": "Ask about eligibility, preparation, donation, or aftercare."
   }
 }

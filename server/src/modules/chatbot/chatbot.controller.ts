@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 
-import { streamChatbotReply } from "./chatbot.service.js";
+import { streamChatbotReply, type ChatbotLocale } from "./chatbot.service.js";
 
 const unavailableMessage =
   "The chatbot is temporarily unavailable. Please try again.";
@@ -18,6 +18,7 @@ function writeChatbotEvent(res: Response, event: Record<string, string>) {
 
 export async function handleChatbotMessage(req: Request, res: Response) {
   const message: unknown = req.body?.message;
+  const locale: ChatbotLocale = req.body?.locale === "bn" ? "bn" : "en";
   if (typeof message !== "string" || message.trim().length === 0) {
     return res.status(400).json({ success: false, message: "Enter a message." });
   }
@@ -55,6 +56,7 @@ export async function handleChatbotMessage(req: Request, res: Response) {
   try {
     const replyStream = streamChatbotReply(
       message.trim(),
+      locale,
       abortController.signal,
     );
     totalTimer = setTimeout(abortStream, totalStreamTimeoutMs);

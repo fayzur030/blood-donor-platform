@@ -1,6 +1,7 @@
 'use client'
 
 import type { Ref } from 'react'
+import { useTranslations } from 'next-intl'
 import { MessageCircle } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,8 @@ export function ChatbotLauncher({
   buttonRef,
   className,
 }: ChatbotLauncherProps) {
+  const t = useTranslations('Chatbot')
+
   return (
     <Button
       ref={buttonRef}
@@ -41,8 +44,8 @@ export function ChatbotLauncher({
         strokeWidth={1.5}
         aria-hidden='true'
       />
-      <span className='sm:hidden'>Ask me</span>
-      <span className='hidden sm:inline'>Ask RoktoBondhu</span>
+      <span className='sm:hidden'>{t('launcherShort')}</span>
+      <span className='hidden sm:inline'>{t('launcher')}</span>
     </Button>
   )
 }

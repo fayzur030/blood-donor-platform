@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { HeartPulse, Info, MessageCircle, Send, X } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
@@ -8,13 +9,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { sendChatbotMessage } from '../services/chatbot'
-
-const SUGGESTED_QUESTIONS = [
-  'Who can donate blood?',
-  'What should I do before donating?',
-  'What happens during blood donation?',
-  'What should I do after donating?',
-] as const
 
 interface ChatMessage {
   id: number
@@ -42,6 +36,14 @@ function formatChatMessage(text: string) {
 }
 
 export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
+  const locale = useLocale()
+  const t = useTranslations('Chatbot')
+  const suggestedQuestions = [
+    t('suggested.eligibility'),
+    t('suggested.preparation'),
+    t('suggested.process'),
+    t('suggested.aftercare'),
+  ]
   const topicsHeadingId = useId()
   const messageInputId = useId()
   const messageHelpId = useId()
@@ -96,10 +98,9 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
               : message
           )
         )
-      })
+      }, locale)
     } catch {
-      const errorMessage =
-        'Sorry, I could not get an answer right now. Please try again.'
+      const errorMessage = t('error')
       if (assistantMessageId === null) {
         setMessages((current) => [
           ...current,
@@ -163,7 +164,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             </span>
             <div className='min-w-0'>
               <h2 className='font-heading text-base leading-tight font-semibold text-balance text-secondary-foreground'>
-                Ask RoktoBondhu
+                {t('title')}
               </h2>
               <Badge
                 variant='outline'
@@ -173,7 +174,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
                   className='size-1.5 rounded-full bg-secondary-foreground/70'
                   aria-hidden='true'
                 />
-                Blood donation help
+                {t('badge')}
               </Badge>
             </div>
           </div>
@@ -183,7 +184,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             variant='ghost'
             size='icon'
             onClick={onClose}
-            aria-label='Close chat'
+            aria-label={t('close')}
             className='-mt-1 -mr-1 size-11 shrink-0 touch-manipulation rounded-lg text-secondary-foreground transition-[background-color,border-color,color,transform] duration-150 hover:bg-secondary-foreground/10 hover:text-secondary-foreground active:translate-y-px focus-visible:border-secondary-foreground focus-visible:ring-secondary-foreground/50 motion-reduce:transition-none sm:size-10'
           >
             <X className='size-5' strokeWidth={1.5} aria-hidden='true' />
@@ -194,7 +195,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
       <div
         ref={scrollContainerRef}
         role='region'
-        aria-label='Chat conversation'
+        aria-label={t('conversationLabel')}
         tabIndex={0}
         className='min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-2 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring/50 sm:px-5'
       >
@@ -204,7 +205,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             strokeWidth={1.5}
             aria-hidden='true'
           />
-          <span>General donation information, not medical advice.</span>
+          <span>{t('disclaimer')}</span>
         </p>
 
         <div className='mt-3 flex items-start gap-2.5'>
@@ -216,13 +217,8 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             />
           </span>
           <div className='min-w-0 rounded-2xl rounded-tl-sm border border-border bg-muted/50 px-4 py-2 text-body-sm text-pretty text-foreground'>
-            <p>
-              Hi there. I can help you learn about blood donation in a simple,
-              friendly way.
-            </p>
-            <p className='mt-1 text-muted-foreground'>
-              Pick a question below or type your own.
-            </p>
+            <p>{t('welcome')}</p>
+            <p className='mt-1 text-muted-foreground'>{t('welcomeHint')}</p>
           </div>
         </div>
 
@@ -231,10 +227,10 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             id={topicsHeadingId}
             className='font-heading text-label font-semibold text-foreground'
           >
-            Suggested questions
+            {t('suggestedTitle')}
           </h3>
           <div className='mt-2 grid gap-2 min-[380px]:grid-cols-2'>
-            {SUGGESTED_QUESTIONS.map((question) => (
+            {suggestedQuestions.map((question) => (
               <Button
                 key={question}
                 type='button'
@@ -254,7 +250,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
           </div>
         </section>
 
-        <ol aria-label='Chat messages' aria-live='polite' className='mt-4 grid gap-2.5'>
+        <ol aria-label={t('messagesLabel')} aria-live='polite' className='mt-4 grid gap-2.5'>
           {messages.map((message) => (
             <li
               key={message.id}
@@ -281,7 +277,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             </li>
           ))}
           {isLoading && (
-            <li className='flex items-start gap-2.5' role='status' aria-label='RoktoBondhu is typing'>
+            <li className='flex items-start gap-2.5' role='status' aria-label={t('typing')}>
               <span className='flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground'>
                 <HeartPulse className='size-4' strokeWidth={1.5} aria-hidden='true' />
               </span>
@@ -305,7 +301,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
         className='shrink-0 border-t border-border bg-muted/30 px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5'
       >
         <label htmlFor={messageInputId} className='sr-only'>
-          Ask about blood donation
+          {t('inputLabel')}
         </label>
         <div className='flex items-center gap-2'>
           <Input
@@ -317,7 +313,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             onChange={(event) => setDraft(event.target.value)}
             maxLength={500}
             disabled={isLoading}
-            placeholder='Ask about blood donation'
+            placeholder={t('inputPlaceholder')}
             autoComplete='off'
             enterKeyHint='send'
             aria-describedby={messageHelpId}
@@ -328,7 +324,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
             variant='secondary'
             size='icon'
             disabled={!draft.trim() || isLoading}
-            aria-label='Send message'
+            aria-label={t('send')}
             className='size-11 shrink-0 touch-manipulation transition-[background-color,transform] duration-150 active:translate-y-px motion-reduce:transition-none sm:size-10'
           >
             <Send className='size-4' strokeWidth={1.5} aria-hidden='true' />
@@ -338,7 +334,7 @@ export function ChatbotPanel({ onClose, className }: ChatbotPanelProps) {
           id={messageHelpId}
           className='mt-1.5 text-caption text-pretty text-muted-foreground'
         >
-          Ask about eligibility, preparation, donation, or aftercare.
+          {t('inputHelp')}
         </p>
       </form>
     </div>

@@ -287,3 +287,49 @@ test("chatbot limits concurrent streams to five", async () => {
     ),
   );
 });
+
+test("chatbot uses Bengali instructions when locale is bn", async () => {
+  let systemInstruction = "";
+  mock.method(gemini.models, "generateContentStream", (async (params: {
+    config?: { systemInstruction?: string };
+  }) => {
+    systemInstruction = params.config?.systemInstruction ?? "";
+    return {
+      async *[Symbol.asyncIterator]() {
+        yield { text: "হ্যালো" };
+      },
+    };
+  }) as unknown as typeof gemini.models.generateContentStream);
+
+  const res = createStreamingResponse();
+  await handleChatbotMessage(
+    { body: { message: "হ্যালো", locale: "bn" } } as Request,
+    res as unknown as Response,
+  );
+
+  assert.equal(res.statusCode, 200);
+  assert.ok(systemInstruction.includes("easy-to-understand Bengali"));
+});
+
+test("chatbot defaults to English instructions when locale is missing", async () => {
+  let systemInstruction = "";
+  mock.method(gemini.models, "generateContentStream", (async (params: {
+    config?: { systemInstruction?: string };
+  }) => {
+    systemInstruction = params.config?.systemInstruction ?? "";
+    return {
+      async *[Symbol.asyncIterator]() {
+        yield { text: "Hello" };
+      },
+    };
+  }) as unknown as typeof gemini.models.generateContentStream);
+
+  const res = createStreamingResponse();
+  await handleChatbotMessage(
+    { body: { message: "Hello" } } as Request,
+    res as unknown as Response,
+  );
+
+  assert.equal(res.statusCode, 200);
+  assert.ok(systemInstruction.includes("simple, natural English"));
+});

@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import { useTranslations } from 'next-intl'
 
 import {
   Sheet,
@@ -47,6 +48,7 @@ function useIsMobileViewport() {
 }
 
 export function ChatbotWidget() {
+  const t = useTranslations('Chatbot')
   const [open, setOpen] = useState(false)
   const [closing, setClosing] = useState(false)
   const [sheetDragOffset, setSheetDragOffset] = useState(0)
@@ -174,7 +176,7 @@ export function ChatbotWidget() {
           id={panelId}
           role='dialog'
           aria-modal='false'
-          aria-label='Ask RoktoBondhu'
+          aria-label={t('title')}
           aria-hidden={!open}
           inert={!open}
           tabIndex={-1}
@@ -208,9 +210,9 @@ export function ChatbotWidget() {
           )}
           style={{ translate: `0 ${sheetDragOffset}px` }}
         >
-          <SheetTitle className='sr-only'>Ask RoktoBondhu</SheetTitle>
+          <SheetTitle className='sr-only'>{t('title')}</SheetTitle>
           <SheetDescription className='sr-only'>
-            General blood donation information, not medical advice.
+            {t('disclaimer')}
           </SheetDescription>
           <div
             aria-hidden='true'
