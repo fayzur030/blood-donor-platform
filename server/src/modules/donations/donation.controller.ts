@@ -30,6 +30,9 @@ function formatDonationRequest(request: DonationRequestDocument) {
     donationDate: request.donationDate.toISOString().slice(0, 10),
     donationTime: request.donationTime,
     requestMessage: request.requestMessage,
+    requestType: request.requestType ?? 'normal',
+    urgencyLevel: request.urgencyLevel ?? 'normal',
+    expiresAt: request.expiresAt?.toISOString() ?? null,
     status: request.status,
     createdAt: request.createdAt?.toISOString(),
     updatedAt: request.updatedAt?.toISOString(),
@@ -47,6 +50,9 @@ function formatPublicDonationRequest(request: DonationRequestDocument) {
     upazila: request.upazila,
     donationDate: request.donationDate.toISOString().slice(0, 10),
     donationTime: request.donationTime,
+    requestType: request.requestType ?? 'normal',
+    urgencyLevel: request.urgencyLevel ?? 'normal',
+    expiresAt: request.expiresAt?.toISOString() ?? null,
     status: request.status,
   }
 }

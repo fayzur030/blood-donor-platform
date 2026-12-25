@@ -1,4 +1,8 @@
-import type { DonationRequestDocument } from '../modules/donations/donation.model.js'
+import type {
+  DonationRequestDocument,
+  DonationRequestType,
+  UrgencyLevel,
+} from '../modules/donations/donation.model.js'
 
 export type DonationRequestInput = {
   recipientName: string
@@ -10,6 +14,9 @@ export type DonationRequestInput = {
   donationDate: Date
   donationTime: string
   requestMessage: string
+  requestType?: DonationRequestType
+  urgencyLevel?: UrgencyLevel
+  expiresAt?: Date
 }
 
 export type DonationRequestPage = {

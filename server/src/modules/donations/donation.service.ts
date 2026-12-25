@@ -16,9 +16,13 @@ import { parsePositiveIntegerValue } from '../../utils/pagination.js'
 import { Profile } from '../users/profile.model.js'
 import {
   DONATION_REQUEST_STATUSES,
+  DONATION_REQUEST_TYPES,
   DonationRequest,
+  URGENCY_LEVELS,
   type DonationRequestDocument,
   type DonationRequestStatus,
+  type DonationRequestType,
+  type UrgencyLevel,
 } from './donation.model.js'
 
 const STATUS_UPDATE_TARGETS = ['done', 'canceled'] as const
@@ -80,6 +84,66 @@ function parseDonationDate(value: string, errors: FieldErrors): Date | null {
   if (date.getTime() < getTodayStartTimestamp()) {
     errors.donationDate = 'Donation date must be today or a future date.'
     return null
+  }
+
+  return date
+}
+
+function parseRequestType(
+  value: unknown,
+  errors: FieldErrors
+): DonationRequestType | undefined {
+  if (value === undefined || value === null || value === '') return undefined
+
+  if (
+    typeof value !== 'string' ||
+    !DONATION_REQUEST_TYPES.includes(value as DonationRequestType)
+  ) {
+    errors.requestType = 'Select a valid request type.'
+    return undefined
+  }
+
+  return value as DonationRequestType
+}
+
+function parseUrgencyLevel(
+  value: unknown,
+  errors: FieldErrors
+): UrgencyLevel | undefined {
+  if (value === undefined || value === null || value === '') return undefined
+
+  if (
+    typeof value !== 'string' ||
+    !URGENCY_LEVELS.includes(value as UrgencyLevel)
+  ) {
+    errors.urgencyLevel = 'Select a valid urgency level.'
+    return undefined
+  }
+
+  return value as UrgencyLevel
+}
+
+function parseExpirationDate(
+  value: unknown,
+  errors: FieldErrors
+): Date | undefined {
+  if (value === undefined || value === null || value === '') return undefined
+
+  if (typeof value !== 'string') {
+    errors.expiresAt = 'Enter a valid expiration date.'
+    return undefined
+  }
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    errors.expiresAt = 'Enter a valid expiration date.'
+    return undefined
+  }
+
+  if (date.getTime() <= Date.now()) {
+    errors.expiresAt = 'Expiration date must be in the future.'
+    return undefined
   }
 
   return date
@@ -159,6 +223,9 @@ function validateDonationRequestInput(body: unknown): DonationRequestInput {
   const donationDate = errors.donationDate
     ? null
     : parseDonationDate(rawDonationDate, errors)
+  const requestType = parseRequestType(input.requestType, errors)
+  const urgencyLevel = parseUrgencyLevel(input.urgencyLevel, errors)
+  const expiresAt = parseExpirationDate(input.expiresAt, errors)
 
   if (Object.keys(errors).length > 0 || !donationDate) {
     throw new DonationRequestServiceError(
@@ -178,6 +245,9 @@ function validateDonationRequestInput(body: unknown): DonationRequestInput {
     donationDate,
     donationTime,
     requestMessage,
+    ...(requestType ? { requestType } : {}),
+    ...(urgencyLevel ? { urgencyLevel } : {}),
+    ...(expiresAt ? { expiresAt } : {}),
   }
 }
 
@@ -388,12 +458,17 @@ export async function createDonationRequest(
   }
 
   const input = validateDonationRequestInput(body)
+  const requestType = input.requestType ?? 'normal'
+  const urgencyLevel =
+    input.urgencyLevel ?? (requestType === 'emergency' ? 'urgent' : 'normal')
 
   return DonationRequest.create({
     requesterAuthUserId: donor.authUserId,
     requesterName: donor.name,
     requesterEmail: donor.email,
     ...input,
+    requestType,
+    urgencyLevel,
     status: 'pending',
   })
 }
@@ -440,6 +515,14 @@ export async function updateDonationRequest(
   }
 
   const input = validateDonationRequestInput(body)
+
+  if (input.requestType === 'normal' && !input.urgencyLevel) {
+    input.urgencyLevel = 'normal'
+  }
+  if (input.requestType === 'emergency' && !input.urgencyLevel) {
+    input.urgencyLevel = 'urgent'
+  }
+
   request.set(input)
 
   return request.save()
@@ -523,7 +606,7 @@ export async function confirmDonationInterest(
   donor: AuthenticatedUser,
   donationId: unknown
 ): Promise<DonationRequestDocument> {
-  await assertDonor(donor.authUserId, 'donate')
+  const donorProfile = await assertDonor(donor.authUserId, 'donate')
 
   const id = parseDonationRequestId(donationId)
   const request = await DonationRequest.findById(id)
@@ -543,6 +626,20 @@ export async function confirmDonationInterest(
     throw new DonationRequestServiceError(
       'Only pending donation requests can be confirmed for donation.',
       400
+    )
+  }
+
+  if (request.expiresAt && request.expiresAt.getTime() <= Date.now()) {
+    throw new DonationRequestServiceError(
+      'This donation request has expired and no longer accepts donor responses.',
+      400
+    )
+  }
+
+  if (request.requestType === 'emergency' && donorProfile.status !== 'active') {
+    throw new DonationRequestServiceError(
+      'Only active donors can respond to emergency requests.',
+      403
     )
   }
 

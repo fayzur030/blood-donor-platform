@@ -10,6 +10,14 @@ export const DONATION_REQUEST_STATUSES = [
 export type DonationRequestStatus =
   (typeof DONATION_REQUEST_STATUSES)[number];
 
+export const DONATION_REQUEST_TYPES = ["normal", "emergency"] as const;
+
+export type DonationRequestType = (typeof DONATION_REQUEST_TYPES)[number];
+
+export const URGENCY_LEVELS = ["normal", "urgent", "critical"] as const;
+
+export type UrgencyLevel = (typeof URGENCY_LEVELS)[number];
+
 export interface IDonationRequest {
   requesterAuthUserId: string;
   requesterName: string;
@@ -23,6 +31,9 @@ export interface IDonationRequest {
   donationDate: Date;
   donationTime: string;
   requestMessage: string;
+  requestType: DonationRequestType;
+  urgencyLevel: UrgencyLevel;
+  expiresAt?: Date;
   status: DonationRequestStatus;
   donorAuthUserId?: string;
   donorName?: string;
@@ -95,6 +106,23 @@ const donationRequestSchema = new Schema<IDonationRequest>(
       type: String,
       required: true,
       trim: true,
+    },
+    requestType: {
+      type: String,
+      enum: DONATION_REQUEST_TYPES,
+      default: "normal",
+      required: true,
+      index: true,
+    },
+    urgencyLevel: {
+      type: String,
+      enum: URGENCY_LEVELS,
+      default: "normal",
+      required: true,
+    },
+    expiresAt: {
+      type: Date,
+      index: true,
     },
     status: {
       type: String,
