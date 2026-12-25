@@ -166,6 +166,38 @@ function parseExpirationDate(
   return date
 }
 
+function parseRequiredUnits(
+  value: unknown,
+  errors: FieldErrors
+): number | undefined {
+  if (value === undefined || value === null || value === '') return undefined
+
+  if (
+    typeof value !== 'number' ||
+    !Number.isSafeInteger(value) ||
+    value < 1
+  ) {
+    errors.requiredUnits = 'Enter a valid number of required blood units.'
+    return undefined
+  }
+
+  return value
+}
+
+function parseContactInfo(
+  value: unknown,
+  errors: FieldErrors
+): string | undefined {
+  if (value === undefined || value === null) return undefined
+
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    errors.contactInfo = 'Enter valid contact information.'
+    return undefined
+  }
+
+  return value.trim()
+}
+
 function validateDonationRequestInput(
   body: unknown,
   now = new Date()
@@ -246,6 +278,8 @@ function validateDonationRequestInput(
   const requestType = parseRequestType(input.requestType, errors)
   const urgencyLevel = parseUrgencyLevel(input.urgencyLevel, errors)
   const expiresAt = parseExpirationDate(input.expiresAt, errors)
+  const requiredUnits = parseRequiredUnits(input.requiredUnits, errors)
+  const contactInfo = parseContactInfo(input.contactInfo, errors)
 
   if (Object.keys(errors).length > 0 || !donationDate) {
     throw new DonationRequestServiceError(
@@ -268,6 +302,8 @@ function validateDonationRequestInput(
     ...(requestType ? { requestType } : {}),
     ...(urgencyLevel ? { urgencyLevel } : {}),
     ...(expiresAt ? { expiresAt } : {}),
+    ...(requiredUnits ? { requiredUnits } : {}),
+    ...(contactInfo ? { contactInfo } : {}),
   }
 }
 
@@ -494,6 +530,7 @@ export async function createDonationRequest(
     requesterAuthUserId: donor.authUserId,
     requesterName: donor.name,
     requesterEmail: donor.email,
+    contactInfo: input.contactInfo ?? donor.email,
     ...input,
     requestType,
     urgencyLevel,
@@ -754,7 +791,7 @@ export async function listPendingDonationRequests(
   )
   const currentTime = `${part('hour')}:${part('minute')}`
   const filter = {
-    requestType: 'normal' as const,
+    requestType: { $in: ['normal', null] },
     status: 'pending' as const,
     $or: [
       { donationDate: { $gt: today } },
@@ -788,6 +825,21 @@ export async function getDonationRequest(
   }
 
   return request
+}
+
+export async function canViewDonationRequestContactInfo(
+  viewer: AuthenticatedUser,
+  request: DonationRequestDocument
+): Promise<boolean> {
+  if (
+    request.requesterAuthUserId === viewer.authUserId ||
+    request.donorAuthUserId === viewer.authUserId
+  ) {
+    return true
+  }
+
+  const profile = await getProfile(viewer.authUserId)
+  return profile.role === 'admin'
 }
 
 export async function confirmDonationInterest(

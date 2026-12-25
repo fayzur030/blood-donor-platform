@@ -374,6 +374,11 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
                   <DetailItem label={t('hospitalName')}>
                     <p>{request.hospitalName}</p>
                   </DetailItem>
+                  {request.contactInfo && (
+                    <DetailItem label={t('contactInfo')}>
+                      <p>{request.contactInfo}</p>
+                    </DetailItem>
+                  )}
                   <DetailItem label={t('donationDate')}>
                     <p className='inline-flex items-center gap-2 font-semibold tabular-nums'>
                       <Calendar

@@ -35,9 +35,15 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
       },
       {
         id: 'create-donation-request',
-        label: 'Create Donation Request',
+        label: 'Create Normal Request',
         href: '/dashboard/create-donation-request',
         icon: PlusCircle,
+      },
+      {
+        id: 'create-emergency-request',
+        label: 'Create Emergency Request',
+        href: '/dashboard/create-emergency-request',
+        icon: Siren,
       },
       {
         id: 'funding',

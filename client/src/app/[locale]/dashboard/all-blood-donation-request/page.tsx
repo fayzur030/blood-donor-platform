@@ -32,7 +32,7 @@ function AllBloodDonationRequestsContent() {
             className='home-hover-button gap-2 self-start sm:self-auto'
           >
             <PlusCircle className='size-4' aria-hidden='true' />
-            {tDash('createDonationRequest')}
+            {tDash('createNormalRequest')}
           </Button>
         )}
       </div>

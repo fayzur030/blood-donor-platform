@@ -10,6 +10,7 @@ import { isAllowedBloodGroup } from "../src/utils/blood-groups.js";
 import { parsePositiveIntegerValue } from "../src/utils/pagination.js";
 import { Profile } from "../src/modules/users/profile.model.js";
 import { searchDonors } from "../src/modules/donors/donors.service.js";
+import { authDatabase } from "../src/config/database.js";
 
 const fakeAuth = {
   api: {
@@ -215,6 +216,57 @@ test("donor search accepts upazila names with parentheses", async () => {
     district: "Pirojpur",
     upazila: "Nesarabad (Swarupkati)",
   });
+
+});
+
+test("donor search does not expose contact information", async () => {
+  const authUserId = "507f1f77bcf86cd799439021";
+  mock.method(Profile, "find", (() => {
+    const query = {
+      select() {
+        return query;
+      },
+      sort() {
+        return query;
+      },
+      async lean() {
+        return [
+          {
+            authUserId,
+            avatar: null,
+            bloodGroup: "A+",
+            district: "Pirojpur",
+            upazila: "Nesarabad (Swarupkati)",
+            contactInfo: "01700000000",
+          },
+        ];
+      },
+    };
+    return query;
+  }) as unknown as typeof Profile.find);
+  mock.method(authDatabase, "collection", (() => ({
+    find: () => ({
+      toArray: async () => [
+        { _id: authUserId, name: "Safe Donor" },
+      ],
+    }),
+  })) as unknown as typeof authDatabase.collection);
+
+  const donors = await searchDonors({
+    district: "Pirojpur",
+    upazila: "Nesarabad (Swarupkati)",
+  });
+
+  assert.deepEqual(donors, [
+    {
+      name: "Safe Donor",
+      avatar: null,
+      bloodGroup: "A+",
+      district: "Pirojpur",
+      upazila: "Nesarabad (Swarupkati)",
+    },
+  ]);
+  assert.equal(donors[0].contactInfo, undefined);
 });
 
 test("blood group and pagination helpers preserve existing validation", () => {

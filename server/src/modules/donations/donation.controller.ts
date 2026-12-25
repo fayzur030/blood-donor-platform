@@ -7,6 +7,7 @@ import type {
 } from '../../types/donation.types.js'
 import {
   DonationRequestServiceError,
+  canViewDonationRequestContactInfo,
   confirmDonationInterest,
   createDonationRequest,
   deleteDonationRequest,
@@ -22,12 +23,17 @@ import { getMatchedDonorsForEmergencyRequest } from './matching.service.js'
 import { createEmergencyResponseNotifications } from '../notifications/notification.service.js'
 import {
   getEmergencyRequestResponses,
+  getEmergencyRequestForNotification,
   getMyEmergencyMatch,
+  confirmEmergencyDonor,
   submitEmergencyDonorResponse,
 } from './response.service.js'
 import type { DonationRequestDocument } from './donation.model.js'
 
-function formatDonationRequest(request: DonationRequestDocument) {
+function formatDonationRequest(
+  request: DonationRequestDocument,
+  includeContactInfo = false
+) {
   return {
     id: request._id.toString(),
     requesterName: request.requesterName,
@@ -44,6 +50,8 @@ function formatDonationRequest(request: DonationRequestDocument) {
     requestType: request.requestType ?? 'normal',
     urgencyLevel: request.urgencyLevel ?? 'normal',
     expiresAt: request.expiresAt?.toISOString() ?? null,
+    requiredUnits: request.requiredUnits,
+    ...(includeContactInfo ? { contactInfo: request.contactInfo } : {}),
     status: request.status,
     createdAt: request.createdAt?.toISOString(),
     updatedAt: request.updatedAt?.toISOString(),
@@ -98,7 +106,7 @@ export async function handleCreateDonationRequest(
     return res.status(201).json({
       success: true,
       message: 'Donation request created successfully.',
-      data: formatDonationRequest(created),
+      data: formatDonationRequest(created, true),
     })
   } catch (error) {
     return sendDonationRequestError(
@@ -123,7 +131,9 @@ export async function handleListMyDonationRequests(
     return res.status(200).json({
       success: true,
       data: {
-        requests: result.requests.map(formatDonationRequest),
+        requests: result.requests.map((request) =>
+          formatDonationRequest(request, true)
+        ),
         pagination: result.pagination,
       },
     })
@@ -223,7 +233,9 @@ export async function handleSubmitEmergencyDonorResponse(
     )
 
     try {
-      const request = await getDonationRequest(donor, req.params.donationId)
+      const request = await getEmergencyRequestForNotification(
+        req.params.donationId
+      )
       await createEmergencyResponseNotifications(
         request,
         donor,
@@ -295,14 +307,42 @@ export async function handleGetEmergencyRequestResponses(
   }
 }
 
+export async function handleConfirmEmergencyDonor(
+  req: Request,
+  res: Response
+) {
+  try {
+    const owner = res.locals.authUser as AuthenticatedUser
+    const updated = await confirmEmergencyDonor(
+      owner,
+      req.params.donationId,
+      req.body
+    )
+
+    return res.status(200).json({
+      success: true,
+      message: 'The accepted emergency donor has been confirmed.',
+      data: formatDonationRequest(updated, true),
+    })
+  } catch (error) {
+    return sendDonationRequestError(
+      res,
+      error,
+      'The emergency donor could not be confirmed. Please try again.'
+    )
+  }
+}
+
 export async function handleGetDonationRequest(req: Request, res: Response) {
   try {
     const viewer = res.locals.authUser as AuthenticatedUser
     const request = await getDonationRequest(viewer, req.params.donationId)
+    const canViewContactInfo =
+      await canViewDonationRequestContactInfo(viewer, request)
 
     return res.status(200).json({
       success: true,
-      data: formatDonationRequest(request),
+      data: formatDonationRequest(request, canViewContactInfo),
     })
   } catch (error) {
     return sendDonationRequestError(
@@ -327,7 +367,7 @@ export async function handleConfirmDonationInterest(
     return res.status(200).json({
       success: true,
       message: 'Your donation interest has been confirmed.',
-      data: formatDonationRequest(updated),
+      data: formatDonationRequest(updated, true),
     })
   } catch (error) {
     return sendDonationRequestError(
@@ -352,7 +392,9 @@ export async function handleListAllDonationRequests(
     return res.status(200).json({
       success: true,
       data: {
-        requests: result.requests.map(formatDonationRequest),
+        requests: result.requests.map((request) =>
+          formatDonationRequest(request, true)
+        ),
         pagination: result.pagination,
       },
     })
@@ -380,7 +422,7 @@ export async function handleUpdateDonationRequest(
     return res.status(200).json({
       success: true,
       message: 'Donation request updated successfully.',
-      data: formatDonationRequest(updated),
+      data: formatDonationRequest(updated, true),
     })
   } catch (error) {
     return sendDonationRequestError(
@@ -423,11 +465,13 @@ export async function handleUpdateDonationRequestStatus(
       req.params.donationId,
       req.body
     )
+    const canViewContactInfo =
+      await canViewDonationRequestContactInfo(donor, updated)
 
     return res.status(200).json({
       success: true,
       message: 'Donation request status updated successfully.',
-      data: formatDonationRequest(updated),
+      data: formatDonationRequest(updated, canViewContactInfo),
     })
   } catch (error) {
     return sendDonationRequestError(

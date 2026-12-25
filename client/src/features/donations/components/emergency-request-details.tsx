@@ -224,6 +224,11 @@ export function EmergencyRequestDetails({
                 <DetailItem label={t('hospitalName')}>
                   {request.hospitalName}
                 </DetailItem>
+                {request.contactInfo && (
+                  <DetailItem label={t('contactInfo')}>
+                    {request.contactInfo}
+                  </DetailItem>
+                )}
                 <DetailItem label={t('donationDate')}>
                   <span className='inline-flex items-center gap-2'>
                     <CalendarDays className='size-4 text-primary' aria-hidden='true' />

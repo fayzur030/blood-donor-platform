@@ -17,6 +17,8 @@ export type DonationRequestInput = {
   requestType?: DonationRequestType
   urgencyLevel?: UrgencyLevel
   expiresAt?: Date
+  requiredUnits?: number
+  contactInfo?: string
 }
 
 export type DonationRequestPage = {

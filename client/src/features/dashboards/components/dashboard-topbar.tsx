@@ -40,7 +40,8 @@ type DashboardBreadcrumbKey =
   | 'home'
   | 'profile'
   | 'myDonationRequests'
-  | 'createDonationRequest'
+  | 'createNormalRequest'
+  | 'createEmergencyRequest'
   | 'allDonationRequests'
   | 'allUsers'
   | 'funding'
@@ -50,7 +51,8 @@ const BREADCRUMB_KEYS: Record<string, DashboardBreadcrumbKey> = {
   '/dashboard': 'home',
   '/dashboard/profile': 'profile',
   '/dashboard/my-donation-requests': 'myDonationRequests',
-  '/dashboard/create-donation-request': 'createDonationRequest',
+  '/dashboard/create-donation-request': 'createNormalRequest',
+  '/dashboard/create-emergency-request': 'createEmergencyRequest',
   '/dashboard/all-blood-donation-request': 'allDonationRequests',
   '/dashboard/all-users': 'allUsers',
   '/dashboard/funding': 'funding',

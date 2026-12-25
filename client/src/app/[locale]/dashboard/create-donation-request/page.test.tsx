@@ -102,7 +102,13 @@ describe('CreateDonationRequestPage', () => {
       screen.getByRole('button', { name: /submit request/i })
     ).toBeInTheDocument()
     expect(screen.getByLabelText(/recipient name/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/request type/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/contact information/i)).toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/required blood units/i)
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/expiration date/i)
+    ).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

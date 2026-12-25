@@ -44,6 +44,8 @@ export interface IDonationRequest {
   requestType: DonationRequestType;
   urgencyLevel: UrgencyLevel;
   expiresAt?: Date;
+  requiredUnits?: number;
+  contactInfo?: string;
   status: DonationRequestStatus;
   donorAuthUserId?: string;
   donorName?: string;
@@ -134,6 +136,14 @@ const donationRequestSchema = new Schema<IDonationRequest>(
     expiresAt: {
       type: Date,
       index: true,
+    },
+    requiredUnits: {
+      type: Number,
+      min: 1,
+    },
+    contactInfo: {
+      type: String,
+      trim: true,
     },
     status: {
       type: String,

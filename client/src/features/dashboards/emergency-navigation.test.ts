@@ -6,6 +6,20 @@ import { DASHBOARD_NAV_BY_ROLE } from './nav-config'
 import type { DashboardRole } from '@/types/user'
 
 describe('emergency request navigation', () => {
+  it('offers separate normal and emergency create routes for donors', () => {
+    const donorItems = DASHBOARD_NAV_BY_ROLE.donor
+
+    expect(
+      donorItems.some(
+        (item) => item.href === '/dashboard/create-donation-request'
+      )
+    ).toBe(true)
+    expect(
+      donorItems.some(
+        (item) => item.href === '/dashboard/create-emergency-request'
+      )
+    ).toBe(true)
+  })
   it('is available in the public navbar', () => {
     expect(
       NAV_LINKS.some((link) => link.href === '/emergency-requests')

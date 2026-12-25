@@ -9,6 +9,7 @@ import {
   handleGetEmergencyRequestMatches,
   handleGetEmergencyRequestResponses,
   handleGetMyEmergencyMatch,
+  handleConfirmEmergencyDonor,
   handleListAllDonationRequests,
   handleListEmergencyDonationRequests,
   handleListMyDonationRequests,
@@ -44,6 +45,11 @@ donationsRouter.post(
   "/:donationId/responses",
   authenticate,
   handleSubmitEmergencyDonorResponse,
+);
+donationsRouter.post(
+  "/:donationId/confirm-donor",
+  authenticate,
+  handleConfirmEmergencyDonor,
 );
 donationsRouter.get("/:donationId", authenticate, handleGetDonationRequest);
 donationsRouter.post(

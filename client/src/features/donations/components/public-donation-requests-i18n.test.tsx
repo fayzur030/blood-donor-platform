@@ -91,6 +91,7 @@ const request: DonationRequestRecord = {
   donationDate: '2026-01-15',
   donationTime: '09:30',
   requestMessage: 'Urgent blood needed.',
+  contactInfo: '01700000000',
   status: 'pending',
 }
 
@@ -177,6 +178,7 @@ describe.each(['en', 'bn'] as const)(
           }),
         })
       ).toBeInTheDocument()
+      expect(screen.getByText(request.contactInfo ?? '')).toBeInTheDocument()
       expect(
         screen.getAllByText(
           getLocationDisplayName('Savar', 'Dhaka', locale)

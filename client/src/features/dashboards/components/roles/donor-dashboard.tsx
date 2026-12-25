@@ -229,7 +229,7 @@ export function DonorDashboardHome() {
               )}
             >
               <PlusCircle className='size-4' aria-hidden='true' />
-              {tDash('createDonationRequest')}
+              {tDash('createNormalRequest')}
             </Link>
             <FundingCheckoutDialog
               trigger={
@@ -366,7 +366,7 @@ export function DonorDashboardHome() {
                     )}
                   >
                     <PlusCircle className='size-4' aria-hidden='true' />
-                    {tDash('createDonationRequest')}
+                    {tDash('createNormalRequest')}
                   </Link>
                 }
               />

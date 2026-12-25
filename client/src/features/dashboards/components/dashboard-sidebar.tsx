@@ -30,7 +30,8 @@ type DashboardNavLabelKey =
   | 'home'
   | 'emergencyRequests'
   | 'myDonationRequests'
-  | 'createDonationRequest'
+  | 'createNormalRequest'
+  | 'createEmergencyRequest'
   | 'allDonationRequests'
   | 'allUsers'
   | 'funding'
@@ -41,7 +42,8 @@ const NAV_LABEL_KEYS: Record<string, DashboardNavLabelKey> = {
   'dashboard-home': 'home',
   'emergency-requests': 'emergencyRequests',
   'my-donation-requests': 'myDonationRequests',
-  'create-donation-request': 'createDonationRequest',
+  'create-donation-request': 'createNormalRequest',
+  'create-emergency-request': 'createEmergencyRequest',
   'all-blood-donation-request': 'allDonationRequests',
   'all-users': 'allUsers',
   funding: 'funding',

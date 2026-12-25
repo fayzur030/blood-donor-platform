@@ -52,6 +52,8 @@ export interface DonationRequestRecord {
   requestType?: 'normal' | 'emergency'
   urgencyLevel?: EmergencyUrgencyLevel
   expiresAt?: string | null
+  requiredUnits?: number
+  contactInfo?: string
   createdAt?: string
   updatedAt?: string
 }
@@ -104,6 +106,8 @@ export interface CreateDonationRequestInput {
   requestType?: 'normal' | 'emergency'
   urgencyLevel?: EmergencyUrgencyLevel
   expiresAt?: string
+  requiredUnits?: number
+  contactInfo?: string
 }
 
 export type UpdateDonationRequestInput = CreateDonationRequestInput

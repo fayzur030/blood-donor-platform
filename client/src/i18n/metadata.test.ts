@@ -20,6 +20,7 @@ const PAGE_KEYS: PageMetadataKey[] = [
   'profile',
   'myDonationRequests',
   'createDonationRequest',
+  'createEmergencyRequest',
   'allDonationRequests',
   'allUsers',
   'funding',

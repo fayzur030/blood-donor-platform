@@ -66,6 +66,8 @@ function toFormValues(
     donationDate: request.donationDate.slice(0, 10),
     donationTime: request.donationTime,
     requestMessage: request.requestMessage,
+    contactInfo: request.contactInfo ?? '',
+    requiredUnits: request.requiredUnits,
     requestType: request.requestType ?? 'normal',
     urgencyLevel: request.urgencyLevel ?? 'normal',
     expiresAt: request.expiresAt ?? '',
