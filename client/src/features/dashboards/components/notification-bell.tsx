@@ -71,6 +71,21 @@ export function NotificationBell() {
     const controller = new AbortController()
     let isActive = true
 
+    getUnreadNotificationCount(controller.signal)
+      .then((count) => {
+        if (isActive) setUnreadCount(count)
+      })
+      .catch((requestError: unknown) => {
+        if (
+          !isActive ||
+          (requestError instanceof DOMException &&
+            requestError.name === 'AbortError')
+        ) {
+          return
+        }
+        setError(getErrorMessage(requestError, t('notificationError')))
+      })
+
     getNotifications({ page: 1, limit: 10 }, controller.signal)
       .then((result) => {
         if (isActive) setNotifications(result.notifications)
@@ -146,6 +161,35 @@ export function NotificationBell() {
     unreadCount > 0
       ? t('notificationUnreadCount', { count: unreadCount })
       : t('notifications')
+
+  function getNotificationCopy(notification: NotificationRecord) {
+    if (notification.type === 'emergency_accepted') {
+      return {
+        title: t('notificationEmergencyAcceptedTitle'),
+        message: t('notificationEmergencyAcceptedMessage', {
+          donorName: notification.params.donorName ?? '',
+          recipientName: notification.params.recipientName ?? '',
+        }),
+      }
+    }
+
+    if (notification.type === 'emergency_rejected') {
+      return {
+        title: t('notificationEmergencyRejectedTitle'),
+        message: t('notificationEmergencyRejectedMessage', {
+          donorName: notification.params.donorName ?? '',
+          recipientName: notification.params.recipientName ?? '',
+        }),
+      }
+    }
+
+    return {
+      title: t('notificationResponseConfirmedTitle'),
+      message: t('notificationResponseConfirmedMessage', {
+        recipientName: notification.params.recipientName ?? '',
+      }),
+    }
+  }
 
   return (
     <DropdownMenu onOpenChange={handleOpenChange}>
@@ -229,7 +273,10 @@ export function NotificationBell() {
           </div>
         ) : (
           <DropdownMenuGroup className='max-h-80 overflow-y-auto py-1'>
-            {notifications.map((notification) => (
+            {notifications.map((notification) => {
+              const copy = getNotificationCopy(notification)
+
+              return (
               <DropdownMenuItem
                 key={notification.id}
                 onClick={() => void handleMarkAsRead(notification)}
@@ -245,10 +292,10 @@ export function NotificationBell() {
                 />
                 <span className='min-w-0 flex-1'>
                   <span className='block text-sm font-medium text-foreground'>
-                    {notification.title}
+                    {copy.title}
                   </span>
                   <span className='mt-0.5 block text-xs leading-5 text-muted-foreground'>
-                    {notification.message}
+                    {copy.message}
                   </span>
                   <span className='mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground'>
                     {notification.createdAt
@@ -262,7 +309,8 @@ export function NotificationBell() {
                   </span>
                 </span>
               </DropdownMenuItem>
-            ))}
+              )
+            })}
           </DropdownMenuGroup>
         )}
       </DropdownMenuContent>

@@ -66,6 +66,9 @@ function toFormValues(
     donationDate: request.donationDate.slice(0, 10),
     donationTime: request.donationTime,
     requestMessage: request.requestMessage,
+    requestType: request.requestType ?? 'normal',
+    urgencyLevel: request.urgencyLevel ?? 'normal',
+    expiresAt: request.expiresAt ?? '',
   }
 }
 
@@ -90,6 +93,10 @@ export function EditDonationRequestDialog({
         donationDateRequired: t('validation.donationDateRequired'),
         donationTimeRequired: t('validation.donationTimeRequired'),
         requestMessageRequired: t('validation.requestMessageRequired'),
+        requestTypeRequired: t('validation.requestTypeRequired'),
+        urgencyLevelRequired: t('validation.urgencyLevelRequired'),
+        expiresAtRequired: t('validation.expiresAtRequired'),
+        expiresAtFuture: t('validation.expiresAtFuture'),
       }),
     [t]
   )

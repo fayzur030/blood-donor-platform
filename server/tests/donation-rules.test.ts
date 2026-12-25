@@ -89,6 +89,7 @@ test("public pending requests exclude donation times that have passed in Banglad
   );
 
   assert.deepEqual(capturedFilter, {
+    requestType: "normal",
     status: "pending",
     $or: [
       { donationDate: { $gt: new Date("2026-12-25T00:00:00.000Z") } },
@@ -120,6 +121,30 @@ test("creating a donation request uses pending status and valid input", async ()
   assert.equal(createdData?.status, "pending");
   assert.equal(createdData?.requestType, "normal");
   assert.equal(createdData?.urgencyLevel, "normal");
+});
+
+test("donation dates use Bangladesh timezone", async () => {
+  stubProfile({ role: "donor", status: "active" });
+  const body = createValidDonationBody();
+  body.donationDate = "2026-12-24";
+
+  await assert.rejects(
+    () =>
+      createDonationRequest(
+        donor,
+        body,
+        new Date("2026-12-24T18:00:00.000Z"),
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 400);
+      assert.equal(
+        error.fieldErrors?.donationDate,
+        "Donation date must be today or a future date.",
+      );
+      return true;
+    },
+  );
 });
 
 test("creating an emergency request stores urgency and expiration", async () => {
@@ -178,56 +203,8 @@ test("emergency requests reject invalid type, urgency, and past expiration", asy
   );
 });
 
-test("expired requests do not accept new donor responses", async () => {
+test("legacy confirmation rejects emergency requests", async () => {
   stubProfile({ role: "donor", status: "active" });
-
-  mock.method(DonationRequest, "findById", (async () => ({
-    requesterAuthUserId: "507f1f77bcf86cd799439022",
-    status: "pending",
-    requestType: "emergency",
-    expiresAt: new Date(Date.now() - 60 * 1000),
-  })) as unknown as typeof DonationRequest.findById);
-
-  await assert.rejects(
-    () => confirmDonationInterest(donor, donationId),
-    (error: unknown) => {
-      assert.ok(error instanceof DonationRequestServiceError);
-      assert.equal(error.statusCode, 400);
-      assert.equal(
-        error.message,
-        "This donation request has expired and no longer accepts donor responses.",
-      );
-      return true;
-    },
-  );
-});
-
-test("canceled requests do not accept new donor responses", async () => {
-  stubProfile({ role: "donor", status: "active" });
-
-  mock.method(DonationRequest, "findById", (async () => ({
-    requesterAuthUserId: "507f1f77bcf86cd799439022",
-    status: "canceled",
-    requestType: "emergency",
-    expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-  })) as unknown as typeof DonationRequest.findById);
-
-  await assert.rejects(
-    () => confirmDonationInterest(donor, donationId),
-    (error: unknown) => {
-      assert.ok(error instanceof DonationRequestServiceError);
-      assert.equal(error.statusCode, 400);
-      assert.equal(
-        error.message,
-        "Only pending donation requests can be confirmed for donation.",
-      );
-      return true;
-    },
-  );
-});
-
-test("blocked donors cannot respond to emergency requests", async () => {
-  stubProfile({ role: "donor", status: "blocked" });
 
   mock.method(DonationRequest, "findById", (async () => ({
     requesterAuthUserId: "507f1f77bcf86cd799439022",
@@ -236,18 +213,25 @@ test("blocked donors cannot respond to emergency requests", async () => {
     expiresAt: new Date(Date.now() + 60 * 60 * 1000),
   })) as unknown as typeof DonationRequest.findById);
 
+  let updateCalled = false;
+  mock.method(DonationRequest, "findOneAndUpdate", (async () => {
+    updateCalled = true;
+    return null;
+  }) as unknown as typeof DonationRequest.findOneAndUpdate);
+
   await assert.rejects(
     () => confirmDonationInterest(donor, donationId),
     (error: unknown) => {
       assert.ok(error instanceof DonationRequestServiceError);
-      assert.equal(error.statusCode, 403);
+      assert.equal(error.statusCode, 400);
       assert.equal(
         error.message,
-        "Only active donors can respond to emergency requests.",
+        "Emergency requests must be handled through the emergency response flow.",
       );
       return true;
     },
   );
+  assert.equal(updateCalled, false);
 });
 
 test("blocked donors cannot create donation requests", async () => {
@@ -273,6 +257,46 @@ test("blocked donors cannot create donation requests", async () => {
   );
 
   assert.equal(createCalled, false);
+});
+
+test("blocked donors cannot update or delete donation requests", async () => {
+  stubProfile({ role: "donor", status: "blocked" });
+
+  await assert.rejects(
+    () => updateDonationRequest(donor, donationId, createValidDonationBody()),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 403);
+      return true;
+    },
+  );
+
+  await assert.rejects(
+    () => deleteDonationRequest(donor, donationId),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 403);
+      return true;
+    },
+  );
+});
+
+test("blocked users cannot update donation request statuses", async () => {
+  stubProfile({ role: "volunteer", status: "blocked" });
+
+  await assert.rejects(
+    () =>
+      updateDonationRequestStatus(
+        { authUserId: "volunteer-1", name: "Volunteer", email: "v@example.com" },
+        donationId,
+        { status: "done" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 403);
+      return true;
+    },
+  );
 });
 
 test("donation requests reject invalid location, date, time, and blood group", async () => {

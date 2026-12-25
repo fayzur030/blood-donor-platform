@@ -59,12 +59,28 @@ function requireString(
   return value.trim()
 }
 
-function getTodayStartTimestamp(): number {
-  const now = new Date()
-  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+function getTodayStartTimestamp(now: Date): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Dhaka',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now)
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? ''
+
+  return Date.UTC(
+    Number(part('year')),
+    Number(part('month')) - 1,
+    Number(part('day'))
+  )
 }
 
-function parseDonationDate(value: string, errors: FieldErrors): Date | null {
+function parseDonationDate(
+  value: string,
+  errors: FieldErrors,
+  now: Date
+): Date | null {
   if (!value) return null
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -82,7 +98,7 @@ function parseDonationDate(value: string, errors: FieldErrors): Date | null {
     return null
   }
 
-  if (date.getTime() < getTodayStartTimestamp()) {
+  if (date.getTime() < getTodayStartTimestamp(now)) {
     errors.donationDate = 'Donation date must be today or a future date.'
     return null
   }
@@ -150,7 +166,10 @@ function parseExpirationDate(
   return date
 }
 
-function validateDonationRequestInput(body: unknown): DonationRequestInput {
+function validateDonationRequestInput(
+  body: unknown,
+  now = new Date()
+): DonationRequestInput {
   const errors: FieldErrors = {}
 
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
@@ -223,7 +242,7 @@ function validateDonationRequestInput(body: unknown): DonationRequestInput {
   )
   const donationDate = errors.donationDate
     ? null
-    : parseDonationDate(rawDonationDate, errors)
+    : parseDonationDate(rawDonationDate, errors, now)
   const requestType = parseRequestType(input.requestType, errors)
   const urgencyLevel = parseUrgencyLevel(input.urgencyLevel, errors)
   const expiresAt = parseExpirationDate(input.expiresAt, errors)
@@ -292,6 +311,13 @@ async function assertDonor(
 
 async function assertCanManageDonationRequests(authUserId: string) {
   const profile = await getProfile(authUserId)
+
+  if (profile.status !== 'active') {
+    throw new DonationRequestServiceError(
+      'Your account is blocked and cannot manage donation requests.',
+      403
+    )
+  }
 
   if (profile.role !== 'donor' && profile.role !== 'admin') {
     throw new DonationRequestServiceError(
@@ -440,7 +466,8 @@ function parseStatusUpdateBody(body: unknown): DonationRequestStatus {
 
 export async function createDonationRequest(
   donor: AuthenticatedUser,
-  body: unknown
+  body: unknown,
+  now = new Date()
 ): Promise<DonationRequestDocument> {
   const profile = await getProfile(donor.authUserId)
 
@@ -458,7 +485,7 @@ export async function createDonationRequest(
     )
   }
 
-  const input = validateDonationRequestInput(body)
+  const input = validateDonationRequestInput(body, now)
   const requestType = input.requestType ?? 'normal'
   const urgencyLevel =
     input.urgencyLevel ?? (requestType === 'emergency' ? 'urgent' : 'normal')
@@ -727,6 +754,7 @@ export async function listPendingDonationRequests(
   )
   const currentTime = `${part('hour')}:${part('minute')}`
   const filter = {
+    requestType: 'normal' as const,
     status: 'pending' as const,
     $or: [
       { donationDate: { $gt: today } },
@@ -782,6 +810,13 @@ export async function confirmDonationInterest(
     )
   }
 
+  if (request.requestType === 'emergency') {
+    throw new DonationRequestServiceError(
+      'Emergency requests must be handled through the emergency response flow.',
+      400
+    )
+  }
+
   if (request.status !== 'pending') {
     throw new DonationRequestServiceError(
       'Only pending donation requests can be confirmed for donation.',
@@ -793,13 +828,6 @@ export async function confirmDonationInterest(
     throw new DonationRequestServiceError(
       'This donation request has expired and no longer accepts donor responses.',
       400
-    )
-  }
-
-  if (request.requestType === 'emergency' && donorProfile.status !== 'active') {
-    throw new DonationRequestServiceError(
-      'Only active donors can respond to emergency requests.',
-      403
     )
   }
 
@@ -860,6 +888,13 @@ export async function updateDonationRequestStatus(
   body: unknown
 ): Promise<DonationRequestDocument> {
   const profile = await getProfile(requester.authUserId)
+
+  if (profile.status !== 'active') {
+    throw new DonationRequestServiceError(
+      'Your account is blocked and cannot update donation request statuses.',
+      403
+    )
+  }
 
   if (profile.role === 'admin') {
     throw new DonationRequestServiceError(

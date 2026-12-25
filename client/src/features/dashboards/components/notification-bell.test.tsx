@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import enMessages from '../../../../messages/en.json'
+import bnMessages from '../../../../messages/bn.json'
 import { NotificationBell } from './notification-bell'
 
 const mocks = vi.hoisted(() => ({
@@ -29,9 +30,12 @@ vi.mock('@/features/dashboards/services/notifications', () => ({
   },
 }))
 
-function renderWithIntl(ui: ReactNode) {
+function renderWithIntl(ui: ReactNode, locale: 'en' | 'bn' = 'en') {
   return render(
-    <NextIntlClientProvider locale='en' messages={enMessages}>
+    <NextIntlClientProvider
+      locale={locale}
+      messages={locale === 'en' ? enMessages : bnMessages}
+    >
       {ui}
     </NextIntlClientProvider>,
   )
@@ -92,7 +96,9 @@ describe('NotificationBell', () => {
       await screen.findByText('Emergency request accepted'),
     ).toBeInTheDocument()
     expect(
-      screen.getByText('A donor accepted the emergency request.'),
+      screen.getByText(
+        'Helpful Donor accepted your emergency request for Patient One.',
+      ),
     ).toBeInTheDocument()
   })
 
@@ -134,6 +140,41 @@ describe('NotificationBell', () => {
     })
     expect(
       await screen.findByRole('button', { name: 'Notifications' }),
+    ).toBeInTheDocument()
+  })
+
+  it('refreshes the unread count when the bell opens', async () => {
+    mocks.getUnreadNotificationCount
+      .mockResolvedValueOnce(2)
+      .mockResolvedValueOnce(5)
+    const user = userEvent.setup()
+    renderWithIntl(<NotificationBell />)
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: '2 unread notifications',
+      }),
+    )
+
+    expect(
+      await screen.findByRole('button', {
+        name: '5 unread notifications',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('renders Bengali notification content', async () => {
+    const user = userEvent.setup()
+    renderWithIntl(<NotificationBell />, 'bn')
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: '2টি অপঠিত বিজ্ঞপ্তি',
+      }),
+    )
+
+    expect(
+      await screen.findByText('জরুরি অনুরোধ গ্রহণ করা হয়েছে'),
     ).toBeInTheDocument()
   })
 })

@@ -99,6 +99,10 @@ function CreateDonationRequestContent() {
         donationDateRequired: t('validation.donationDateRequired'),
         donationTimeRequired: t('validation.donationTimeRequired'),
         requestMessageRequired: t('validation.requestMessageRequired'),
+        requestTypeRequired: t('validation.requestTypeRequired'),
+        urgencyLevelRequired: t('validation.urgencyLevelRequired'),
+        expiresAtRequired: t('validation.expiresAtRequired'),
+        expiresAtFuture: t('validation.expiresAtFuture'),
       }),
     [t]
   )
@@ -124,10 +128,14 @@ function CreateDonationRequestContent() {
       donationDate: '',
       donationTime: '',
       requestMessage: '',
+      requestType: 'normal',
+      urgencyLevel: 'normal',
+      expiresAt: '',
     },
   })
 
   const district = useWatch({ control, name: 'district' })
+  const requestType = useWatch({ control, name: 'requestType' })
   const availableUpazilas =
     BANGLADESH_DISTRICTS.find((d) => d.name === district)?.upazilas ?? []
 
@@ -429,6 +437,97 @@ function CreateDonationRequestContent() {
                 <p className='mt-1 text-xs text-muted-foreground'>{t('timingDescription')}</p>
               </div>
               <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+              <div className='space-y-2'>
+                <Label htmlFor='request-type'>{t('requestType')}</Label>
+                <Controller
+                  control={control}
+                  name='requestType'
+                  render={({ field, fieldState }) => (
+                    <>
+                      <Select
+                        value={field.value}
+                        onValueChange={(val) => field.onChange(val ?? 'normal')}
+                        disabled={isSubmitting}
+                      >
+                        <SelectTrigger
+                          id='request-type'
+                          className='min-h-11 w-full'
+                          aria-invalid={Boolean(fieldState.error)}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value='normal'>{t('requestTypeNormal')}</SelectItem>
+                          <SelectItem value='emergency'>{t('requestTypeEmergency')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormFieldError
+                        id='request-type-error'
+                        message={fieldState.error?.message}
+                      />
+                    </>
+                  )}
+                />
+              </div>
+
+              {requestType === 'emergency' && (
+                <div className='space-y-2'>
+                  <Label htmlFor='urgency-level'>{t('urgencyLevel')}</Label>
+                  <Controller
+                    control={control}
+                    name='urgencyLevel'
+                    render={({ field, fieldState }) => (
+                      <>
+                        <Select
+                          value={field.value}
+                          onValueChange={(val) => field.onChange(val ?? 'normal')}
+                          disabled={isSubmitting}
+                        >
+                          <SelectTrigger
+                            id='urgency-level'
+                            className='min-h-11 w-full'
+                            aria-invalid={Boolean(fieldState.error)}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value='normal'>{t('urgencyNormal')}</SelectItem>
+                            <SelectItem value='urgent'>{t('urgencyUrgent')}</SelectItem>
+                            <SelectItem value='critical'>{t('urgencyCritical')}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormFieldError
+                          id='urgency-level-error'
+                          message={fieldState.error?.message}
+                        />
+                      </>
+                    )}
+                  />
+                </div>
+              )}
+
+              {requestType === 'emergency' && (
+                <div className='space-y-2'>
+                  <Label htmlFor='expires-at'>{t('expiresAt')}</Label>
+                  <Input
+                    id='expires-at'
+                    type='datetime-local'
+                    aria-invalid={Boolean(errors.expiresAt)}
+                    aria-describedby={
+                      errors.expiresAt ? 'expires-at-error' : undefined
+                    }
+                    disabled={isSubmitting}
+                    required
+                    className='min-h-11'
+                    {...register('expiresAt')}
+                  />
+                  <FormFieldError
+                    id='expires-at-error'
+                    message={errors.expiresAt?.message}
+                  />
+                </div>
+              )}
+
               <div className='space-y-2'>
                 <Label htmlFor='donation-date' className='flex w-full items-center justify-between gap-2'>{t('donationDate')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
                 <Input

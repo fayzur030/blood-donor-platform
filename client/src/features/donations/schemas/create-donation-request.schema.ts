@@ -10,6 +10,10 @@ export interface DonationRequestValidationMessages {
   donationDateRequired: string
   donationTimeRequired: string
   requestMessageRequired: string
+  requestTypeRequired: string
+  urgencyLevelRequired: string
+  expiresAtRequired: string
+  expiresAtFuture: string
 }
 
 const DEFAULT_MESSAGES: DonationRequestValidationMessages = {
@@ -22,6 +26,10 @@ const DEFAULT_MESSAGES: DonationRequestValidationMessages = {
   donationDateRequired: 'Donation date is required.',
   donationTimeRequired: 'Donation time is required.',
   requestMessageRequired: 'Request message is required.',
+  requestTypeRequired: 'Select a request type.',
+  urgencyLevelRequired: 'Select an urgency level.',
+  expiresAtRequired: 'Expiration date and time is required.',
+  expiresAtFuture: 'Expiration date and time must be in the future.',
 }
 
 export function getCreateDonationRequestSchema(
@@ -37,6 +45,35 @@ export function getCreateDonationRequestSchema(
     donationDate: z.string().min(1, messages.donationDateRequired),
     donationTime: z.string().min(1, messages.donationTimeRequired),
     requestMessage: z.string().trim().min(1, messages.requestMessageRequired),
+    requestType: z
+      .enum(['normal', 'emergency'], {
+        error: messages.requestTypeRequired,
+      }),
+    urgencyLevel: z
+      .enum(['normal', 'urgent', 'critical'], {
+        error: messages.urgencyLevelRequired,
+      }),
+    expiresAt: z.string().optional(),
+  }).superRefine((values, context) => {
+    if (values.requestType !== 'emergency') return
+
+    if (!values.expiresAt) {
+      context.addIssue({
+        code: 'custom',
+        path: ['expiresAt'],
+        message: messages.expiresAtRequired,
+      })
+      return
+    }
+
+    const expirationTime = new Date(values.expiresAt).getTime()
+    if (Number.isNaN(expirationTime) || expirationTime <= Date.now()) {
+      context.addIssue({
+        code: 'custom',
+        path: ['expiresAt'],
+        message: messages.expiresAtFuture,
+      })
+    }
   })
 }
 

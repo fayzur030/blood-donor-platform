@@ -101,6 +101,9 @@ export interface CreateDonationRequestInput {
   donationDate: string
   donationTime: string
   requestMessage: string
+  requestType?: 'normal' | 'emergency'
+  urgencyLevel?: EmergencyUrgencyLevel
+  expiresAt?: string
 }
 
 export type UpdateDonationRequestInput = CreateDonationRequestInput
