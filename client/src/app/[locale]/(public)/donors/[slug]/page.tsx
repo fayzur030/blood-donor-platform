@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import {
@@ -20,10 +21,22 @@ import {
   getUpazilaDisplayName,
 } from '@/features/auth/data/bangladesh-locations-bn'
 import { resolveAppLocale } from '@/i18n/locales'
+import { getPageMetadata } from '@/i18n/metadata'
 
 type DonorDetailsPageProps = {
-  params: Promise<{ locale: string }>
+  params: Promise<{ locale: string; slug: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export async function generateMetadata({
+  params,
+}: Pick<DonorDetailsPageProps, 'params'>): Promise<Metadata> {
+  const { locale, slug } = await params
+  return getPageMetadata(
+    resolveAppLocale(locale),
+    'donorDetails',
+    `/donors/${encodeURIComponent(slug)}`
+  )
 }
 
 function getValue(value: string | string[] | undefined): string | null {

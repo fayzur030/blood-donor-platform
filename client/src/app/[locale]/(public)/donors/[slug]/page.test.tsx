@@ -54,7 +54,7 @@ describe.each(['en', 'bn'] as const)('DonorDetailsPage (%s)', (locale) => {
   it('displays localized donor information and preserves search params', async () => {
     mockLocale.current = locale
     const element = await DonorDetailsPage({
-      params: Promise.resolve({ locale }),
+      params: Promise.resolve({ locale, slug: "rahim-uddin" }),
       searchParams: Promise.resolve({
         name: 'Rahim Uddin',
         bloodGroup: 'A+',
@@ -98,7 +98,7 @@ describe.each(['en', 'bn'] as const)('DonorDetailsPage (%s)', (locale) => {
       DonorDetails: { unavailableTitle: string; findDonor: string }
     }
     const element = await DonorDetailsPage({
-      params: Promise.resolve({ locale }),
+      params: Promise.resolve({ locale, slug: "rahim-uddin" }),
       searchParams: Promise.resolve({}),
     })
     render(element)

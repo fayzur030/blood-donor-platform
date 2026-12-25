@@ -946,6 +946,66 @@
       "description": "RoktoBondhu helps people find blood donors and coordinate donation requests to support timely, life-saving care.",
       "socialDescription": "Find blood donors and coordinate donation requests with RoktoBondhu."
     },
+    "home": {
+      "title": "Find Blood Donors & Save Lives",
+      "description": "Find nearby blood donors, post blood donation requests, and learn how blood donation works with RoktoBondhu."
+    },
+    "search": {
+      "title": "Find Blood Donors",
+      "description": "Search for blood donors by blood group, district, and upazila across Bangladesh."
+    },
+    "donationRequests": {
+      "title": "Blood Donation Requests",
+      "description": "Browse active blood donation requests and connect with people who need blood nearby."
+    },
+    "donationRequestDetails": {
+      "title": "Donation Request Details",
+      "description": "View blood donation request details, including blood group, hospital, and donation timing."
+    },
+    "donorDetails": {
+      "title": "Donor Details",
+      "description": "View a donor's blood group, location, and contact guidance on RoktoBondhu."
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "description": "Manage your blood donation requests, profile, and account activity on RoktoBondhu."
+    },
+    "profile": {
+      "title": "Profile",
+      "description": "Update your personal details, blood group, location, and avatar on RoktoBondhu."
+    },
+    "myDonationRequests": {
+      "title": "My Donation Requests",
+      "description": "Track and manage the blood donation requests you created on RoktoBondhu."
+    },
+    "createDonationRequest": {
+      "title": "Create Donation Request",
+      "description": "Create a blood donation request with patient details, blood group, hospital, and timing."
+    },
+    "allDonationRequests": {
+      "title": "All Blood Donation Requests",
+      "description": "Review, filter, and manage all blood donation requests submitted to RoktoBondhu."
+    },
+    "allUsers": {
+      "title": "All Users",
+      "description": "View and manage registered users, roles, and account statuses on RoktoBondhu."
+    },
+    "funding": {
+      "title": "Funding",
+      "description": "Support blood donation requests by contributing funding securely through RoktoBondhu."
+    },
+    "fundingHistory": {
+      "title": "Funding History",
+      "description": "View your past funding contributions and their statuses on RoktoBondhu."
+    },
+    "fundingSuccess": {
+      "title": "Funding Successful",
+      "description": "Your funding contribution was completed successfully. Thank you for supporting blood donation."
+    },
+    "fundingCanceled": {
+      "title": "Funding Canceled",
+      "description": "Your funding contribution was not completed. You can return to the funding page to try again."
+    },
     "login": {
       "title": "Login",
       "description": "Sign in to your account to manage donation requests, connect with donors, and help save lives."
