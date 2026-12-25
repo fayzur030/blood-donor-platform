@@ -1,7 +1,5 @@
 import { isValidObjectId } from 'mongoose'
-import { ObjectId } from 'mongodb'
 
-import { authDatabase } from '../../config/database.js'
 import type { AuthenticatedUser } from '../../middlewares/authenticate.js'
 import { Profile } from '../users/profile.model.js'
 import {
@@ -191,26 +189,29 @@ export async function submitEmergencyDonorResponse(
         _id: id,
         requestType: 'emergency',
         status: 'pending',
+        donorAuthUserId: { $in: [null] },
         ...getActiveExpiryFilter(now),
         ...duplicateFilter,
       },
       {
-        $set: { status: 'inprogress' },
+        $set: {
+          status: 'inprogress',
+          donorAuthUserId: donor.authUserId,
+          donorName: donor.name,
+          donorEmail: donor.email,
+        },
         $push: { donorResponses: responseEntry },
       },
       { new: true, runValidators: true }
     )
   }
 
-  if (!updated) {
+  if (!updated && status === 'rejected') {
     updated = await DonationRequest.findOneAndUpdate(
       {
         _id: id,
         requestType: 'emergency',
-        status:
-          status === 'accepted'
-            ? 'inprogress'
-            : { $in: ['pending', 'inprogress'] },
+        status: { $in: ['pending', 'inprogress'] },
         ...getActiveExpiryFilter(now),
         ...duplicateFilter,
       },
@@ -237,137 +238,6 @@ export async function submitEmergencyDonorResponse(
   }
 
   return savedResponse
-}
-
-function parseDonorId(body: unknown): string {
-  const donorId =
-    typeof body === 'object' && body !== null && !Array.isArray(body)
-      ? (body as Record<string, unknown>).donorId
-      : undefined
-
-  if (typeof donorId !== 'string' || !isValidObjectId(donorId)) {
-    throw new DonationRequestServiceError(
-      'Please correct the highlighted fields.',
-      400,
-      { donorId: 'Select a valid accepted donor.' }
-    )
-  }
-
-  return donorId
-}
-
-async function assertCanConfirmEmergencyDonor(
-  owner: AuthenticatedUser,
-  request: DonationRequestDocument
-) {
-  const profile = await Profile.findOne({ authUserId: owner.authUserId })
-
-  if (!profile || profile.status !== 'active') {
-    throw new DonationRequestServiceError(
-      'Only active request owners can confirm emergency donors.',
-      403
-    )
-  }
-
-  if (request.requesterAuthUserId !== owner.authUserId) {
-    throw new DonationRequestServiceError(
-      'Only the request owner can confirm an emergency donor.',
-      403
-    )
-  }
-}
-
-async function loadDonorDetails(donorId: string) {
-  const donor = await authDatabase.collection('user').findOne(
-    { _id: new ObjectId(donorId) },
-    { projection: { name: 1, email: 1 } }
-  )
-
-  if (
-    !donor ||
-    typeof donor.name !== 'string' ||
-    typeof donor.email !== 'string'
-  ) {
-    throw new DonationRequestServiceError('Accepted donor not found.', 404)
-  }
-
-  return { name: donor.name, email: donor.email }
-}
-
-export async function confirmEmergencyDonor(
-  owner: AuthenticatedUser,
-  donationId: unknown,
-  body: unknown,
-  now = new Date()
-): Promise<DonationRequestDocument> {
-  const id = parseDonationId(donationId)
-  const donorId = parseDonorId(body)
-  const request = await loadEmergencyRequest(id)
-
-  await assertCanConfirmEmergencyDonor(owner, request)
-
-  if (request.status !== 'inprogress') {
-    throw new DonationRequestServiceError(
-      'An emergency donor can only be confirmed for an inprogress request.',
-      400
-    )
-  }
-
-  if (request.expiresAt && request.expiresAt.getTime() <= now.getTime()) {
-    throw new DonationRequestServiceError(
-      'This emergency request has expired.',
-      400
-    )
-  }
-
-  if (request.donorAuthUserId) {
-    throw new DonationRequestServiceError(
-      'An emergency donor has already been confirmed.',
-      400
-    )
-  }
-
-  const acceptedResponse = request.donorResponses?.find(
-    (response) => response.donorId === donorId && response.status === 'accepted'
-  )
-
-  if (!acceptedResponse) {
-    throw new DonationRequestServiceError(
-      'Only an accepted donor can be confirmed.',
-      400
-    )
-  }
-
-  const donor = await loadDonorDetails(donorId)
-  const updated = await DonationRequest.findOneAndUpdate(
-    {
-      _id: id,
-      requestType: 'emergency',
-      status: 'inprogress',
-      donorAuthUserId: { $in: [null] },
-      donorResponses: {
-        $elemMatch: { donorId, status: 'accepted' },
-      },
-      ...getActiveExpiryFilter(now),
-    },
-    {
-      $set: {
-        donorAuthUserId: donorId,
-        donorName: donor.name,
-        donorEmail: donor.email,
-      },
-    },
-    { new: true, runValidators: true }
-  )
-
-  if (!updated) {
-    throw new DonationRequestServiceError(
-      'This donor could not be confirmed. Another donor may already be confirmed.',
-      400
-    )
-  }
-
-  return updated
 }
 
 export async function getMyEmergencyMatch(

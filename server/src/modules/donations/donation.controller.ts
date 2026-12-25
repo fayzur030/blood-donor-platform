@@ -25,7 +25,6 @@ import {
   getEmergencyRequestResponses,
   getEmergencyRequestForNotification,
   getMyEmergencyMatch,
-  confirmEmergencyDonor,
   submitEmergencyDonorResponse,
 } from './response.service.js'
 import type { DonationRequestDocument } from './donation.model.js'
@@ -308,29 +307,17 @@ export async function handleGetEmergencyRequestResponses(
 }
 
 export async function handleConfirmEmergencyDonor(
-  req: Request,
+  _req: Request,
   res: Response
 ) {
-  try {
-    const owner = res.locals.authUser as AuthenticatedUser
-    const updated = await confirmEmergencyDonor(
-      owner,
-      req.params.donationId,
-      req.body
-    )
-
-    return res.status(200).json({
-      success: true,
-      message: 'The accepted emergency donor has been confirmed.',
-      data: formatDonationRequest(updated, true),
-    })
-  } catch (error) {
-    return sendDonationRequestError(
-      res,
-      error,
-      'The emergency donor could not be confirmed. Please try again.'
-    )
-  }
+  return sendDonationRequestError(
+    res,
+    new DonationRequestServiceError(
+      'Emergency donors are confirmed automatically when the first donor accepts.',
+      400
+    ),
+    'The emergency donor could not be confirmed. Please try again.'
+  )
 }
 
 export async function handleGetDonationRequest(req: Request, res: Response) {
