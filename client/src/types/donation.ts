@@ -12,6 +12,8 @@ export type DonationRequestApiStatus =
   | 'done'
   | 'canceled'
 
+export type EmergencyUrgencyLevel = 'normal' | 'urgent' | 'critical'
+
 export interface DonationRequestRecord {
   id: string
   requesterName: string
@@ -28,6 +30,9 @@ export interface DonationRequestRecord {
   status: DonationRequestApiStatus
   donorName?: string
   donorEmail?: string
+  requestType?: 'normal' | 'emergency'
+  urgencyLevel?: EmergencyUrgencyLevel
+  expiresAt?: string | null
   createdAt?: string
   updatedAt?: string
 }
@@ -46,6 +51,25 @@ export interface PublicDonationRequestRecord {
 export interface PublicDonationRequestsResponse {
   requests: PublicDonationRequestRecord[]
   pagination: Pagination
+}
+
+export interface EmergencyDonationRequestRecord
+  extends PublicDonationRequestRecord {
+  requestType: 'emergency'
+  urgencyLevel: EmergencyUrgencyLevel
+  expiresAt: string | null
+}
+
+export interface EmergencyDonationRequestsResponse {
+  requests: EmergencyDonationRequestRecord[]
+  pagination: Pagination
+}
+
+export interface EmergencyRequestFilters {
+  bloodGroup?: string
+  district?: string
+  upazila?: string
+  urgencyLevel?: EmergencyUrgencyLevel
 }
 
 export interface CreateDonationRequestInput {

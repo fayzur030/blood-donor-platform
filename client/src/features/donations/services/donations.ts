@@ -4,11 +4,14 @@ import type {
   CreateDonationRequestInput,
   DonationRequestApiStatus,
   DonationRequestRecord,
+  EmergencyDonationRequestsResponse,
+  EmergencyRequestFilters,
   ListMyDonationRequestsParams,
   MyDonationRequestsResponse,
   PublicDonationRequestsResponse,
   UpdateDonationRequestInput,
 } from '@/types/donation'
+import type { MatchedDonor } from '@/types/donor'
 
 const DONATIONS_API_URL = `${API_BASE_URL}/donations`
 
@@ -99,6 +102,51 @@ export async function getPendingDonationRequests(
       pagination: { page: 1, limit: 9, total: 0, totalPages: 1 },
     }
   )
+}
+
+export async function getEmergencyDonationRequests(
+  filters: EmergencyRequestFilters = {},
+  params: { page?: number; limit?: number } = {},
+  signal?: AbortSignal,
+): Promise<EmergencyDonationRequestsResponse> {
+  const searchParams = new URLSearchParams()
+
+  if (filters.bloodGroup) searchParams.set('bloodGroup', filters.bloodGroup)
+  if (filters.district) searchParams.set('district', filters.district)
+  if (filters.upazila) searchParams.set('upazila', filters.upazila)
+  if (filters.urgencyLevel) {
+    searchParams.set('urgencyLevel', filters.urgencyLevel)
+  }
+  if (params.page) searchParams.set('page', String(params.page))
+  if (params.limit) searchParams.set('limit', String(params.limit))
+
+  const query = searchParams.toString()
+  const data = await requestJson<EmergencyDonationRequestsResponse>(
+    `${DONATIONS_API_URL}/emergency${query ? `?${query}` : ''}`,
+    { method: 'GET', signal },
+    'Emergency donation requests could not be loaded.',
+    DonationRequestApiError,
+    false,
+    true
+  )
+
+  return data
+}
+
+export async function getEmergencyRequestMatches(
+  donationId: string,
+  signal?: AbortSignal,
+): Promise<MatchedDonor[]> {
+  const data = await requestJson<{ donors: MatchedDonor[] }>(
+    `${DONATIONS_API_URL}/${encodeURIComponent(donationId)}/matches`,
+    { method: 'GET', credentials: 'include', signal },
+    'Matched donors could not be loaded.',
+    DonationRequestApiError,
+    true,
+    true
+  )
+
+  return data.donors
 }
 
 export async function getDonationRequest(

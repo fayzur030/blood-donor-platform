@@ -25,6 +25,16 @@ const PAGE_METADATA_KEYS = {
     description: 'Metadata.donationRequests.description',
     path: '/donation-requests',
   },
+  emergencyRequests: {
+    title: 'Metadata.emergencyRequests.title',
+    description: 'Metadata.emergencyRequests.description',
+    path: '/emergency-requests',
+  },
+  emergencyRequestDetails: {
+    title: 'Metadata.emergencyRequestDetails.title',
+    description: 'Metadata.emergencyRequestDetails.description',
+    path: '/emergency-requests',
+  },
   donationRequestDetails: {
     title: 'Metadata.donationRequestDetails.title',
     description: 'Metadata.donationRequestDetails.description',

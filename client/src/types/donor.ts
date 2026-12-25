@@ -11,3 +11,5 @@ export interface DonorSearchResult {
   district: string | null
   upazila: string | null
 }
+
+export type MatchedDonor = DonorSearchResult

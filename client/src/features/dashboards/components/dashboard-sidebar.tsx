@@ -28,6 +28,7 @@ interface DashboardSidebarProps {
 
 type DashboardNavLabelKey =
   | 'home'
+  | 'emergencyRequests'
   | 'myDonationRequests'
   | 'createDonationRequest'
   | 'allDonationRequests'
@@ -38,6 +39,7 @@ type DashboardNavLabelKey =
 
 const NAV_LABEL_KEYS: Record<string, DashboardNavLabelKey> = {
   'dashboard-home': 'home',
+  'emergency-requests': 'emergencyRequests',
   'my-donation-requests': 'myDonationRequests',
   'create-donation-request': 'createDonationRequest',
   'all-blood-donation-request': 'allDonationRequests',

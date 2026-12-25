@@ -1,11 +1,16 @@
 ﻿export type NavLinkItem = {
-  href: '/' | '/donation-requests' | '/search'
-  labelKey: 'home' | 'bloodDonationRequests' | 'findDonor'
+  href: '/' | '/donation-requests' | '/emergency-requests' | '/search'
+  labelKey:
+    | 'home'
+    | 'bloodDonationRequests'
+    | 'emergencyRequests'
+    | 'findDonor'
 }
 
 export const NAV_LINKS: NavLinkItem[] = [
   { href: '/', labelKey: 'home' },
   { href: '/donation-requests', labelKey: 'bloodDonationRequests' },
+  { href: '/emergency-requests', labelKey: 'emergencyRequests' },
   { href: '/search', labelKey: 'findDonor' },
 ]
 

@@ -4,6 +4,7 @@ import {
   History,
   LayoutDashboard,
   PlusCircle,
+  Siren,
   UserCircle,
   Users,
   Wallet,
@@ -19,6 +20,12 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         label: 'Dashboard Home',
         href: '/dashboard',
         icon: LayoutDashboard,
+      },
+      {
+        id: 'emergency-requests',
+        label: 'Emergency Requests',
+        href: '/emergency-requests',
+        icon: Siren,
       },
       {
         id: 'my-donation-requests',
@@ -52,6 +59,12 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         href: '/dashboard',
         icon: LayoutDashboard,
       },
+      {
+        id: 'emergency-requests',
+        label: 'Emergency Requests',
+        href: '/emergency-requests',
+        icon: Siren,
+      },
 
       {
         id: 'all-blood-donation-request',
@@ -78,6 +91,12 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         label: 'Dashboard Home',
         href: '/dashboard',
         icon: LayoutDashboard,
+      },
+      {
+        id: 'emergency-requests',
+        label: 'Emergency Requests',
+        href: '/emergency-requests',
+        icon: Siren,
       },
       {
         id: 'all-users',

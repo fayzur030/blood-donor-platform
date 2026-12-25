@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 
 import { Link, usePathname } from '@/i18n/navigation'
-import { Droplet, House, LayoutDashboard, LogOut, User, UserPlus, Users } from 'lucide-react'
+import { Droplet, House, LayoutDashboard, LogOut, Siren, User, UserPlus, Users } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   Sheet,
@@ -20,6 +20,7 @@ import { NAV_LINKS, isActivePath } from './nav-config'
 const ICONS = {
   '/': House,
   '/donation-requests': Droplet,
+  '/emergency-requests': Siren,
   '/search': Users,
 } as const
 

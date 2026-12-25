@@ -41,6 +41,7 @@
     "findDonor": "Find a Donor",
     "bloodRequests": "Blood Requests",
     "bloodDonationRequests": "Blood Donation Requests",
+    "emergencyRequests": "Emergency Requests",
     "dashboard": "Dashboard",
     "profile": "Profile",
     "login": "Login",
@@ -136,6 +137,7 @@
   },
   "Dashboard": {
     "title": "Dashboard",
+    "emergencyRequests": "Emergency Requests",
     "home": "Dashboard Home",
     "welcome": "Welcome back, {name}",
     "welcomeHeading": "Welcome back, {name}!",
@@ -857,6 +859,73 @@
     "unavailableDescription": "Open a donor profile from the search results to view its public information.",
     "findDonor": "Find a donor"
   },
+  "EmergencyRequests": {
+    "title": "Emergency Blood Requests",
+    "description": "These requests need immediate attention. Review urgency, location and timing before offering help.",
+    "eyebrow": "Time-critical requests",
+    "loadingAria": "Loading emergency blood requests",
+    "errorTitle": "Could not load emergency requests",
+    "errorFallback": "Emergency blood requests could not be loaded. Please try again.",
+    "tryAgain": "Try Again",
+    "emptyTitle": "No active emergency requests",
+    "emptyDescription": "There are no active emergency blood requests right now. Please check again later.",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {totalPages}",
+    "showingOne": "Showing {start}–{end} of {total} request",
+    "showingOther": "Showing {start}–{end} of {total} requests",
+    "paginationAria": "Emergency request pagination",
+    "urgency": {
+      "critical": "Critical",
+      "urgent": "Urgent",
+      "normal": "Normal"
+    },
+    "filters": {
+      "ariaLabel": "Filter emergency requests",
+      "bloodGroup": "Blood group",
+      "allBloodGroups": "All blood groups",
+      "district": "District",
+      "allDistricts": "All districts",
+      "upazila": "Upazila",
+      "allUpazilas": "All upazilas",
+      "urgency": "Urgency",
+      "allUrgencyLevels": "All urgency levels",
+      "reset": "Clear filters"
+    },
+    "card": {
+      "donationDate": "Needed date",
+      "donationTime": "Needed time",
+      "expiresAt": "Expires",
+      "viewDetails": "View Details"
+    },
+    "details": {
+      "loading": "Loading emergency request…",
+      "backToRequests": "Back to Emergency Requests",
+      "errorTitle": "Could not load emergency request",
+      "errorFallback": "The emergency request could not be loaded. Please try again.",
+      "notFound": "This emergency request is not available.",
+      "tryAgain": "Try Again",
+      "expired": "Expired",
+      "title": "Help {name}",
+      "intro": "Review the urgent request details below before offering help.",
+      "recipientName": "Recipient name",
+      "hospitalName": "Hospital name",
+      "donationDate": "Needed date",
+      "donationTime": "Needed time",
+      "location": "Location",
+      "expiresAt": "Expires",
+      "fullAddress": "Full address",
+      "requestMessage": "Request message"
+    },
+    "matchedDonors": {
+      "title": "Matched donors",
+      "description": "Donors are ranked by compatible blood group and location. Availability is not confirmed in real time.",
+      "loading": "Finding matched donors…",
+      "empty": "No compatible active donors were found for this request.",
+      "errorFallback": "Matched donors could not be loaded. Please try again.",
+      "tryAgain": "Try Again"
+    }
+  },
   "DonationRequests": {
     "title": "Blood Donation Requests",
     "description": "Only Pending blood donation requests are shown here. Open a request to view its details and confirm your interest in donating.",
@@ -944,6 +1013,14 @@
     "triggerLabel": "Change language. Current language: {language}"
   },
   "Metadata": {
+    "emergencyRequests": {
+      "title": "Emergency Blood Requests",
+      "description": "View urgent blood donation requests that need immediate attention and support."
+    },
+    "emergencyRequestDetails": {
+      "title": "Emergency Request Details",
+      "description": "Review the details of an urgent blood donation request and its matched donors."
+    },
     "site": {
       "description": "RoktoBondhu helps people find blood donors and coordinate donation requests to support timely, life-saving care.",
       "socialDescription": "Find blood donors and coordinate donation requests with RoktoBondhu."
