@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link } from '@/i18n/navigation'
 import { useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   AlertCircle,
   CheckCircle2,
@@ -25,6 +26,7 @@ import {
   getFundingCheckoutStatus,
 } from '@/features/funding/services/funding'
 import { formatBdtAmount } from '@/features/funding/components/funding-presentation'
+import { resolveAppLocale } from '@/i18n/locales'
 import type {
   FundingCheckoutStatusResponse,
   FundingStatus,
@@ -37,6 +39,9 @@ type VerificationState =
   | { state: 'verified'; payment: FundingCheckoutStatusResponse }
 
 function PaymentSuccessContent() {
+  const t = useTranslations('PaymentResult')
+  const tStatus = useTranslations('Status.funding')
+  const locale = resolveAppLocale(useLocale())
   const searchParams = useSearchParams()
   const sessionId = searchParams.get('session_id')
   const [verification, setVerification] = useState<VerificationState>({
@@ -70,7 +75,7 @@ function PaymentSuccessContent() {
           message:
             requestError instanceof FundingApiError
               ? requestError.message
-              : 'Your payment status could not be verified. Please try again.',
+              : t('verifyError'),
         })
       }
     }
@@ -81,7 +86,7 @@ function PaymentSuccessContent() {
       isActive = false
       if (retryTimer) clearTimeout(retryTimer)
     }
-  }, [sessionId])
+  }, [sessionId, t])
 
   const payment =
     verification.state === 'verified' ? verification.payment : null
@@ -89,33 +94,29 @@ function PaymentSuccessContent() {
   const statusContent = {
     completed: {
       icon: CheckCircle2,
-      title: 'Payment successful',
-      description:
-        'Your funding payment has been verified and recorded successfully.',
+      title: t('completedTitle'),
+      description: t('completedDescription'),
       iconClassName: 'text-status-done-fg',
       containerClassName: 'bg-status-done-bg',
     },
     pending: {
       icon: LoaderCircle,
-      title: 'Payment is processing',
-      description:
-        'Stripe has returned your Checkout Session, but the payment is still being verified. This page will update automatically.',
+      title: t('pendingTitle'),
+      description: t('pendingDescription'),
       iconClassName: 'animate-spin text-status-inprogress-fg',
       containerClassName: 'bg-status-inprogress-bg',
     },
     failed: {
       icon: XCircle,
-      title: 'Payment failed',
-      description:
-        'Stripe did not complete this payment. No completed funding record was created.',
+      title: t('failedTitle'),
+      description: t('failedDescription'),
       iconClassName: 'text-status-canceled-fg',
       containerClassName: 'bg-status-canceled-bg',
     },
     canceled: {
       icon: XCircle,
-      title: 'Payment canceled',
-      description:
-        'This Checkout Session was canceled and has not been marked as completed.',
+      title: t('canceledTitle'),
+      description: t('canceledDescription'),
       iconClassName: 'text-status-canceled-fg',
       containerClassName: 'bg-status-canceled-bg',
     },
@@ -134,16 +135,15 @@ function PaymentSuccessContent() {
     verification.state === 'invalid'
       ? {
           icon: AlertCircle,
-          title: 'Invalid payment session',
-          description:
-            'No valid Stripe Checkout Session was provided. Please start a new funding checkout.',
+          title: t('invalidTitle'),
+          description: t('invalidDescription'),
           iconClassName: 'text-destructive',
           containerClassName: 'bg-destructive/10',
         }
       : verification.state === 'error'
         ? {
             icon: AlertCircle,
-            title: 'Payment status unavailable',
+            title: t('unavailableTitle'),
             description: verification.message,
             iconClassName: 'text-destructive',
             containerClassName: 'bg-destructive/10',
@@ -151,9 +151,8 @@ function PaymentSuccessContent() {
         : verification.state === 'loading'
           ? {
               icon: LoaderCircle,
-              title: 'Verifying your payment',
-              description:
-                'Checking the Stripe Checkout Session and your funding record...',
+              title: t('loadingTitle'),
+              description: t('loadingDescription'),
               iconClassName: 'animate-spin text-primary',
               containerClassName: 'bg-primary/10',
             }
@@ -183,14 +182,14 @@ function PaymentSuccessContent() {
         {payment && (
           <dl className='grid grid-cols-2 gap-4 rounded-lg border border-border/60 p-4 text-sm'>
             <div>
-              <dt className='text-muted-foreground'>Amount</dt>
+              <dt className='text-muted-foreground'>{t('amount')}</dt>
               <dd className='mt-1 font-semibold tabular-nums'>
-                {formatBdtAmount(payment.amount)}
+                {formatBdtAmount(payment.amount, locale)}
               </dd>
             </div>
             <div>
-              <dt className='text-muted-foreground'>Payment status</dt>
-              <dd className='mt-1 font-semibold capitalize'>{payment.status}</dd>
+              <dt className='text-muted-foreground'>{t('paymentStatus')}</dt>
+              <dd className='mt-1 font-semibold'>{tStatus(payment.status)}</dd>
             </div>
           </dl>
         )}
@@ -200,7 +199,7 @@ function PaymentSuccessContent() {
             className={buttonVariants({ variant: 'default', size: 'default' })}
           >
             <Wallet className='size-4' aria-hidden='true' />
-            Return to Funding
+            {t('returnToFunding')}
           </Link>
         </div>
       </CardContent>

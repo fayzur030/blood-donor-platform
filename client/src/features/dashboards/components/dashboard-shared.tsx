@@ -1,5 +1,8 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import {
   Ban,
   CheckCircle2,
@@ -42,6 +45,8 @@ export function StatCard({
   tone = 'primary',
   className,
 }: StatCardProps) {
+  const tCommon = useTranslations('Dashboard.common')
+
   return (
     <Card
       className={cn(
@@ -68,7 +73,10 @@ export function StatCard({
 
         <div>
           {isLoading ? (
-            <div role='status' aria-label={`Loading ${title.toLowerCase()}`}>
+            <div
+              role='status'
+              aria-label={tCommon('loadingStat', { title: title.toLowerCase() })}
+            >
               <Skeleton className='h-[clamp(2rem,4vw,3.25rem)] w-32' />
             </div>
           ) : (
@@ -113,6 +121,16 @@ const REQUEST_STATUS_STYLES: Record<
   },
 }
 
+const REQUEST_STATUS_TRANSLATION_KEY: Record<
+  DonationRequestStatus,
+  'pending' | 'inprogress' | 'done' | 'canceled'
+> = {
+  Pending: 'pending',
+  inprogress: 'inprogress',
+  Done: 'done',
+  Canceled: 'canceled',
+}
+
 export function RequestStatusBadge({
   status,
   label,
@@ -120,6 +138,7 @@ export function RequestStatusBadge({
   status: DonationRequestStatus
   label?: string
 }) {
+  const tStatus = useTranslations('Status.donationRequest')
   const config = REQUEST_STATUS_STYLES[status]
   const Icon = config.icon
 
@@ -132,12 +151,13 @@ export function RequestStatusBadge({
       )}
     >
       <Icon className='size-3' aria-hidden='true' />
-      <span>{label ?? status}</span>
+      <span>{label ?? tStatus(REQUEST_STATUS_TRANSLATION_KEY[status])}</span>
     </Badge>
   )
 }
 
 export function AccountStatusBadge({ status }: { status: AccountStatus }) {
+  const tStatus = useTranslations('Status.user')
   const isBlocked = status === 'blocked'
   const Icon = isBlocked ? Ban : ShieldCheck
 
@@ -145,14 +165,14 @@ export function AccountStatusBadge({ status }: { status: AccountStatus }) {
     <Badge
       variant='outline'
       className={cn(
-        'gap-1.5 rounded-full px-2.5 py-0.5 font-medium capitalize',
+        'gap-1.5 rounded-full px-2.5 py-0.5 font-medium',
         isBlocked
           ? 'border-status-blocked-border bg-status-blocked-bg text-status-blocked-fg'
           : 'border-status-done-border bg-status-done-bg text-status-done-fg'
       )}
     >
       <Icon className='size-3' aria-hidden='true' />
-      <span>{status}</span>
+      <span>{tStatus(status)}</span>
     </Badge>
   )
 }

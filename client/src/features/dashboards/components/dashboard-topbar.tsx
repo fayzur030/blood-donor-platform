@@ -1,6 +1,7 @@
 'use client'
 
 import { Link, usePathname } from '@/i18n/navigation'
+import { useTranslations } from 'next-intl'
 import {
   Bell,
   ChevronRight,
@@ -35,21 +36,48 @@ interface DashboardTopbarProps {
   onOpenMobileSidebar: () => void
 }
 
+type DashboardBreadcrumbKey =
+  | 'home'
+  | 'profile'
+  | 'myDonationRequests'
+  | 'createDonationRequest'
+  | 'allDonationRequests'
+  | 'allUsers'
+  | 'funding'
+  | 'fundingHistory'
+
+const BREADCRUMB_KEYS: Record<string, DashboardBreadcrumbKey> = {
+  '/dashboard': 'home',
+  '/dashboard/profile': 'profile',
+  '/dashboard/my-donation-requests': 'myDonationRequests',
+  '/dashboard/create-donation-request': 'createDonationRequest',
+  '/dashboard/all-blood-donation-request': 'allDonationRequests',
+  '/dashboard/all-users': 'allUsers',
+  '/dashboard/funding': 'funding',
+  '/dashboard/funding-history': 'fundingHistory',
+}
+
 export function DashboardTopbar({
   onToggleDesktopSidebar,
   onOpenMobileSidebar,
 }: DashboardTopbarProps) {
+  const t = useTranslations('Dashboard')
+  const tNav = useTranslations('Navigation')
   const pathname = usePathname()
   const { user, profile, role, isAuthenticated, handleLogout } = useDashboard()
 
   if (role === null) return null
 
   const roleMeta = ROLE_META[role]
-  const currentTitle = BREADCRUMB_LABELS[pathname] ?? 'Dashboard'
+  const roleLabel = t(`roles.${role}`)
+  const breadcrumbKey = BREADCRUMB_KEYS[pathname]
+  const currentTitle = breadcrumbKey
+    ? t(breadcrumbKey)
+    : (BREADCRUMB_LABELS[pathname] ?? t('title'))
   const dashboardHomePath = '/dashboard'
   const isSubPage = pathname !== dashboardHomePath
-  const displayName = user?.name ?? 'Guest User'
-  const displayEmail = user?.email ?? 'Sign in to sync your profile'
+  const displayName = user?.name ?? t('shell.guestUser')
+  const displayEmail = user?.email ?? t('shell.signInToSync')
 
   return (
     <header className='sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border/80 bg-card/90 px-4 shadow-sm shadow-foreground/[0.02] backdrop-blur-xl sm:px-6 lg:px-8'>
@@ -60,7 +88,7 @@ export function DashboardTopbar({
           variant='ghost'
           size='icon-sm'
           onClick={onOpenMobileSidebar}
-          aria-label='Open navigation menu'
+          aria-label={t('shell.openNavMenu')}
           className='min-h-10 min-w-10 md:hidden'
         >
           <Menu className='size-5' aria-hidden='true' />
@@ -71,18 +99,18 @@ export function DashboardTopbar({
           variant='ghost'
           size='icon-sm'
           onClick={onToggleDesktopSidebar}
-          aria-label='Toggle sidebar'
+          aria-label={t('shell.toggleSidebar')}
           className='hidden text-muted-foreground hover:text-foreground md:inline-flex'
         >
           <PanelLeft className='size-[18px]' aria-hidden='true' />
         </Button>
 
-        <nav aria-label='Breadcrumb' className='flex min-w-0 items-center gap-1.5 text-sm'>
+        <nav aria-label={t('shell.breadcrumb')} className='flex min-w-0 items-center gap-1.5 text-sm'>
           <Link
             href={dashboardHomePath}
             className='home-hover-button truncate rounded-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
           >
-            Dashboard
+            {t('title')}
           </Link>
           {isSubPage && (
             <>
@@ -102,7 +130,7 @@ export function DashboardTopbar({
                 aria-hidden='true'
               />
               <span className='hidden truncate font-semibold text-foreground sm:inline'>
-                Overview
+                {t('shell.overview')}
               </span>
             </>
           )}
@@ -118,7 +146,7 @@ export function DashboardTopbar({
             roleMeta.badgeClassName
           )}
         >
-          {roleMeta.label}
+          {roleLabel}
         </Badge>
 
         <ThemeSwitcher />
@@ -133,7 +161,7 @@ export function DashboardTopbar({
                 type='button'
                 variant='ghost'
                 size='icon-sm'
-                aria-label='Notifications'
+                aria-label={t('shell.notifications')}
                 className='relative min-h-10 min-w-10 text-muted-foreground hover:text-foreground'
               />
             }
@@ -143,16 +171,16 @@ export function DashboardTopbar({
           <DropdownMenuContent align='end' className='w-72 p-3'>
             <DropdownMenuGroup>
               <DropdownMenuLabel className='px-1 pb-2 text-sm font-semibold text-foreground'>
-                Notifications
+                {t('shell.notifications')}
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <div className='py-6 text-center'>
               <p className='text-sm font-medium text-foreground'>
-                You&apos;re all caught up
+                {t('shell.noNotificationsTitle')}
               </p>
               <p className='mt-1 text-xs text-muted-foreground'>
-                No new donation alerts or status updates right now.
+                {t('shell.noNotificationsDescription')}
               </p>
             </div>
           </DropdownMenuContent>
@@ -166,7 +194,7 @@ export function DashboardTopbar({
                 type='button'
                 variant='ghost'
                 className='h-10 gap-2.5 rounded-full px-1.5 pr-2.5 hover:bg-muted/70'
-                aria-label={`Open profile menu for ${displayName}`}
+                aria-label={t('shell.openProfileMenu', { name: displayName })}
               />
             }
           >
@@ -203,22 +231,22 @@ export function DashboardTopbar({
             <DropdownMenuSeparator />
             <DropdownMenuItem render={<Link href='/dashboard/profile' />}>
               <UserCircle aria-hidden='true' />
-              Profile
+              {t('profile')}
             </DropdownMenuItem>
             <DropdownMenuItem render={<Link href='/' />}>
               <Home aria-hidden='true' />
-              Back to Home
+              {t('shell.backToHome')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             {isAuthenticated ? (
               <DropdownMenuItem variant='destructive' onClick={handleLogout}>
                 <LogOut aria-hidden='true' />
-                Logout
+                {tNav('logout')}
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem render={<Link href='/login' />}>
                 <User aria-hidden='true' />
-                Sign In
+                {t('shell.signIn')}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>

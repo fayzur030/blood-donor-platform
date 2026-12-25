@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from '@/i18n/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowRight,
   BarChart3,
@@ -43,10 +44,15 @@ import {
   AdminDashboardApiError,
   getAdminDashboardStats,
 } from '../../services/admin-dashboard'
+import { resolveAppLocale } from '@/i18n/locales'
+import { formatBdt, formatNumber } from '@/i18n/format'
 import type { AdminDashboardStats } from '@/types/admin'
-import { formatBdtAmount } from '@/features/funding/components/funding-presentation'
 
 export function AdminDashboardHome() {
+  const t = useTranslations('Dashboard.admin')
+  const tCommon = useTranslations('Dashboard.common')
+  const tStatus = useTranslations('Status.donationRequest')
+  const locale = resolveAppLocale(useLocale())
   const { user, profile } = useDashboard()
   const [stats, setStats] = useState<AdminDashboardStats | null>(null)
   const [statsError, setStatsError] = useState<string | null>(null)
@@ -63,7 +69,7 @@ export function AdminDashboardHome() {
         setStatsError(
           error instanceof AdminDashboardApiError
             ? error.message
-            : 'Dashboard statistics could not be loaded.'
+            : t('statsLoadError')
         )
       })
       .finally(() => {
@@ -71,14 +77,11 @@ export function AdminDashboardHome() {
       })
 
     return () => controller.abort()
-  }, [reloadKey])
+  }, [reloadKey, t])
 
   const requestStatusData =
     stats?.requestStatusDistribution.map(({ status, count }) => ({
-      name:
-        status === 'inprogress'
-          ? 'In progress'
-          : status.charAt(0).toUpperCase() + status.slice(1),
+      name: tStatus(status),
       count,
       fill:
         status === 'pending'
@@ -91,7 +94,7 @@ export function AdminDashboardHome() {
     })) ?? []
   const monthlyCreationData =
     stats?.requestCreationByMonth.map(({ year, month, count }) => ({
-      month: new Intl.DateTimeFormat('en', {
+      month: new Intl.DateTimeFormat(locale, {
         month: 'short',
         year: 'numeric',
       }).format(new Date(year, month - 1, 1)),
@@ -99,22 +102,24 @@ export function AdminDashboardHome() {
     })) ?? []
 
   const unavailableDescription =
-    statsError ?? 'Dashboard statistics are unavailable.'
+    statsError ?? t('statsUnavailable')
   const totalUsersValue =
-    statsError || !stats ? 'Unavailable' : stats.totalUsers.toLocaleString()
+    statsError || !stats
+      ? tCommon('unavailable')
+      : formatNumber(stats.totalUsers, locale)
   const totalFundingValue =
     statsError || !stats || stats.totalFunding === null
-      ? 'Unavailable'
-      : formatBdtAmount(stats.totalFunding)
+      ? tCommon('unavailable')
+      : formatBdt(stats.totalFunding, locale)
   const totalDonationRequestsValue =
     statsError || !stats
-      ? 'Unavailable'
-      : stats.totalDonationRequests.toLocaleString()
+      ? tCommon('unavailable')
+      : formatNumber(stats.totalDonationRequests, locale)
 
   return (
     <div className='space-y-6'>
       <DashboardWelcome
-        userName={user?.name ?? 'Administrator'}
+        userName={user?.name ?? t('adminFallbackName')}
         role='admin'
         profile={profile}
         action={
@@ -127,7 +132,7 @@ export function AdminDashboardHome() {
               )}
             >
               <Users className='size-4' aria-hidden='true' />
-              Manage Users
+              {t('manageUsers')}
             </Link>
             <FundingCheckoutDialog
               trigger={
@@ -138,7 +143,7 @@ export function AdminDashboardHome() {
                   )}
                 >
                   <Wallet className='size-4' aria-hidden='true' />
-                  Give Fund
+                  {tCommon('giveFund')}
                 </Button>
               }
             />
@@ -148,39 +153,39 @@ export function AdminDashboardHome() {
 
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
         <StatCard
-          title='Total Users'
+          title={t('totalUsers')}
           value={totalUsersValue}
           isLoading={isLoadingStats}
           description={
             statsError
               ? unavailableDescription
-              : 'Registered donors, volunteers & admins'
+              : t('totalUsersDescription')
           }
           icon={Users}
           tone='primary'
         />
         <StatCard
-          title='Total Funding'
+          title={t('totalFunding')}
           value={totalFundingValue}
           isLoading={isLoadingStats}
           description={
             statsError
               ? unavailableDescription
               : stats?.totalFunding === null
-                ? 'Funding totals are unavailable.'
-                : 'Verified platform contributions'
+                ? t('totalFundingUnavailable')
+                : t('totalFundingDescription')
           }
           icon={DollarSign}
           tone='secondary'
         />
         <StatCard
-          title='Total Donation Requests'
+          title={t('totalDonationRequests')}
           value={totalDonationRequestsValue}
           isLoading={isLoadingStats}
           description={
             statsError
               ? unavailableDescription
-              : 'All blood requests across platform'
+              : t('totalDonationRequestsDescription')
           }
           icon={Droplets}
           tone='amber'
@@ -192,10 +197,10 @@ export function AdminDashboardHome() {
         <Card className='border-border/80 bg-card shadow-none lg:col-span-6'>
           <CardHeader className='border-b border-border/60 pb-4'>
             <CardTitle className='font-heading text-lg font-semibold'>
-              Donation Request Status
+              {t('statusChartTitle')}
             </CardTitle>
             <CardDescription>
-              Current requests grouped by their status.
+              {t('statusChartDescription')}
             </CardDescription>
           </CardHeader>
 
@@ -203,7 +208,7 @@ export function AdminDashboardHome() {
             {isLoadingStats ? (
               <div
                 role='status'
-                aria-label='Loading donation request chart'
+                aria-label={t('statusChartLoading')}
                 className='space-y-3 py-4'
               >
                 <Skeleton className='mx-auto size-52 rounded-full' />
@@ -231,22 +236,24 @@ export function AdminDashboardHome() {
                     setReloadKey((key) => key + 1)
                   }}
                 >
-                  Try again
+                  {tCommon('tryAgain')}
                 </Button>
               </div>
             ) : requestStatusData.length === 0 ? (
               <EmptyState
                 icon={BarChart3}
-                title='No donation requests yet'
-                description='The chart will show request status counts when donation requests are available.'
+                title={t('statusChartEmptyTitle')}
+                description={t('statusChartEmptyDescription')}
                 className='min-h-[280px]'
               />
             ) : (
               <div
                 role='img'
-                aria-label={`Donation request statuses: ${requestStatusData
-                  .map(({ name, count }) => `${name} ${count}`)
-                  .join(', ')}`}
+                aria-label={t('statusChartAria', {
+                  summary: requestStatusData
+                    .map(({ name, count }) => `${name} ${formatNumber(count, locale)}`)
+                    .join(', '),
+                })}
               >
                 <ResponsiveContainer width='100%' height={300}>
                   <PieChart>
@@ -264,7 +271,10 @@ export function AdminDashboardHome() {
                       ))}
                     </Pie>
                     <Tooltip
-                      formatter={(value) => [value, 'Requests']}
+                      formatter={(value) => [
+                        typeof value === 'number' ? formatNumber(value, locale) : value,
+                        t('requestsSeries'),
+                      ]}
                       contentStyle={{
                         borderRadius: '0.75rem',
                         border: '1px solid var(--border)',
@@ -287,10 +297,10 @@ export function AdminDashboardHome() {
         <Card className='border-border/80 bg-card shadow-none lg:col-span-6'>
           <CardHeader className='border-b border-border/60 pb-4'>
             <CardTitle className='font-heading text-lg font-semibold'>
-              Requests Created Over Time
+              {t('monthlyChartTitle')}
             </CardTitle>
             <CardDescription>
-              Monthly request totals, grouped by their recorded creation date.
+              {t('monthlyChartDescription')}
             </CardDescription>
           </CardHeader>
 
@@ -298,7 +308,7 @@ export function AdminDashboardHome() {
             {isLoadingStats ? (
               <div
                 role='status'
-                aria-label='Loading request history chart'
+                aria-label={t('monthlyChartLoading')}
                 className='space-y-3 py-4'
               >
                 <Skeleton className='h-[260px] w-full' />
@@ -326,22 +336,24 @@ export function AdminDashboardHome() {
                     setReloadKey((key) => key + 1)
                   }}
                 >
-                  Try again
+                  {tCommon('tryAgain')}
                 </Button>
               </div>
             ) : monthlyCreationData.length === 0 ? (
               <EmptyState
                 icon={BarChart3}
-                title='No request history yet'
-                description='Monthly totals will appear here after donation requests have been created.'
+                title={t('monthlyChartEmptyTitle')}
+                description={t('monthlyChartEmptyDescription')}
                 className='min-h-[280px]'
               />
             ) : (
               <div
                 role='img'
-                aria-label={`Monthly donation requests: ${monthlyCreationData
-                  .map(({ month, count }) => `${month} ${count}`)
-                  .join(', ')}`}
+                aria-label={t('monthlyChartAria', {
+                  summary: monthlyCreationData
+                    .map(({ month, count }) => `${month} ${formatNumber(count, locale)}`)
+                    .join(', '),
+                })}
               >
                 <ResponsiveContainer width='100%' height={300}>
                   <BarChart
@@ -366,12 +378,16 @@ export function AdminDashboardHome() {
                     <YAxis
                       allowDecimals={false}
                       width={36}
+                      tickFormatter={(val: number) => formatNumber(val, locale)}
                       tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <Tooltip
-                      formatter={(value) => [value, 'Requests']}
+                      formatter={(value) => [
+                        typeof value === 'number' ? formatNumber(value, locale) : value,
+                        t('requestsSeries'),
+                      ]}
                       contentStyle={{
                         borderRadius: '0.75rem',
                         border: '1px solid var(--border)',
@@ -381,7 +397,7 @@ export function AdminDashboardHome() {
                     />
                     <Bar
                       dataKey='count'
-                      name='Requests'
+                      name={t('requestsSeries')}
                       fill='var(--chart-1)'
                       radius={[4, 4, 0, 0]}
                       maxBarSize={40}
@@ -396,11 +412,10 @@ export function AdminDashboardHome() {
         <Card className='border-border/80 bg-card shadow-none lg:col-span-12'>
           <CardHeader className='border-b border-border/60 pb-4'>
             <CardTitle className='font-heading text-lg font-semibold'>
-              Administration Shortcuts
+              {t('shortcutsTitle')}
             </CardTitle>
             <CardDescription>
-              Jump directly to user governance, request oversight, or profile
-              settings.
+              {t('shortcutsDescription')}
             </CardDescription>
           </CardHeader>
 
@@ -415,10 +430,10 @@ export function AdminDashboardHome() {
                 </span>
                 <div>
                   <p className='font-heading text-sm font-semibold text-foreground'>
-                    All Users
+                    {t('shortcutUsersTitle')}
                   </p>
                   <p className='text-xs text-muted-foreground'>
-                    View users, block/unblock accounts, and assign roles
+                    {t('shortcutUsersDescription')}
                   </p>
                 </div>
               </div>
@@ -438,10 +453,10 @@ export function AdminDashboardHome() {
                 </span>
                 <div>
                   <p className='font-heading text-sm font-semibold text-foreground'>
-                    All Blood Donation Requests
+                    {t('shortcutRequestsTitle')}
                   </p>
                   <p className='text-xs text-muted-foreground'>
-                    Review, update, or manage all platform requests
+                    {t('shortcutRequestsDescription')}
                   </p>
                 </div>
               </div>
@@ -461,10 +476,10 @@ export function AdminDashboardHome() {
                 </span>
                 <div>
                   <p className='font-heading text-sm font-semibold text-foreground'>
-                    Admin Profile
+                    {t('shortcutProfileTitle')}
                   </p>
                   <p className='text-xs text-muted-foreground'>
-                    Review your account and location information
+                    {t('shortcutProfileDescription')}
                   </p>
                 </div>
               </div>

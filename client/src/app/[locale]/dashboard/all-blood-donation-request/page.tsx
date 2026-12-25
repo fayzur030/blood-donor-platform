@@ -2,6 +2,7 @@
 
 import { Link } from '@/i18n/navigation'
 import { PlusCircle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import RoleGuard from '@/components/auth/RoleGuard'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,8 @@ import { useDashboard } from '@/features/dashboards/components/dashboard-context
 import { RequestWorkQueue } from '@/features/donations/components/request-work-queue'
 
 function AllBloodDonationRequestsContent() {
+  const t = useTranslations('Dashboard.allRequestsPage')
+  const tDash = useTranslations('Dashboard')
   const { role } = useDashboard()
   const isAdmin = role === 'admin'
 
@@ -17,12 +20,10 @@ function AllBloodDonationRequestsContent() {
       <div className='home-reveal flex flex-col justify-between gap-4 sm:flex-row sm:items-center'>
         <div>
           <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
-            All Blood Donation Requests
+            {t('title')}
           </h1>
           <p className='mt-1 text-body-sm text-muted-foreground'>
-            {isAdmin
-              ? 'View, edit, or manage blood donation requests across the platform.'
-              : 'View and update the status of all blood donation requests.'}
+            {isAdmin ? t('adminDescription') : t('volunteerDescription')}
           </p>
         </div>
         {isAdmin && (
@@ -31,7 +32,7 @@ function AllBloodDonationRequestsContent() {
             className='home-hover-button gap-2 self-start sm:self-auto'
           >
             <PlusCircle className='size-4' aria-hidden='true' />
-            Create Donation Request
+            {tDash('createDonationRequest')}
           </Button>
         )}
       </div>
@@ -39,8 +40,8 @@ function AllBloodDonationRequestsContent() {
       <RequestWorkQueue
         variant='all-requests'
         role={isAdmin ? 'admin' : 'volunteer'}
-        title='Request History'
-        description='Filter all donation requests by status and blood group.'
+        title={t('historyTitle')}
+        description={t('historyDescription')}
       />
     </div>
   )

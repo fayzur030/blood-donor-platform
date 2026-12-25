@@ -1,12 +1,23 @@
+import { NextIntlClientProvider } from 'next-intl'
+import type { ReactNode } from 'react'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import enMessages from '../../../../messages/en.json'
 import AllUsersPage from '@/app/[locale]/dashboard/all-users/page'
 import type { ManagedUserItem } from '@/types/admin'
 import { RequestWorkQueue } from './request-work-queue'
 import type { Pagination } from '@/types/api'
 import type { DonationRequestRecord } from '@/types/donation'
+
+function renderWithIntl(ui: ReactNode) {
+  return render(
+    <NextIntlClientProvider locale='en' messages={enMessages}>
+      {ui}
+    </NextIntlClientProvider>
+  )
+}
 
 const {
   mockReplace,
@@ -179,7 +190,7 @@ describe('mobile action permissions', () => {
       totalPages: 1,
     })
 
-    const { container } = render(<AllUsersPage />)
+    const { container } = renderWithIntl(<AllUsersPage />)
     await screen.findAllByText('Current Admin')
     const mobileUsers = getMobileUsersRegion(container)
 
@@ -233,7 +244,7 @@ describe('mobile action permissions', () => {
 
   it('lets volunteers update request status on mobile but hides admin-only actions', async () => {
     const user = userEvent.setup()
-    const { container } = render(
+    const { container } = renderWithIntl(
       <RequestWorkQueue
         variant='all-requests'
         role='volunteer'
@@ -291,7 +302,7 @@ describe('mobile action permissions', () => {
 
   it('shows admin request management actions on mobile', async () => {
     const user = userEvent.setup()
-    const { container } = render(
+    const { container } = renderWithIntl(
       <RequestWorkQueue
         variant='all-requests'
         role='admin'

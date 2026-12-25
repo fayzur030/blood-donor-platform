@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from '@/i18n/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   AlertCircle,
   ArrowRight,
@@ -28,12 +29,18 @@ import {
   VolunteerDashboardApiError,
   getVolunteerDashboard,
 } from '../../services/volunteer-dashboard'
+import { formatBdt, formatNumber } from '@/i18n/format'
+import { resolveAppLocale } from '@/i18n/locales'
 import type { VolunteerDashboardData } from '@/types/dashboard'
 import { useDashboard } from '../dashboard-context'
 import { StatCard } from '../dashboard-shared'
 import { DashboardWelcome } from '../dashboard-welcome'
 
 export function VolunteerDashboardHome() {
+  const t = useTranslations('Dashboard.volunteer')
+  const tCommon = useTranslations('Dashboard.common')
+  const tRoles = useTranslations('Dashboard.roles')
+  const locale = resolveAppLocale(useLocale())
   const { user, profile } = useDashboard()
   const [dashboard, setDashboard] = useState<VolunteerDashboardData | null>(
     null
@@ -63,7 +70,7 @@ export function VolunteerDashboardHome() {
         setError(
           requestError instanceof VolunteerDashboardApiError
             ? requestError.message
-            : 'Volunteer dashboard data could not be loaded. Please try again.'
+            : t('loadError')
         )
       })
       .finally(() => {
@@ -74,7 +81,7 @@ export function VolunteerDashboardHome() {
       isActive = false
       controller.abort()
     }
-  }, [reloadKey])
+  }, [reloadKey, t])
 
   function reloadDashboard() {
     setIsLoading(true)
@@ -83,34 +90,31 @@ export function VolunteerDashboardHome() {
   }
 
   const totalFundingValue = error
-    ? 'Unavailable'
+    ? tCommon('unavailable')
     : dashboard
       ? dashboard.totalFunding === null
-        ? 'Unavailable'
-        : `৳${dashboard.totalFunding.toLocaleString('en-US', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}`
-      : 'Unavailable'
+        ? tCommon('unavailable')
+        : formatBdt(dashboard.totalFunding, locale)
+      : tCommon('unavailable')
 
   const totalFundingDescription = dashboard
     ? dashboard.totalFunding === null
-      ? 'Funding totals will be available when the funding module is implemented.'
-      : 'Verified platform contributions'
+      ? t('fundingPendingNote')
+      : t('fundingVerifiedNote')
     : error
-      ? 'Funding totals are unavailable.'
-      : 'Loading funding status…'
+      ? t('fundingUnavailableNote')
+      : t('fundingLoadingNote')
 
   const totalDonationRequestsValue = error
-    ? 'Unavailable'
+    ? tCommon('unavailable')
     : dashboard
-      ? dashboard.totalDonationRequests.toLocaleString()
-      : 'Unavailable'
+      ? formatNumber(dashboard.totalDonationRequests, locale)
+      : tCommon('unavailable')
 
   return (
     <div className='space-y-6'>
       <DashboardWelcome
-        userName={user?.name ?? 'Volunteer'}
+        userName={user?.name ?? tRoles('volunteer')}
         role='volunteer'
         profile={profile}
         action={
@@ -123,7 +127,7 @@ export function VolunteerDashboardHome() {
               )}
             >
               <Droplets className='size-4' aria-hidden='true' />
-              All Donation Requests
+              {t('allRequestsAction')}
             </Link>
             <FundingCheckoutDialog
               trigger={
@@ -134,7 +138,7 @@ export function VolunteerDashboardHome() {
                   )}
                 >
                   <Wallet className='size-4' aria-hidden='true' />
-                  Give Fund
+                  {tCommon('giveFund')}
                 </Button>
               }
             />
@@ -157,7 +161,7 @@ export function VolunteerDashboardHome() {
             </span>
             <div>
               <h2 className='font-heading text-base font-semibold text-foreground'>
-                Could not load dashboard statistics
+                {t('statsErrorTitle')}
               </h2>
               <p className='mt-1 text-body-sm text-muted-foreground'>{error}</p>
             </div>
@@ -170,7 +174,7 @@ export function VolunteerDashboardHome() {
             className='gap-2 self-start sm:self-auto'
           >
             <RefreshCw className='size-3.5' aria-hidden='true' />
-            Try Again
+            {tCommon('tryAgain')}
           </Button>
         </div>
       )}
@@ -181,21 +185,21 @@ export function VolunteerDashboardHome() {
         aria-busy={isLoading}
       >
         <StatCard
-          title='Community Donors'
+          title={t('communityDonors')}
           value={
             error
-              ? 'Unavailable'
+              ? tCommon('unavailable')
               : dashboard
-                ? dashboard.totalDonors.toLocaleString()
-                : 'Unavailable'
+                ? formatNumber(dashboard.totalDonors, locale)
+                : tCommon('unavailable')
           }
           isLoading={isLoading && !dashboard}
-          description='Registered donors'
+          description={t('communityDonorsDescription')}
           icon={Users}
           tone='primary'
         />
         <StatCard
-          title='Total Amount'
+          title={t('totalAmount')}
           value={totalFundingValue}
           isLoading={isLoading && !dashboard}
           description={totalFundingDescription}
@@ -203,18 +207,18 @@ export function VolunteerDashboardHome() {
           tone='secondary'
         />
         <StatCard
-          title='Total Donation Requests'
+          title={t('totalDonationRequests')}
           value={totalDonationRequestsValue}
           isLoading={isLoading && !dashboard}
-          description='All blood requests across the platform'
+          description={t('totalDonationRequestsDescription')}
           icon={Droplets}
           tone='amber'
         />
       </div>
 
       <RequestWorkQueue
-        title='Recent Donation Requests'
-        description='The three most recently created requests across the platform.'
+        title={t('recentTitle')}
+        description={t('recentDescription')}
         pageSize={3}
         variant='all-requests'
         role='volunteer'
@@ -229,7 +233,7 @@ export function VolunteerDashboardHome() {
               'shrink-0 gap-1.5 text-primary hover:text-primary'
             )}
           >
-            <span>View All</span>
+            <span>{tCommon('viewAll')}</span>
             <ArrowRight className='size-3.5' aria-hidden='true' />
           </Link>
         }
@@ -237,10 +241,10 @@ export function VolunteerDashboardHome() {
       <Card className='border-border/80 bg-card shadow-none lg:col-span-12'>
         <CardHeader className='border-b border-border/60 pb-4'>
           <CardTitle className='font-heading text-lg font-semibold'>
-            Quick Actions
+            {t('quickActionsTitle')}
           </CardTitle>
           <CardDescription>
-            Open all donation requests or your profile.
+            {t('quickActionsDescription')}
           </CardDescription>
         </CardHeader>
         <CardContent className='grid gap-3 pt-5 md:grid-cols-3'>
@@ -254,10 +258,10 @@ export function VolunteerDashboardHome() {
               </span>
               <div>
                 <p className='font-heading text-sm font-semibold text-foreground'>
-                  View All Donation Requests
+                  {t('quickAllRequestsTitle')}
                 </p>
                 <p className='text-xs text-muted-foreground'>
-                  View, filter, and update request statuses
+                  {t('quickAllRequestsDescription')}
                 </p>
               </div>
             </div>
@@ -277,10 +281,10 @@ export function VolunteerDashboardHome() {
               </span>
               <div>
                 <p className='font-heading text-sm font-semibold text-foreground'>
-                  View Profile
+                  {t('quickProfileTitle')}
                 </p>
                 <p className='text-xs text-muted-foreground'>
-                  Review your account and location information
+                  {t('quickProfileDescription')}
                 </p>
               </div>
             </div>

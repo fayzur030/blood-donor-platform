@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
   Camera,
@@ -43,6 +44,12 @@ import RoleGuard from '@/components/auth/RoleGuard'
 import { FormFieldError } from '@/features/auth/components/form-field-error'
 import { BloodGroupLabel } from '@/components/shared/blood-group-label'
 import { uploadRegistrationAvatar } from '@/features/auth/services/registration'
+import {
+  getDistrictDisplayName,
+  getLocationDisplayName,
+  getUpazilaDisplayName,
+} from '@/features/auth/data/bangladesh-locations-bn'
+import { resolveAppLocale } from '@/i18n/locales'
 import { BANGLADESH_DISTRICTS } from '@shared/bangladesh-locations'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import { AccountStatusBadge } from '@/features/dashboards/components/dashboard-shared'
@@ -59,6 +66,12 @@ type ProfileField = 'name' | 'district' | 'upazila' | 'avatar'
 type ProfileFieldErrors = Partial<Record<ProfileField, string>>
 
 function ProfileManagementContent() {
+  const t = useTranslations('DashboardProfile')
+  const tCommon = useTranslations('Dashboard.common')
+  const tRoles = useTranslations('Dashboard.roles')
+  const tActions = useTranslations('Common.actions')
+  const tShell = useTranslations('Dashboard.shell')
+  const locale = resolveAppLocale(useLocale())
   const { user, profile, role, isLoading, updateProfile } = useDashboard()
   const [isEditing, setIsEditing] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -84,7 +97,7 @@ function ProfileManagementContent() {
       <div role='status' className='flex min-h-[40vh] items-center justify-center'>
         <span className='flex items-center gap-3 text-sm text-muted-foreground'>
           <LoaderCircle className='size-5 animate-spin text-primary' aria-hidden='true' />
-          Loading profile…
+          {t('loading')}
         </span>
       </div>
     )
@@ -128,7 +141,7 @@ function ProfileManagementContent() {
     if (!ACCEPTED_AVATAR_TYPES.includes(file.type)) {
       setFieldErrors((current) => ({
         ...current,
-        avatar: 'Choose a JPG, PNG, or WEBP image.',
+        avatar: t('validation.avatarType'),
       }))
       event.target.value = ''
       return
@@ -137,7 +150,7 @@ function ProfileManagementContent() {
     if (file.size > MAX_AVATAR_SIZE_BYTES) {
       setFieldErrors((current) => ({
         ...current,
-        avatar: 'Avatar image must be 2 MB or smaller.',
+        avatar: t('validation.avatarSize'),
       }))
       event.target.value = ''
       return
@@ -150,15 +163,15 @@ function ProfileManagementContent() {
   function validateProfile(): ProfileFieldErrors {
     const errors: ProfileFieldErrors = {}
 
-    if (!name.trim()) errors.name = 'Enter your name.'
+    if (!name.trim()) errors.name = t('validation.nameRequired')
     else if (name.trim().length > 120) {
-      errors.name = 'Name must be 120 characters or fewer.'
+      errors.name = t('validation.nameMax')
     }
 
-    if (!district) errors.district = 'Select your district.'
-    if (!upazila) errors.upazila = 'Select your upazila.'
+    if (!district) errors.district = t('validation.districtRequired')
+    if (!upazila) errors.upazila = t('validation.upazilaRequired')
     else if (!availableUpazilas.includes(upazila)) {
-      errors.upazila = 'Choose an upazila in the selected district.'
+      errors.upazila = t('validation.upazilaMismatch')
     }
 
     return errors
@@ -195,12 +208,12 @@ function ProfileManagementContent() {
       setAvatarFile(null)
       setAvatarPreview(null)
       setIsEditing(false)
-      toast.success('Profile updated successfully.')
+      toast.success(t('updateSuccess'))
     } catch (error) {
       const message =
         error instanceof ProfileApiError || error instanceof Error
           ? error.message
-          : 'Profile could not be updated. Please try again.'
+          : t('updateError')
       setFormError(message)
       toast.error(message)
     } finally {
@@ -215,10 +228,10 @@ function ProfileManagementContent() {
       <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-center'>
         <div>
           <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
-            Profile
+            {t('title')}
           </h1>
           <p className='mt-1 text-body-sm text-muted-foreground'>
-            View and manage your personal blood donation profile information.
+            {t('description')}
           </p>
         </div>
 
@@ -228,7 +241,7 @@ function ProfileManagementContent() {
             className='h-10 gap-2 self-start rounded-lg px-4 text-sm font-medium transition-colors sm:h-11 sm:self-auto sm:px-5'
           >
             <Pencil className='size-4 shrink-0' aria-hidden='true' />
-            Edit Profile
+            {t('editProfile')}
           </Button>
         )}
       </div>
@@ -244,15 +257,15 @@ function ProfileManagementContent() {
             </Avatar>
 
             <h2 className='mt-4 font-heading text-xl font-semibold text-foreground'>
-              {profile.name ?? user?.name ?? 'User'}
+              {profile.name ?? user?.name ?? tShell('userFallback')}
             </h2>
             <p className='mt-0.5 break-all text-sm text-muted-foreground'>
-              {user?.email ?? 'No email available'}
+              {user?.email ?? tCommon('noEmail')}
             </p>
 
             <div className='mt-4 flex flex-wrap items-center justify-center gap-2'>
               <Badge variant='outline' className={roleMeta.badgeClassName}>
-                {roleMeta.label}
+                {tRoles(role)}
               </Badge>
               <AccountStatusBadge status={profile.status} />
             </div>
@@ -261,7 +274,7 @@ function ProfileManagementContent() {
               <div className='flex items-center justify-between gap-3'>
                 <span className='inline-flex shrink-0 items-center gap-1.5 text-muted-foreground'>
                   <Droplet className='size-4 text-primary' aria-hidden='true' />
-                  Blood Group
+                  {t('bloodGroup')}
                 </span>
                 <BloodGroupLabel
                   value={profile.bloodGroup}
@@ -271,10 +284,10 @@ function ProfileManagementContent() {
               <div className='flex items-center justify-between gap-3'>
                 <span className='inline-flex shrink-0 items-center gap-1.5 text-muted-foreground'>
                   <MapPin className='size-4' aria-hidden='true' />
-                  Location
+                  {t('location')}
                 </span>
                 <span className='text-right font-medium text-foreground'>
-                  {[profile.upazila, profile.district].filter(Boolean).join(', ') || 'Not set'}
+                  {getLocationDisplayName(profile.upazila, profile.district, locale) || tCommon('notSet')}
                 </span>
               </div>
             </div>
@@ -285,38 +298,42 @@ function ProfileManagementContent() {
           <Card className='border-border/80 bg-card shadow-none lg:col-span-8'>
             <CardHeader className='border-b border-border/60 pb-4'>
               <CardTitle className='font-heading text-lg font-semibold'>
-                Account Details
+                {t('accountDetailsTitle')}
               </CardTitle>
               <CardDescription>
-                Email, role, and account status are managed by the system.
+                {t('accountDetailsDescription')}
               </CardDescription>
             </CardHeader>
             <CardContent className='grid grid-cols-1 gap-5 pt-6 sm:grid-cols-2'>
               <div>
-                <p className='text-sm text-muted-foreground'>Full Name</p>
+                <p className='text-sm text-muted-foreground'>{t('fullName')}</p>
                 <p className='mt-1 font-medium'>
-                  {profile.name ?? user?.name ?? 'Not set'}
+                  {profile.name ?? user?.name ?? tCommon('notSet')}
                 </p>
               </div>
               <div>
-                <p className='text-sm text-muted-foreground'>Email Address</p>
+                <p className='text-sm text-muted-foreground'>{t('emailAddress')}</p>
                 <p className='mt-1 break-all font-medium'>
-                  {user?.email ?? 'Not set'}
+                  {user?.email ?? tCommon('notSet')}
                 </p>
               </div>
               <div>
-                <p className='text-sm text-muted-foreground'>Avatar</p>
+                <p className='text-sm text-muted-foreground'>{t('avatar')}</p>
                 <p className='mt-1 break-all font-medium'>
-                  {profile.avatar ?? 'No avatar set'}
+                  {profile.avatar ?? t('noAvatarSet')}
                 </p>
               </div>
               <div>
-                <p className='text-sm text-muted-foreground'>District</p>
-                <p className='mt-1 font-medium'>{profile.district ?? 'Not set'}</p>
+                <p className='text-sm text-muted-foreground'>{t('district')}</p>
+                <p className='mt-1 font-medium'>
+                  {profile.district ? getDistrictDisplayName(profile.district, locale) : tCommon('notSet')}
+                </p>
               </div>
               <div>
-                <p className='text-sm text-muted-foreground'>Upazila</p>
-                <p className='mt-1 font-medium'>{profile.upazila ?? 'Not set'}</p>
+                <p className='text-sm text-muted-foreground'>{t('upazila')}</p>
+                <p className='mt-1 font-medium'>
+                  {profile.upazila ? getUpazilaDisplayName(profile.upazila, locale) : tCommon('notSet')}
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -335,19 +352,19 @@ function ProfileManagementContent() {
         >
           <DialogHeader className='pr-8'>
             <DialogTitle className='font-heading text-xl font-semibold tracking-tight sm:text-2xl'>
-              Edit Profile
+              {t('editDialogTitle')}
             </DialogTitle>
             <DialogDescription className='max-w-prose leading-relaxed'>
-              Update your personal details and where you are based.
+              {t('editDialogDescription')}
             </DialogDescription>
           </DialogHeader>
           <Card className='min-w-0 w-full border-border/70 bg-card shadow-none'>
             <CardHeader className='border-b border-border/60 px-4 py-4 sm:px-5'>
               <CardTitle className='font-heading text-base font-semibold'>
-                Personal information
+                {t('personalInfoTitle')}
               </CardTitle>
               <CardDescription className='text-sm leading-relaxed'>
-                Your email address is read-only. Other details can be updated here.
+                {t('personalInfoDescription')}
               </CardDescription>
             </CardHeader>
 
@@ -355,7 +372,7 @@ function ProfileManagementContent() {
             <form onSubmit={handleSave} className='min-w-0 space-y-6' noValidate>
               <div className='grid min-w-0 grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2'>
                 <div className='min-w-0 space-y-2'>
-                  <Label htmlFor='profile-name' className='text-sm font-medium'>Full Name</Label>
+                  <Label htmlFor='profile-name' className='text-sm font-medium'>{t('fullName')}</Label>
                   <Input
                     id='profile-name'
                     value={isEditing ? name : (profile.name ?? user?.name ?? '')}
@@ -372,7 +389,7 @@ function ProfileManagementContent() {
                 </div>
 
                 <div className='min-w-0 space-y-2'>
-                  <Label htmlFor='profile-email' className='text-sm font-medium'>Email Address</Label>
+                  <Label htmlFor='profile-email' className='text-sm font-medium'>{t('emailAddress')}</Label>
                   <Input
                     id='profile-email'
                     value={user?.email ?? ''}
@@ -380,11 +397,11 @@ function ProfileManagementContent() {
                     readOnly
                     className='h-11 rounded-md bg-muted/40 text-muted-foreground'
                   />
-                  <p className='text-xs text-muted-foreground'>Email is read-only.</p>
+                  <p className='text-xs text-muted-foreground'>{t('emailReadOnly')}</p>
                 </div>
 
                 <div className='min-w-0 space-y-2 sm:col-span-2'>
-                  <Label htmlFor='profile-avatar' className='text-sm font-medium'>Profile photo</Label>
+                  <Label htmlFor='profile-avatar' className='text-sm font-medium'>{t('profilePhoto')}</Label>
                   <div className='flex items-center gap-4 rounded-xl border border-border/70 bg-muted/20 p-4 transition-colors hover:border-primary/30'>
                     <div className='relative size-24 shrink-0'>
                       <Avatar className='size-24 border-2 border-primary/25 ring-4 ring-primary/5'>
@@ -395,7 +412,7 @@ function ProfileManagementContent() {
                       </Avatar>
                       <button
                         type='button'
-                        aria-label='Choose a profile photo'
+                        aria-label={t('choosePhotoAria')}
                         aria-controls='profile-avatar'
                         onClick={() => avatarInputRef.current?.click()}
                         disabled={isSubmitting}
@@ -410,14 +427,14 @@ function ProfileManagementContent() {
                     </div>
                     <div className='min-w-0 space-y-1.5'>
                       <p className='truncate text-sm font-semibold text-foreground'>
-                        {avatarFile ? avatarFile.name : 'Profile photo'}
+                        {avatarFile ? avatarFile.name : t('profilePhoto')}
                       </p>
                       <p className='text-xs text-muted-foreground'>
-                        JPG, PNG, or WEBP, up to 2 MB.
+                        {t('photoHint')}
                       </p>
                       {isUploadingAvatar && (
                         <p role='status' className='text-xs text-primary'>
-                          Uploading avatar...
+                          {t('uploadingAvatar')}
                         </p>
                       )}
                     </div>
@@ -438,7 +455,7 @@ function ProfileManagementContent() {
 
                 <div className='grid min-w-0 grid-cols-2 gap-3 sm:col-span-2 sm:gap-5'>
                   <div className='min-w-0 space-y-2'>
-                    <Label htmlFor='profile-district' className='text-sm font-medium'>District</Label>
+                    <Label htmlFor='profile-district' className='text-sm font-medium'>{t('district')}</Label>
                     {isEditing ? (
                       <Select
                         value={district}
@@ -458,24 +475,32 @@ function ProfileManagementContent() {
                           className='min-h-11 w-full min-w-0 rounded-md sm:min-h-10'
                           aria-invalid={Boolean(fieldErrors.district)}
                         >
-                          <SelectValue placeholder='Select district' />
+                          <SelectValue placeholder={t('selectDistrict')}>
+                            {(val: string) =>
+                              val ? getDistrictDisplayName(val, locale) : t('selectDistrict')
+                            }
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           {BANGLADESH_DISTRICTS.map((item) => (
                             <SelectItem key={item.name} value={item.name}>
-                              {item.name}
+                              {getDistrictDisplayName(item.name, locale)}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     ) : (
-                      <Input id='profile-district' value={profile.district ?? 'Not set'} disabled />
+                      <Input
+                        id='profile-district'
+                        value={profile.district ? getDistrictDisplayName(profile.district, locale) : tCommon('notSet')}
+                        disabled
+                      />
                     )}
                     <FormFieldError id='profile-district-error' message={fieldErrors.district} />
                   </div>
 
                   <div className='min-w-0 space-y-2'>
-                    <Label htmlFor='profile-upazila' className='text-sm font-medium'>Upazila</Label>
+                    <Label htmlFor='profile-upazila' className='text-sm font-medium'>{t('upazila')}</Label>
                     {isEditing ? (
                       <Select
                         value={upazila}
@@ -490,18 +515,26 @@ function ProfileManagementContent() {
                           className='min-h-11 w-full min-w-0 rounded-md sm:min-h-10'
                           aria-invalid={Boolean(fieldErrors.upazila)}
                         >
-                          <SelectValue placeholder='Select upazila' />
+                          <SelectValue placeholder={t('selectUpazila')}>
+                            {(val: string) =>
+                              val ? getUpazilaDisplayName(val, locale) : t('selectUpazila')
+                            }
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           {availableUpazilas.map((item) => (
                             <SelectItem key={item} value={item}>
-                              {item}
+                              {getUpazilaDisplayName(item, locale)}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     ) : (
-                      <Input id='profile-upazila' value={profile.upazila ?? 'Not set'} disabled />
+                      <Input
+                        id='profile-upazila'
+                        value={profile.upazila ? getUpazilaDisplayName(profile.upazila, locale) : tCommon('notSet')}
+                        disabled
+                      />
                     )}
                     <FormFieldError id='profile-upazila-error' message={fieldErrors.upazila} />
                   </div>
@@ -525,7 +558,7 @@ function ProfileManagementContent() {
                     className='h-11 w-full gap-2 rounded-lg transition-colors sm:w-auto'
                   >
                     <X className='size-4' aria-hidden='true' />
-                    Cancel
+                    {tActions('cancel')}
                   </Button>
                   <Button
                     type='submit'
@@ -539,7 +572,7 @@ function ProfileManagementContent() {
                     ) : (
                       <Save className='size-4' aria-hidden='true' />
                     )}
-                    Save Changes
+                    {t('saveChanges')}
                   </Button>
                 </div>
               )}

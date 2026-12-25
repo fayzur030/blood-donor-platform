@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useRouter } from '@/i18n/navigation'
+import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { getOwnProfile } from '../services/profile'
@@ -40,6 +41,7 @@ const DEFAULT_PROFILE: DashboardProfile = {
 const DashboardContext = createContext<DashboardContextValue | null>(null)
 
 export function DashboardProvider({ children }: { children: ReactNode }) {
+  const tShell = useTranslations('Dashboard.shell')
   const router = useRouter()
   const { data: session, isPending } = authClient.useSession()
   const [loadedProfile, setLoadedProfile] = useState<{
@@ -96,7 +98,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const user: DashboardUser | null = sessionUser
     ? {
         id: sessionUser.id,
-        name: profile.name ?? sessionUser.name ?? 'User',
+        name: profile.name ?? sessionUser.name ?? tShell('userFallback'),
         email: sessionUser.email ?? '',
       }
     : null
@@ -117,14 +119,14 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     try {
       const result = await authClient.signOut()
       if (result.error) {
-        toast.error('Unable to log out. Please try again.')
+        toast.error(tShell('logoutError'))
         return
       }
-      toast.success('You have been logged out.')
+      toast.success(tShell('logoutSuccess'))
       router.replace('/')
       router.refresh()
     } catch {
-      toast.error('Unable to log out. Please try again.')
+      toast.error(tShell('logoutError'))
     }
   }
 

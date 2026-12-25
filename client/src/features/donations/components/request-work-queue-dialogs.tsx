@@ -1,4 +1,7 @@
+'use client'
+
 import { CheckCircle2, LoaderCircle, Trash2, XCircle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -9,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { API_TO_DISPLAY_STATUS } from '@/features/donations/types'
 import type { DonationRequestRecord } from '@/types/donation'
 import type { PendingStatusChange } from './request-work-queue-types'
 
@@ -40,6 +42,9 @@ export function RequestWorkQueueDialogs({
   onCloseDelete,
   onConfirmDelete,
 }: RequestWorkQueueDialogsProps) {
+  const t = useTranslations('RequestWorkQueue.dialogs')
+  const tStatus = useTranslations('Status.donationRequest')
+
   return (
     <>
       <Dialog
@@ -52,33 +57,32 @@ export function RequestWorkQueueDialogs({
           <DialogHeader>
             <DialogTitle className='font-heading text-base font-semibold'>
               {isVolunteerAllRequestsView
-                ? 'Update Donation Request Status'
+                ? t('updateStatusTitle')
                 : pendingStatusChange?.status === 'done'
-                  ? 'Mark Request as Done'
-                  : 'Cancel Donation Request'}
+                  ? t('markDoneTitle')
+                  : t('cancelTitle')}
             </DialogTitle>
             <DialogDescription>
               {isVolunteerAllRequestsView && pendingStatusChange ? (
-                <>
-                  Change the request for {pendingStatusChange.request.recipientName} from{' '}
-                  {API_TO_DISPLAY_STATUS[pendingStatusChange.request.status]} to {pendingStatusLabel}?
-                </>
+                t('updateStatusDescription', {
+                  name: pendingStatusChange.request.recipientName,
+                  from: tStatus(pendingStatusChange.request.status),
+                  to: pendingStatusLabel ?? '',
+                })
               ) : pendingStatusChange?.status === 'done' ? (
-                <>
-                  Mark the donation request for {pendingStatusChange.request.recipientName} as Done? This
-                  updates the in-progress request to Done and cannot be undone here.
-                </>
+                t('markDoneDescription', {
+                  name: pendingStatusChange.request.recipientName,
+                })
               ) : (
-                <>
-                  Cancel the donation request for {pendingStatusChange?.request.recipientName}? This updates
-                  the in-progress request to Canceled and cannot be undone here.
-                </>
+                t('cancelDescription', {
+                  name: pendingStatusChange?.request.recipientName ?? '',
+                })
               )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type='button' variant='outline' disabled={isUpdating} onClick={onCloseStatus}>
-              Go Back
+              {t('goBack')}
             </Button>
             <Button
               type='button'
@@ -96,12 +100,12 @@ export function RequestWorkQueueDialogs({
                 <XCircle className='size-3.5' aria-hidden='true' />
               )}
               {isUpdating
-                ? 'Updating…'
+                ? t('updating')
                 : isVolunteerAllRequestsView
-                  ? `Set to ${pendingStatusLabel}`
+                  ? t('setToStatus', { status: pendingStatusLabel ?? '' })
                   : pendingStatusChange?.status === 'done'
-                    ? 'Mark as Done'
-                    : 'Cancel Request'}
+                    ? t('markAsDone')
+                    : t('cancelRequest')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -117,16 +121,17 @@ export function RequestWorkQueueDialogs({
           <DialogContent className='max-h-[90dvh] overflow-x-hidden overflow-y-auto overscroll-contain' showCloseButton={false}>
             <DialogHeader>
               <DialogTitle className='font-heading text-base font-semibold'>
-                Delete Donation Request
+                {t('deleteTitle')}
               </DialogTitle>
               <DialogDescription>
-                Are you sure you want to delete the request for {deletingRequest?.recipientName}? This action
-                cannot be undone.
+                {t('deleteDescription', {
+                  name: deletingRequest?.recipientName ?? '',
+                })}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button type='button' variant='outline' disabled={isDeleting} onClick={onCloseDelete}>
-                Keep Request
+                {t('keepRequest')}
               </Button>
               <Button
                 type='button'
@@ -139,12 +144,12 @@ export function RequestWorkQueueDialogs({
                 {isDeleting ? (
                   <>
                     <LoaderCircle className='size-3.5 animate-spin' aria-hidden='true' />
-                    Deleting…
+                    {t('deleting')}
                   </>
                 ) : (
                   <>
                     <Trash2 className='size-3.5' aria-hidden='true' />
-                    Delete Request
+                    {t('deleteRequest')}
                   </>
                 )}
               </Button>

@@ -2,6 +2,7 @@
 
 import { Link } from '@/i18n/navigation'
 import { Wallet, XCircle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import RoleGuard from '@/components/auth/RoleGuard'
 import { buttonVariants } from '@/components/ui/button'
@@ -14,6 +15,8 @@ import {
 } from '@/components/ui/card'
 
 function PaymentCanceledContent() {
+  const t = useTranslations('PaymentResult')
+
   return (
     <Card className='mx-auto max-w-2xl border-border/80 bg-card shadow-none'>
       <CardHeader className='border-b border-border/60 pb-4 text-center'>
@@ -24,10 +27,10 @@ function PaymentCanceledContent() {
           />
         </div>
         <CardTitle className='mt-4 font-heading text-xl font-semibold'>
-          Payment canceled
+          {t('canceledTitle')}
         </CardTitle>
         <CardDescription>
-          Stripe Checkout was canceled. No payment was completed.
+          {t('canceledPageDescription')}
         </CardDescription>
       </CardHeader>
       <CardContent className='pt-6 text-center'>
@@ -36,7 +39,7 @@ function PaymentCanceledContent() {
           className={buttonVariants({ variant: 'default', size: 'default' })}
         >
           <Wallet className='size-4' aria-hidden='true' />
-          Return to Funding
+          {t('returnToFunding')}
         </Link>
       </CardContent>
     </Card>

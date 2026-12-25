@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { usePathname, useRouter } from '@/i18n/navigation'
+import { useTranslations } from 'next-intl'
 import {
   AlertCircle,
   LoaderCircle,
@@ -23,6 +24,7 @@ export default function RoleGuard({
   allowedRoles,
   children,
 }: RoleGuardProps) {
+  const t = useTranslations('Dashboard.guard')
   const router = useRouter()
   const pathname = usePathname()
   const { role, isAuthenticated, isLoading, handleLogout } = useDashboard()
@@ -56,7 +58,7 @@ export default function RoleGuard({
             className='size-5 animate-spin text-primary'
             aria-hidden='true'
           />
-          <span>Loading dashboard…</span>
+          <span>{t('loading')}</span>
         </div>
       </div>
     )
@@ -77,10 +79,10 @@ export default function RoleGuard({
             </span>
             <div>
               <h2 className='font-heading text-base font-semibold text-foreground'>
-                Could not load your dashboard profile
+                {t('profileErrorTitle')}
               </h2>
               <p className='mt-1 text-sm text-muted-foreground'>
-                Your role could not be verified. Try loading your profile again or sign out.
+                {t('profileErrorDescription')}
               </p>
             </div>
           </div>
@@ -93,7 +95,7 @@ export default function RoleGuard({
               onClick={() => window.location.reload()}
             >
               <RefreshCw className='size-3.5' aria-hidden='true' />
-              Retry
+              {t('retry')}
             </Button>
             <Button
               type='button'
@@ -103,7 +105,7 @@ export default function RoleGuard({
               onClick={() => void handleLogout()}
             >
               <LogOut className='size-3.5' aria-hidden='true' />
-              Sign Out
+              {t('signOut')}
             </Button>
           </div>
         </div>

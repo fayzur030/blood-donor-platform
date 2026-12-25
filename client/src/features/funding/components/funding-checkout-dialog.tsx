@@ -1,8 +1,9 @@
 'use client'
 
-import { useRef, useState, type FormEvent, type ReactElement } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CreditCard, LoaderCircle } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -20,29 +21,47 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { FormFieldError } from '@/features/auth/components/form-field-error'
 import {
-  fundingAmountSchema,
+  getFundingAmountSchema,
   MIN_FUNDING_AMOUNT,
 } from '@/features/funding/schemas/funding.schema'
 import {
   FundingApiError,
   createFundingCheckout,
 } from '@/features/funding/services/funding'
+import { formatBdt } from '@/i18n/format'
+import { resolveAppLocale } from '@/i18n/locales'
 
-const fundingFormSchema = z.object({
-  amount: fundingAmountSchema,
-})
-
-type FundingFormValues = z.infer<typeof fundingFormSchema>
+interface FundingFormValues {
+  amount: number
+}
 
 interface FundingCheckoutDialogProps {
   trigger: ReactElement
 }
 
 export function FundingCheckoutDialog({ trigger }: FundingCheckoutDialogProps) {
+  const t = useTranslations('Funding.checkout')
+  const locale = resolveAppLocale(useLocale())
   const [isOpen, setIsOpen] = useState(false)
   const [isRedirecting, setIsRedirecting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const submitStarted = useRef(false)
+  const formattedMin = formatBdt(MIN_FUNDING_AMOUNT, locale, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  })
+
+  const fundingFormSchema = useMemo(
+    () =>
+      z.object({
+        amount: getFundingAmountSchema({
+          invalidAmount: t('validation.invalidAmount'),
+          minAmount: t('validation.minAmount', { min: formattedMin }),
+          decimalPlaces: t('validation.decimalPlaces'),
+        }),
+      }),
+    [t, formattedMin]
+  )
 
   const {
     register,
@@ -70,13 +89,13 @@ export function FundingCheckoutDialog({ trigger }: FundingCheckoutDialogProps) {
           const checkout = await createFundingCheckout({ amount: values.amount })
           checkoutStarted = true
           setIsRedirecting(true)
-          toast.success('Redirecting to Stripe Checkout...')
+          toast.success(t('redirectToast'))
           window.location.assign(checkout.checkoutUrl)
         } catch (requestError) {
           const message =
             requestError instanceof FundingApiError
               ? requestError.message
-              : 'Unable to start funding checkout. Please try again.'
+              : t('startError')
           setFormError(message)
 
           if (
@@ -113,15 +132,15 @@ export function FundingCheckoutDialog({ trigger }: FundingCheckoutDialogProps) {
         showCloseButton={!isBusy}
       >
         <DialogHeader>
-          <DialogTitle className='font-heading text-lg font-semibold'>Give Fund</DialogTitle>
+          <DialogTitle className='font-heading text-lg font-semibold'>{t('title')}</DialogTitle>
           <DialogDescription>
-            Choose an amount to support RoktoBondhu. You’ll continue to secure Stripe Checkout.
+            {t('description')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={onSubmit} className='space-y-5' noValidate>
           <div className='space-y-2'>
-            <Label htmlFor='funding-amount'>Funding Amount (BDT)</Label>
+            <Label htmlFor='funding-amount'>{t('amountLabel')}</Label>
             <div className='relative'>
               <span
                 className='pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-muted-foreground'
@@ -149,7 +168,7 @@ export function FundingCheckoutDialog({ trigger }: FundingCheckoutDialogProps) {
               />
             </div>
             <p id='funding-amount-hint' className='text-xs text-muted-foreground'>
-              Minimum funding amount is ৳{MIN_FUNDING_AMOUNT}. Up to 2 decimal places.
+              {t('amountHint', { min: formattedMin })}
             </p>
             <FormFieldError
               id='funding-amount-error'
@@ -177,12 +196,12 @@ export function FundingCheckoutDialog({ trigger }: FundingCheckoutDialogProps) {
               {isBusy ? (
                 <>
                   <LoaderCircle className='size-4 animate-spin' aria-hidden='true' />
-                  {isRedirecting ? 'Redirecting to Stripe...' : 'Starting Checkout...'}
+                  {isRedirecting ? t('redirecting') : t('starting')}
                 </>
               ) : (
                 <>
                   <CreditCard className='size-4' aria-hidden='true' />
-                  Continue to Payment
+                  {t('continueButton')}
                 </>
               )}
             </Button>

@@ -2,6 +2,7 @@
 
 import { Link, usePathname } from '@/i18n/navigation'
 import { Home, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { RoktoBondhuLogo } from '@/components/shared/rokto-bondhu-logo'
 import { Badge } from '@/components/ui/badge'
@@ -25,6 +26,27 @@ interface DashboardSidebarProps {
   onMobileOpenChange: (open: boolean) => void
 }
 
+type DashboardNavLabelKey =
+  | 'home'
+  | 'myDonationRequests'
+  | 'createDonationRequest'
+  | 'allDonationRequests'
+  | 'allUsers'
+  | 'funding'
+  | 'fundingHistory'
+  | 'profile'
+
+const NAV_LABEL_KEYS: Record<string, DashboardNavLabelKey> = {
+  'dashboard-home': 'home',
+  'my-donation-requests': 'myDonationRequests',
+  'create-donation-request': 'createDonationRequest',
+  'all-blood-donation-request': 'allDonationRequests',
+  'all-users': 'allUsers',
+  funding: 'funding',
+  'funding-history': 'fundingHistory',
+  profile: 'profile',
+}
+
 function SidebarNavList({
   role,
   collapsed,
@@ -34,14 +56,17 @@ function SidebarNavList({
   collapsed: boolean
   onItemClick?: () => void
 }) {
+  const t = useTranslations('Dashboard')
   const pathname = usePathname()
   const navItems = DASHBOARD_NAV_BY_ROLE[role]
   const roleMeta = ROLE_META[role]
 
   return (
-    <nav aria-label='Dashboard navigation' className='flex flex-col gap-1 px-3'>
+    <nav aria-label={t('shell.dashboardNavigation')} className='flex flex-col gap-1 px-3'>
       {navItems.map((item) => {
         const Icon = item.icon
+        const labelKey = NAV_LABEL_KEYS[item.id]
+        const label = labelKey ? t(labelKey) : item.label
         const isActive =
           item.id === 'dashboard-home'
             ? pathname === item.href
@@ -82,7 +107,7 @@ function SidebarNavList({
                 aria-hidden='true'
               />
 
-              {!collapsed && <span className='truncate'>{item.label}</span>}
+              {!collapsed && <span className='truncate'>{label}</span>}
             </Link>
 
             {collapsed && (
@@ -90,7 +115,7 @@ function SidebarNavList({
                 role='tooltip'
                 className='pointer-events-none absolute top-1/2 left-full z-50 ml-3 -translate-y-1/2 rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-popover-foreground opacity-0 shadow-md transition-opacity duration-150 group-hover/nav:opacity-100 group-focus-within/nav:opacity-100'
               >
-                {item.label}
+                {label}
               </span>
             )}
           </div>
@@ -107,7 +132,9 @@ export function DashboardSidebar({
   mobileOpen,
   onMobileOpenChange,
 }: DashboardSidebarProps) {
+  const t = useTranslations('Dashboard')
   const roleMeta = ROLE_META[role]
+  const roleLabel = t(`roles.${role}`)
 
   return (
     <>
@@ -126,7 +153,7 @@ export function DashboardSidebar({
         >
           <Link
             href='/'
-            aria-label='Go to public home page'
+            aria-label={t('shell.goHomeAria')}
             className='flex min-w-0 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring'
           >
             {collapsed ? (
@@ -148,7 +175,7 @@ export function DashboardSidebar({
               variant='ghost'
               size='icon-sm'
               onClick={onToggleCollapse}
-              aria-label='Collapse sidebar'
+              aria-label={t('shell.collapseSidebar')}
               className='text-muted-foreground hover:text-foreground'
             >
               <PanelLeftClose className='size-4' aria-hidden='true' />
@@ -165,7 +192,7 @@ export function DashboardSidebar({
                   variant='ghost'
                   size='icon-sm'
                   onClick={onToggleCollapse}
-                  aria-label='Expand sidebar'
+                  aria-label={t('shell.expandSidebar')}
                   className='text-muted-foreground hover:text-foreground'
                 >
                   <PanelLeftOpen className='size-4' aria-hidden='true' />
@@ -176,7 +203,7 @@ export function DashboardSidebar({
             {!collapsed && (
               <div className='mb-3 flex items-center justify-between px-4'>
                 <span className='text-xs font-medium text-muted-foreground'>
-                  Workspace
+                  {t('shell.workspace')}
                 </span>
                 <Badge
                   variant='outline'
@@ -185,7 +212,7 @@ export function DashboardSidebar({
                     roleMeta.badgeClassName
                   )}
                 >
-                  {roleMeta.label}
+                  {roleLabel}
                 </Badge>
               </div>
             )}
@@ -207,14 +234,14 @@ export function DashboardSidebar({
                   className='size-[18px] shrink-0 text-muted-foreground'
                   aria-hidden='true'
                 />
-                {!collapsed && <span>Back to Website</span>}
+                {!collapsed && <span>{t('shell.backToWebsite')}</span>}
               </Link>
               {collapsed && (
                 <span
                   role='tooltip'
                   className='pointer-events-none absolute top-1/2 left-full z-50 ml-3 -translate-y-1/2 rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-popover-foreground opacity-0 shadow-md transition-opacity duration-150 group-hover/nav:opacity-100'
                 >
-                  Back to Website
+                  {t('shell.backToWebsite')}
                 </span>
               )}
             </div>
@@ -242,7 +269,7 @@ export function DashboardSidebar({
             <div>
               <div className='mb-3 flex items-center justify-between px-4'>
                 <span className='text-xs font-medium text-muted-foreground'>
-                  Workspace
+                  {t('shell.workspace')}
                 </span>
                 <Badge
                   variant='outline'
@@ -251,7 +278,7 @@ export function DashboardSidebar({
                     roleMeta.badgeClassName
                   )}
                 >
-                  {roleMeta.label}
+                  {roleLabel}
                 </Badge>
               </div>
 
@@ -273,7 +300,7 @@ export function DashboardSidebar({
                   className='size-[18px] shrink-0 text-muted-foreground'
                   aria-hidden='true'
                 />
-                <span>Back to Website</span>
+                <span>{t('shell.backToWebsite')}</span>
               </Link>
             </div>
           </div>

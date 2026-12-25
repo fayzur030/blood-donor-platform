@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from '@/i18n/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   AlertCircle,
   Calendar,
@@ -71,6 +72,9 @@ import {
   getMyDonationRequests,
   updateDonationRequestStatus,
 } from '@/features/donations/services/donations'
+import { getLocationDisplayName } from '@/features/auth/data/bangladesh-locations-bn'
+import { formatClockTime, formatDate, formatNumber } from '@/i18n/format'
+import { resolveAppLocale } from '@/i18n/locales'
 import { API_TO_DISPLAY_STATUS, DISPLAY_TO_API_STATUS } from '@/features/donations/types'
 
 type StatusFilter = 'All' | DonationRequestStatus
@@ -83,6 +87,16 @@ const STATUS_FILTERS: StatusFilter[] = [
   'Canceled',
 ]
 
+const STATUS_FILTER_KEYS: Record<
+  Exclude<StatusFilter, 'All'>,
+  'pending' | 'inprogress' | 'done' | 'canceled'
+> = {
+  Pending: 'pending',
+  inprogress: 'inprogress',
+  Done: 'done',
+  Canceled: 'canceled',
+}
+
 const PAGE_LIMIT = 5
 
 interface StatusUpdateState {
@@ -91,24 +105,32 @@ interface StatusUpdateState {
 }
 
 function DonationRequestsTableHeader() {
+  const tQueue = useTranslations('RequestWorkQueue')
+
   return (
     <TableHeader>
       <TableRow className='hover:bg-transparent'>
-        <TableHead className='pl-0'>Recipient</TableHead>
-        <TableHead>Blood Group</TableHead>
-        <TableHead>Hospital Name</TableHead>
-        <TableHead>Location</TableHead>
-        <TableHead>Full Address</TableHead>
-        <TableHead>Donation Date</TableHead>
-        <TableHead>Donation Time</TableHead>
-        <TableHead>Status</TableHead>
-        <TableHead className='pr-0 text-right'>Actions</TableHead>
+        <TableHead className='pl-0'>{tQueue('colRecipient')}</TableHead>
+        <TableHead>{tQueue('colBloodGroup')}</TableHead>
+        <TableHead>{tQueue('colHospital')}</TableHead>
+        <TableHead>{tQueue('colLocation')}</TableHead>
+        <TableHead>{tQueue('colFullAddress')}</TableHead>
+        <TableHead>{tQueue('colDonationDate')}</TableHead>
+        <TableHead>{tQueue('colDonationTime')}</TableHead>
+        <TableHead>{tQueue('colStatus')}</TableHead>
+        <TableHead className='pr-0 text-right'>{tQueue('colActions')}</TableHead>
       </TableRow>
     </TableHeader>
   )
 }
 
 function MyDonationRequestsContent() {
+  const t = useTranslations('Dashboard.myRequestsPage')
+  const tDash = useTranslations('Dashboard')
+  const tCommon = useTranslations('Dashboard.common')
+  const tStatus = useTranslations('Status.donationRequest')
+  const tQueue = useTranslations('RequestWorkQueue')
+  const locale = resolveAppLocale(useLocale())
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter>('All')
   const [page, setPage] = useState(1)
   const [reloadKey, setReloadKey] = useState(0)
@@ -164,7 +186,7 @@ function MyDonationRequestsContent() {
         setError(
           requestError instanceof DonationRequestApiError
             ? requestError.message
-            : 'Unable to load your donation requests. Please try again.'
+            : t('errorFallback')
         )
       })
       .finally(() => {
@@ -175,7 +197,7 @@ function MyDonationRequestsContent() {
       isActive = false
       controller.abort()
     }
-  }, [selectedStatus, page, reloadKey])
+  }, [selectedStatus, page, reloadKey, t])
 
   function reloadCurrentPage() {
     setIsLoading(true)
@@ -207,15 +229,15 @@ function MyDonationRequestsContent() {
       await updateDonationRequestStatus(request.id, status)
       toast.success(
         status === 'done'
-          ? 'Donation request marked as done.'
-          : 'Donation request canceled.'
+          ? tQueue('statusMarkedDoneSimple')
+          : tQueue('statusCanceledSimple')
       )
       reloadCurrentPage()
     } catch (requestError) {
       toast.error(
         requestError instanceof DonationRequestApiError
           ? requestError.message
-          : 'Unable to update donation request status. Please try again.'
+          : tQueue('statusUpdateError')
       )
     } finally {
       setUpdatingStatus(null)
@@ -229,7 +251,7 @@ function MyDonationRequestsContent() {
 
     try {
       await deleteDonationRequest(deletingRequest.id)
-      toast.success('Donation request deleted successfully.')
+      toast.success(tQueue('deleteSuccess'))
       setDeletingRequest(null)
 
       if (requests.length === 1 && page > 1) {
@@ -243,7 +265,7 @@ function MyDonationRequestsContent() {
       toast.error(
         requestError instanceof DonationRequestApiError
           ? requestError.message
-          : 'Unable to delete donation request. Please try again.'
+          : tQueue('deleteError')
       )
     } finally {
       setIsDeleting(false)
@@ -260,10 +282,10 @@ function MyDonationRequestsContent() {
       <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-center'>
         <div>
           <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
-            My Donation Requests
+            {t('title')}
           </h1>
           <p className='mt-1 text-body-sm text-muted-foreground'>
-            Track, edit, or manage the blood donation requests you have created.
+            {t('description')}
           </p>
         </div>
 
@@ -275,7 +297,7 @@ function MyDonationRequestsContent() {
           )}
         >
           <PlusCircle className='size-4' aria-hidden='true' />
-          Create Donation Request
+          {tDash('createDonationRequest')}
         </Link>
       </div>
 
@@ -283,10 +305,10 @@ function MyDonationRequestsContent() {
         <CardHeader className='flex flex-col justify-between gap-4 border-b border-border/60 pb-4 sm:flex-row sm:items-center'>
           <div>
             <CardTitle className='font-heading text-lg font-semibold'>
-              Request History
+              {t('historyTitle')}
             </CardTitle>
             <CardDescription>
-              Filter your donation requests by current status.
+              {t('historyDescription')}
             </CardDescription>
           </div>
 
@@ -304,7 +326,7 @@ function MyDonationRequestsContent() {
                     : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
               >
-                {status}
+                {status === 'All' ? tCommon('all') : tStatus(STATUS_FILTER_KEYS[status])}
               </button>
             ))}
           </div>
@@ -315,7 +337,7 @@ function MyDonationRequestsContent() {
             <div
               role='status'
               aria-live='polite'
-              aria-label='Loading donation requests'
+              aria-label={t('loadingAria')}
             >
               <Table>
                 <DonationRequestsTableHeader />
@@ -371,7 +393,7 @@ function MyDonationRequestsContent() {
                 <AlertCircle className='size-5' strokeWidth={1.75} />
               </span>
               <h3 className='mt-4 font-heading text-base font-semibold text-foreground'>
-                Could not load your donation requests
+                {t('errorTitle')}
               </h3>
               <p className='mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground'>
                 {error}
@@ -384,17 +406,19 @@ function MyDonationRequestsContent() {
                 className='mt-5 gap-2'
               >
                 <RefreshCw className='size-3.5' aria-hidden='true' />
-                Try Again
+                {tCommon('tryAgain')}
               </Button>
             </div>
           ) : requests.length === 0 ? (
             <EmptyState
               icon={ClipboardList}
-              title='No donation requests found'
+              title={t('emptyTitle')}
               description={
                 selectedStatus === 'All'
-                  ? "You haven't created any blood donation requests yet. Create your first request to connect with nearby donors."
-                  : `You don't have any donation requests with "${selectedStatus}" status.`
+                  ? t('emptyAllDescription')
+                  : t('emptyFilteredDescription', {
+                      status: tStatus(STATUS_FILTER_KEYS[selectedStatus]),
+                    })
               }
               action={
                 <Link
@@ -405,7 +429,7 @@ function MyDonationRequestsContent() {
                   )}
                 >
                   <PlusCircle className='size-4' aria-hidden='true' />
-                  Create Donation Request
+                  {tDash('createDonationRequest')}
                 </Link>
               }
             />
@@ -453,7 +477,7 @@ function MyDonationRequestsContent() {
                                 aria-hidden='true'
                               />
                               <span>
-                                {request.district}, {request.upazila}
+                                {getLocationDisplayName(request.upazila, request.district, locale)}
                               </span>
                             </p>
                           </TableCell>
@@ -470,13 +494,13 @@ function MyDonationRequestsContent() {
                                 className='size-3.5 shrink-0'
                                 aria-hidden='true'
                               />
-                              {request.donationDate}
+                              {formatDate(request.donationDate, locale)}
                             </span>
                           </TableCell>
 
                           <TableCell className='align-top'>
                             <span className='text-xs text-muted-foreground tabular-nums'>
-                              {request.donationTime}
+                              {formatClockTime(request.donationTime, locale)}
                             </span>
                           </TableCell>
 
@@ -496,7 +520,7 @@ function MyDonationRequestsContent() {
                                       variant='ghost'
                                       size='icon-sm'
                                       className='text-muted-foreground hover:text-foreground'
-                                      aria-label={`Open actions for ${request.recipientName}`}
+                                      aria-label={tQueue('openActionsAria', { name: request.recipientName })}
                                       disabled={isActionDisabled}
                                     />
                                   }
@@ -521,20 +545,20 @@ function MyDonationRequestsContent() {
                                     onClick={() => setViewingRequest(request)}
                                   >
                                     <Eye aria-hidden='true' />
-                                    View
+                                    {tQueue('view')}
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
                                     onClick={() => setEditingRequest(request)}
                                   >
                                     <Pencil aria-hidden='true' />
-                                    Edit
+                                    {tQueue('edit')}
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
                                     variant='destructive'
                                     onClick={() => setDeletingRequest(request)}
                                   >
                                     <Trash2 aria-hidden='true' />
-                                    Delete
+                                    {tQueue('delete')}
                                   </DropdownMenuItem>
                                   {request.status === 'inprogress' && (
                                     <>
@@ -545,7 +569,7 @@ function MyDonationRequestsContent() {
                                         }
                                       >
                                         <CheckCircle2 aria-hidden='true' />
-                                        Done
+                                        {tQueue('done')}
                                       </DropdownMenuItem>
                                       <DropdownMenuItem
                                         onClick={() =>
@@ -556,7 +580,7 @@ function MyDonationRequestsContent() {
                                         }
                                       >
                                         <XCircle aria-hidden='true' />
-                                        Cancel
+                                        {tQueue('cancel')}
                                       </DropdownMenuItem>
                                     </>
                                   )}
@@ -574,8 +598,11 @@ function MyDonationRequestsContent() {
               {pagination.total > 0 && (
                 <div className='mt-5 flex flex-col items-center justify-between gap-3 border-t border-border/60 pt-4 sm:flex-row'>
                   <p className='text-xs text-muted-foreground tabular-nums'>
-                    Showing {startItem}-{endItem} of {pagination.total}{' '}
-                    {pagination.total === 1 ? 'request' : 'requests'}
+                    {tQueue(pagination.total === 1 ? 'showingOne' : 'showingOther', {
+                      start: formatNumber(startItem, locale),
+                      end: formatNumber(endItem, locale),
+                      total: formatNumber(pagination.total, locale),
+                    })}
                   </p>
 
                   <div className='flex items-center gap-2'>
@@ -586,10 +613,13 @@ function MyDonationRequestsContent() {
                       disabled={page <= 1 || isLoading}
                       onClick={() => handlePageChange(page - 1)}
                     >
-                      Previous
+                      {tCommon('previous')}
                     </Button>
                     <span className='min-w-20 text-center text-xs font-medium text-muted-foreground tabular-nums'>
-                      Page {pagination.page} of {pagination.totalPages}
+                      {tCommon('pageOf', {
+                        page: formatNumber(pagination.page, locale),
+                        totalPages: formatNumber(pagination.totalPages, locale),
+                      })}
                     </span>
                     <Button
                       type='button'
@@ -598,7 +628,7 @@ function MyDonationRequestsContent() {
                       disabled={page >= pagination.totalPages || isLoading}
                       onClick={() => handlePageChange(page + 1)}
                     >
-                      Next
+                      {tCommon('next')}
                     </Button>
                   </div>
                 </div>
@@ -634,11 +664,12 @@ function MyDonationRequestsContent() {
         <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle className='font-heading text-base font-semibold'>
-              Delete Donation Request
+              {tQueue('dialogs.deleteTitle')}
             </DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete the request for{' '}
-              {deletingRequest?.recipientName}? This action cannot be undone.
+              {tQueue('dialogs.deleteDescription', {
+                name: deletingRequest?.recipientName ?? '',
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -648,7 +679,7 @@ function MyDonationRequestsContent() {
               disabled={isDeleting}
               onClick={() => setDeletingRequest(null)}
             >
-              Keep Request
+              {tQueue('dialogs.keepRequest')}
             </Button>
             <Button
               type='button'
@@ -664,12 +695,12 @@ function MyDonationRequestsContent() {
                     className='size-3.5 animate-spin'
                     aria-hidden='true'
                   />
-                  Deleting...
+                  {tQueue('dialogs.deleting')}
                 </>
               ) : (
                 <>
                   <Trash2 className='size-3.5' aria-hidden='true' />
-                  Delete Request
+                  {tQueue('dialogs.deleteRequest')}
                 </>
               )}
             </Button>

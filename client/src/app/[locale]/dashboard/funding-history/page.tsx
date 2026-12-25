@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   AlertCircle,
   Calendar,
@@ -47,6 +48,8 @@ import type {
   FundingRecord,
   FundingStatus,
 } from '@/types/funding'
+import { formatNumber } from '@/i18n/format'
+import { resolveAppLocale } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
 import type { Pagination } from '@/types/api'
 
@@ -58,30 +61,39 @@ const STATUS_FILTERS: Array<'all' | FundingStatus> = [
   'failed',
 ]
 
-const PAGE_SIZE_OPTIONS = [
-  { value: 5, label: '5 per page' },
-  { value: 10, label: '10 per page' },
-  { value: 20, label: '20 per page' },
-  { value: 50, label: '50 per page' },
-] as const
+const PAGE_SIZE_VALUES = [5, 10, 20, 50] as const
 
 const DEFAULT_PAGE_SIZE = 10
 
 function FundingHistoryTableHeader() {
+  const t = useTranslations('FundingHistory')
+
   return (
     <TableHeader>
       <TableRow className='hover:bg-transparent'>
-        <TableHead className='pl-0'>Funder Name</TableHead>
-        <TableHead>Amount</TableHead>
-        <TableHead>Currency</TableHead>
-        <TableHead>Status</TableHead>
-        <TableHead className='pr-0'>Date</TableHead>
+        <TableHead className='pl-0'>{t('colFunderName')}</TableHead>
+        <TableHead>{t('colAmount')}</TableHead>
+        <TableHead>{t('colCurrency')}</TableHead>
+        <TableHead>{t('colStatus')}</TableHead>
+        <TableHead className='pr-0'>{t('colDate')}</TableHead>
       </TableRow>
     </TableHeader>
   )
 }
 
 function FundingHistoryContent() {
+  const t = useTranslations('FundingHistory')
+  const tCommon = useTranslations('Dashboard.common')
+  const tStatus = useTranslations('Status.funding')
+  const locale = resolveAppLocale(useLocale())
+  const pageSizeOptions = useMemo(
+    () =>
+      PAGE_SIZE_VALUES.map((value) => ({
+        value,
+        label: tCommon('perPage', { count: formatNumber(value, locale) }),
+      })),
+    [tCommon, locale]
+  )
   const [statusFilter, setStatusFilter] = useState<'all' | FundingStatus>('all')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
@@ -130,7 +142,7 @@ function FundingHistoryContent() {
         setError(
           requestError instanceof FundingApiError
             ? requestError.message
-            : 'Funding history could not be loaded. Please try again.'
+            : t('errorFallback')
         )
       })
       .finally(() => {
@@ -141,7 +153,7 @@ function FundingHistoryContent() {
       isActive = false
       controller.abort()
     }
-  }, [statusFilter, page, pageSize, reloadKey])
+  }, [statusFilter, page, pageSize, reloadKey, t])
 
   function reloadFundingHistory() {
     setIsLoading(true)
@@ -187,10 +199,10 @@ function FundingHistoryContent() {
     <div className='space-y-6'>
       <div>
         <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
-          Funding History
+          {t('title')}
         </h1>
         <p className='mt-1 text-body-sm text-muted-foreground'>
-          Monitor all funding contributions and their verified payment statuses.
+          {t('description')}
         </p>
       </div>
 
@@ -198,10 +210,10 @@ function FundingHistoryContent() {
         <CardHeader className='flex flex-col justify-between gap-4 border-b border-border/60 pb-4 lg:flex-row lg:items-center'>
           <div>
             <CardTitle className='font-heading text-lg font-semibold'>
-              All Funding Records
+              {t('cardTitle')}
             </CardTitle>
             <CardDescription>
-              Filter contributions by payment status and review funding activity.
+              {t('cardDescription')}
             </CardDescription>
           </div>
 
@@ -214,13 +226,13 @@ function FundingHistoryContent() {
                   onClick={() => handleFilterChange(status)}
                   aria-pressed={statusFilter === status}
                   className={cn(
-                    'min-h-10 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors md:min-h-0',
+                    'min-h-10 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors md:min-h-0',
                     statusFilter === status
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
                   )}
                 >
-                  {status}
+                  {status === 'all' ? tCommon('all') : tStatus(status)}
                 </button>
               ))}
             </div>
@@ -238,7 +250,7 @@ function FundingHistoryContent() {
                 className={cn('size-3.5', isLoading && 'animate-spin')}
                 aria-hidden='true'
               />
-              Refresh
+              {tCommon('refresh')}
             </Button>
           </div>
         </CardHeader>
@@ -248,7 +260,7 @@ function FundingHistoryContent() {
             <div
               role='status'
               aria-live='polite'
-              aria-label='Loading funding history'
+              aria-label={t('loadingAria')}
             >
               <div className='space-y-3 md:hidden'>
                 {[0, 1, 2].map((item) => (
@@ -301,7 +313,7 @@ function FundingHistoryContent() {
                 <AlertCircle className='size-5' strokeWidth={1.75} />
               </span>
               <h3 className='mt-4 font-heading text-base font-semibold text-foreground'>
-                Could not load funding history
+                {t('errorTitle')}
               </h3>
               <p className='mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground'>
                 {error}
@@ -314,7 +326,7 @@ function FundingHistoryContent() {
                 className='mt-5 min-h-10 gap-2 md:min-h-7'
               >
                 <RefreshCw className='size-3.5' aria-hidden='true' />
-                Try Again
+                {tCommon('tryAgain')}
               </Button>
             </div>
           ) : fundings.length === 0 ? (
@@ -322,13 +334,15 @@ function FundingHistoryContent() {
               icon={Wallet}
               title={
                 statusFilter === 'all'
-                  ? 'No funding records found'
-                  : 'No matching funding records'
+                  ? t('emptyAllTitle')
+                  : t('emptyFilteredTitle')
               }
               description={
                 statusFilter === 'all'
-                  ? 'Funding contributions will appear here once donors start checkout.'
-                  : `No funding records currently match the "${statusFilter}" status filter.`
+                  ? t('emptyAllDescription')
+                  : t('emptyFilteredDescription', {
+                      status: tStatus(statusFilter),
+                    })
               }
             />
           ) : (
@@ -350,7 +364,7 @@ function FundingHistoryContent() {
                           {funding.funderName || '—'}
                         </p>
                         <p className='mt-1 font-heading text-sm font-semibold text-foreground tabular-nums'>
-                          {formatBdtAmount(funding.amount)}{' '}
+                          {formatBdtAmount(funding.amount, locale)}{' '}
                           <span className='text-xs font-medium text-muted-foreground'>
                             {funding.currency}
                           </span>
@@ -360,7 +374,7 @@ function FundingHistoryContent() {
                     </div>
                     <p className='mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums'>
                       <Calendar className='size-3.5 shrink-0' aria-hidden='true' />
-                      {formatFundingDate(funding.createdAt)}
+                      {formatFundingDate(funding.createdAt, locale)}
                     </p>
                   </div>
                 ))}
@@ -383,7 +397,7 @@ function FundingHistoryContent() {
                         </TableCell>
                         <TableCell>
                           <span className='font-heading text-sm font-semibold text-foreground tabular-nums'>
-                            {formatBdtAmount(funding.amount)}
+                            {formatBdtAmount(funding.amount, locale)}
                           </span>
                         </TableCell>
                         <TableCell>
@@ -400,7 +414,7 @@ function FundingHistoryContent() {
                               className='size-3.5 shrink-0'
                               aria-hidden='true'
                             />
-                            {formatFundingDate(funding.createdAt)}
+                            {formatFundingDate(funding.createdAt, locale)}
                           </span>
                         </TableCell>
                       </TableRow>
@@ -412,13 +426,16 @@ function FundingHistoryContent() {
               {pagination.total > 0 && (
                 <div className='mt-5 flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between'>
                   <p className='text-xs text-muted-foreground tabular-nums'>
-                    Showing {startItem}-{endItem} of {pagination.total}{' '}
-                    {pagination.total === 1 ? 'record' : 'records'}
+                    {t(pagination.total === 1 ? 'showingOne' : 'showingOther', {
+                      start: formatNumber(startItem, locale),
+                      end: formatNumber(endItem, locale),
+                      total: formatNumber(pagination.total, locale),
+                    })}
                   </p>
 
                   <div className='flex flex-wrap items-center gap-2'>
                     <Select
-                      items={PAGE_SIZE_OPTIONS}
+                      items={pageSizeOptions}
                       value={pageSize}
                       onValueChange={(value) => {
                         if (typeof value === 'number') {
@@ -427,11 +444,11 @@ function FundingHistoryContent() {
                       }}
                       disabled={isLoading}
                     >
-                      <SelectTrigger size='sm' aria-label='Records per page'>
+                      <SelectTrigger size='sm' aria-label={t('perPageAria')}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {PAGE_SIZE_OPTIONS.map((option) => (
+                        {pageSizeOptions.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
                             {option.label}
                           </SelectItem>
@@ -448,10 +465,13 @@ function FundingHistoryContent() {
                         disabled={page <= 1 || isLoading}
                         onClick={() => handlePageChange(page - 1)}
                       >
-                        Previous
+                        {tCommon('previous')}
                       </Button>
                       <span className='min-w-20 text-center text-xs font-medium text-muted-foreground tabular-nums'>
-                        Page {pagination.page} of {pagination.totalPages}
+                        {tCommon('pageOf', {
+                          page: formatNumber(pagination.page, locale),
+                          totalPages: formatNumber(pagination.totalPages, locale),
+                        })}
                       </span>
                       <Button
                         type='button'
@@ -461,7 +481,7 @@ function FundingHistoryContent() {
                         disabled={page >= pagination.totalPages || isLoading}
                         onClick={() => handlePageChange(page + 1)}
                       >
-                        Next
+                        {tCommon('next')}
                       </Button>
                     </div>
                   </div>

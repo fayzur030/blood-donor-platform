@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   AlertCircle,
   CheckCircle2,
@@ -40,10 +41,7 @@ import {
   getAllDonationRequests,
   updateDonationRequestStatus,
 } from '@/features/donations/services/donations'
-import {
-  API_TO_DISPLAY_STATUS,
-  DISPLAY_TO_API_STATUS,
-} from '@/features/donations/types'
+import { DISPLAY_TO_API_STATUS } from '@/features/donations/types'
 import { RequestWorkQueueFilters } from '@/features/donations/components/request-work-queue-filters'
 import { RequestWorkQueueDialogs } from '@/features/donations/components/request-work-queue-dialogs'
 import { RequestWorkQueueMobile } from '@/features/donations/components/request-work-queue-mobile'
@@ -85,6 +83,7 @@ function StatusActionButtons({
     status: 'done' | 'canceled'
   ) => void
 }) {
+  const t = useTranslations('RequestWorkQueue')
   const isUpdatingThisRow =
     updatingStatus?.id === request.id && updatingStatus.status === 'done'
   const isCancelingThisRow =
@@ -99,7 +98,7 @@ function StatusActionButtons({
         size='sm'
         className='min-h-10 gap-1.5 md:min-h-7'
         disabled={disabled}
-        aria-label={`Mark donation request for ${request.recipientName} as done`}
+        aria-label={t('markDoneAria', { name: request.recipientName })}
         aria-busy={isUpdatingThisRow}
         onClick={() => onRequestStatusChange(request, 'done')}
       >
@@ -108,7 +107,7 @@ function StatusActionButtons({
         ) : (
           <CheckCircle2 className='size-3.5' aria-hidden='true' />
         )}
-        Done
+        {t('done')}
       </Button>
       <Button
         type='button'
@@ -116,7 +115,7 @@ function StatusActionButtons({
         variant='outline'
         className='min-h-10 gap-1.5 md:min-h-7'
         disabled={disabled}
-        aria-label={`Cancel donation request for ${request.recipientName}`}
+        aria-label={t('cancelAria', { name: request.recipientName })}
         aria-busy={isCancelingThisRow}
         onClick={() => onRequestStatusChange(request, 'canceled')}
       >
@@ -125,9 +124,9 @@ function StatusActionButtons({
         ) : (
           <XCircle className='size-3.5' aria-hidden='true' />
         )}
-        Cancel
+        {t('cancel')}
       </Button>
-      {isUpdating && <span className='sr-only'>Updating status…</span>}
+      {isUpdating && <span className='sr-only'>{t('updatingStatus')}</span>}
     </div>
   )
 }
@@ -160,6 +159,8 @@ function RequestRowActionsMenu({
   volunteerStatusActions?: boolean
   animated?: boolean
 }) {
+  const t = useTranslations('RequestWorkQueue')
+  const tStatus = useTranslations('Status.donationRequest')
   const isUpdatingThisRow = updatingStatus?.id === request.id
 
   return (
@@ -171,7 +172,7 @@ function RequestRowActionsMenu({
             variant='ghost'
             size='icon-sm'
             className={cn('min-h-10 min-w-10 text-muted-foreground hover:text-foreground md:min-h-7 md:min-w-7', animated && 'home-hover-button')}
-            aria-label={`Open actions for ${request.recipientName}`}
+            aria-label={t('openActionsAria', { name: request.recipientName })}
             disabled={disabled}
           />
         }
@@ -185,28 +186,28 @@ function RequestRowActionsMenu({
       <DropdownMenuContent align='end' className='w-44'>
         <DropdownMenuItem
           onClick={() => onView(request)}
-          aria-label={`View donation request for ${request.recipientName}`}
+          aria-label={t('viewAria', { name: request.recipientName })}
         >
           <Eye aria-hidden='true' />
-          View
+          {t('view')}
         </DropdownMenuItem>
 
         {canManageRequests && (
           <>
             <DropdownMenuItem
               onClick={() => onEdit(request)}
-              aria-label={`Edit donation request for ${request.recipientName}`}
+              aria-label={t('editAria', { name: request.recipientName })}
             >
               <Pencil aria-hidden='true' />
-              Edit
+              {t('edit')}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant='destructive'
               onClick={() => onDelete(request)}
-              aria-label={`Delete donation request for ${request.recipientName}`}
+              aria-label={t('deleteAria', { name: request.recipientName })}
             >
               <Trash2 aria-hidden='true' />
-              Delete
+              {t('delete')}
             </DropdownMenuItem>
           </>
         )}
@@ -216,17 +217,17 @@ function RequestRowActionsMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => onRequestStatusChange(request, 'done')}
-              aria-label={`Mark donation request for ${request.recipientName} as done`}
+              aria-label={t('markDoneAria', { name: request.recipientName })}
             >
               <CheckCircle2 aria-hidden='true' />
-              Done
+              {t('done')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => onRequestStatusChange(request, 'canceled')}
-              aria-label={`Cancel donation request for ${request.recipientName}`}
+              aria-label={t('cancelAria', { name: request.recipientName })}
             >
               <XCircle aria-hidden='true' />
-              Cancel
+              {t('cancel')}
             </DropdownMenuItem>
           </>
         )}
@@ -240,9 +241,12 @@ function RequestRowActionsMenu({
               <DropdownMenuItem
                 key={status}
                 onClick={() => onRequestStatusChange(request, status)}
-                aria-label={`Change donation request for ${request.recipientName} to ${API_TO_DISPLAY_STATUS[status]}`}
+                aria-label={t('changeStatusAria', {
+                  name: request.recipientName,
+                  status: tStatus(status),
+                })}
               >
-                {API_TO_DISPLAY_STATUS[status]}
+                {tStatus(status)}
               </DropdownMenuItem>
             ))}
           </>
@@ -253,8 +257,8 @@ function RequestRowActionsMenu({
 }
 
 export function RequestWorkQueue({
-  title = 'Request Work Queue',
-  description = 'Filter blood donation requests and update in-progress statuses.',
+  title,
+  description,
   pageSize = 10,
   onStatusChanged,
   variant = 'dashboard',
@@ -263,6 +267,11 @@ export function RequestWorkQueue({
   showPagination = true,
   headerAction,
 }: RequestWorkQueueProps) {
+  const t = useTranslations('RequestWorkQueue')
+  const tCommon = useTranslations('Dashboard.common')
+  const tStatus = useTranslations('Status.donationRequest')
+  const resolvedTitle = title ?? t('defaultTitle')
+  const resolvedDescription = description ?? t('defaultDescription')
   const [selectedStatus, setSelectedStatus] =
     useState<StatusFilter>('All')
   const [selectedBloodGroup, setSelectedBloodGroup] =
@@ -315,10 +324,16 @@ export function RequestWorkQueue({
         setPagination(result.pagination)
         setAnnouncement(
           result.pagination.total === 0
-            ? 'No donation requests match the selected filters.'
-            : `Showing ${result.requests.length} of ${result.pagination.total} donation ${
-                result.pagination.total === 1 ? 'request' : 'requests'
-              }.`
+            ? t('announceEmpty')
+            : t(
+                result.pagination.total === 1
+                  ? 'announceCountOne'
+                  : 'announceCountOther',
+                {
+                  shown: result.requests.length,
+                  total: result.pagination.total,
+                }
+              )
         )
       })
       .catch((requestError: unknown) => {
@@ -333,7 +348,7 @@ export function RequestWorkQueue({
         setError(
           requestError instanceof DonationRequestApiError
             ? requestError.message
-            : 'Donation requests could not be loaded. Please try again.'
+            : t('errorFallback')
         )
       })
       .finally(() => {
@@ -344,7 +359,7 @@ export function RequestWorkQueue({
       isActive = false
       controller.abort()
     }
-  }, [selectedStatus, selectedBloodGroup, page, pageSize, reloadKey])
+  }, [selectedStatus, selectedBloodGroup, page, pageSize, reloadKey, t])
 
   function reloadCurrentPage() {
     setIsLoading(true)
@@ -392,10 +407,13 @@ export function RequestWorkQueue({
     try {
       await updateDonationRequestStatus(request.id, status)
       const statusMessage = isVolunteerAllRequestsView
-        ? `Donation request for ${request.recipientName} status changed to ${API_TO_DISPLAY_STATUS[status]}.`
+        ? t('statusUpdatedVolunteer', {
+            name: request.recipientName,
+            status: tStatus(status),
+          })
         : status === 'done'
-          ? `Donation request for ${request.recipientName} marked as done.`
-          : `Donation request for ${request.recipientName} canceled.`
+          ? t('statusMarkedDone', { name: request.recipientName })
+          : t('statusCanceled', { name: request.recipientName })
       toast.success(statusMessage)
       setAnnouncement(statusMessage)
       setPendingStatusChange(null)
@@ -421,9 +439,9 @@ export function RequestWorkQueue({
       toast.error(
         requestError instanceof DonationRequestApiError
           ? requestError.message
-          : 'Unable to update donation request status. Please try again.'
+          : t('statusUpdateError')
       )
-      setAnnouncement('Donation request status could not be updated.')
+      setAnnouncement(t('statusUpdateErrorAnnounce'))
     } finally {
       setUpdatingStatus(null)
     }
@@ -436,7 +454,7 @@ export function RequestWorkQueue({
 
     try {
       await deleteDonationRequest(deletingRequest.id)
-      const message = 'Donation request deleted successfully.'
+      const message = t('deleteSuccess')
       toast.success(message)
       setAnnouncement(message)
       setDeletingRequest(null)
@@ -453,9 +471,9 @@ export function RequestWorkQueue({
       const message =
         requestError instanceof DonationRequestApiError
           ? requestError.message
-          : 'Unable to delete donation request. Please try again.'
+          : t('deleteError')
       toast.error(message)
-      setAnnouncement('Donation request could not be deleted.')
+      setAnnouncement(t('deleteErrorAnnounce'))
     } finally {
       setIsDeleting(false)
     }
@@ -473,7 +491,7 @@ export function RequestWorkQueue({
     isAllRequestsView && role === 'volunteer'
   const isUpdating = updatingStatus !== null
   const pendingStatusLabel = pendingStatusChange
-    ? API_TO_DISPLAY_STATUS[pendingStatusChange.status]
+    ? tStatus(pendingStatusChange.status)
     : null
 
   function openStatusDialog(
@@ -492,7 +510,7 @@ export function RequestWorkQueue({
       return (
         <div className='mt-4 flex items-center justify-between gap-3 border-t border-border/60 pt-4'>
           <p className='text-xs text-muted-foreground'>
-            Open actions for {request.recipientName}.
+            {t('mobileOpenActions', { name: request.recipientName })}
           </p>
           <div className='flex flex-wrap items-center justify-end gap-2'>
             <RequestRowActionsMenu
@@ -524,7 +542,7 @@ export function RequestWorkQueue({
           />
           {isUpdatingThisRow && (
             <span className='sr-only'>
-              Updating status for {request.recipientName}…
+              {t('updatingStatusFor', { name: request.recipientName })}
             </span>
           )}
         </div>
@@ -533,7 +551,7 @@ export function RequestWorkQueue({
 
     return (
       <p className='mt-4 border-t border-border/60 pt-3 text-xs text-muted-foreground'>
-        Status actions are available only while a request is in progress.
+        {t('mobileStatusOnlyInprogress')}
       </p>
     )
   }
@@ -576,7 +594,7 @@ export function RequestWorkQueue({
     return (
       <span className='text-xs text-muted-foreground'>
         <span className='sr-only'>
-          No status actions available for {request.recipientName}
+          {t('noStatusActionsAria', { name: request.recipientName })}
         </span>
         <span aria-hidden='true'>&mdash;</span>
       </span>
@@ -590,18 +608,18 @@ export function RequestWorkQueue({
           <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
             <div>
               <CardTitle className='font-heading text-lg font-semibold'>
-                {title}
+                {resolvedTitle}
               </CardTitle>
-              <CardDescription>{description}</CardDescription>
+              <CardDescription>{resolvedDescription}</CardDescription>
             </div>
             {headerAction}
           </div>
         ) : (
           <>
             <CardTitle className='font-heading text-lg font-semibold'>
-              {title}
+              {resolvedTitle}
             </CardTitle>
-            <CardDescription>{description}</CardDescription>
+            <CardDescription>{resolvedDescription}</CardDescription>
           </>
         )}
       </CardHeader>
@@ -633,7 +651,7 @@ export function RequestWorkQueue({
             role='status'
             aria-live='polite'
           >
-            <span className='sr-only'>Loading donation requests…</span>
+            <span className='sr-only'>{t('loading')}</span>
             {[0, 1, 2, 3].map((item) => (
               <div
                 key={item}
@@ -660,7 +678,7 @@ export function RequestWorkQueue({
               <AlertCircle className='size-5' strokeWidth={1.75} />
             </span>
             <h3 className='mt-4 font-heading text-base font-semibold text-foreground'>
-              Could not load donation requests
+              {t('errorTitle')}
             </h3>
             <p className='mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground'>
               {error}
@@ -673,7 +691,7 @@ export function RequestWorkQueue({
               className={cn('mt-5 min-h-10 gap-2 md:min-h-7', isAllRequestsView && 'home-hover-button')}
             >
               <RefreshCw className='size-3.5' aria-hidden='true' />
-              Try Again
+              {tCommon('tryAgain')}
             </Button>
           </div>
         ) : requests.length === 0 ? (
@@ -682,13 +700,13 @@ export function RequestWorkQueue({
               icon={ClipboardList}
               title={
                 isFiltered
-                  ? 'No matching donation requests'
-                  : 'No blood donation requests yet'
+                  ? t('emptyFilteredTitle')
+                  : t('emptyTitle')
               }
               description={
                 isFiltered
-                  ? 'No requests match the selected status and blood group filters. Reset the filters or choose different options.'
-                  : 'Blood donation requests submitted by donors will appear here for status coordination.'
+                  ? t('emptyFilteredDescription')
+                  : t('emptyDescription')
               }
               action={
                 isFiltered ? (
@@ -699,7 +717,7 @@ export function RequestWorkQueue({
                     onClick={resetFilters}
                     className={cn('min-h-10 md:min-h-7', isAllRequestsView && 'home-hover-button')}
                   >
-                    Reset Filters
+                    {t('resetFilters')}
                   </Button>
                 ) : undefined
               }

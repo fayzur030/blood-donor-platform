@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from '@/i18n/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   AlertCircle,
   ArrowRight,
@@ -75,6 +76,9 @@ import {
   getMyDonationRequests,
   updateDonationRequestStatus,
 } from '@/features/donations/services/donations'
+import { getLocationDisplayName } from '@/features/auth/data/bangladesh-locations-bn'
+import { formatClockTime, formatDate, formatNumber } from '@/i18n/format'
+import { resolveAppLocale } from '@/i18n/locales'
 import { API_TO_DISPLAY_STATUS } from '@/features/donations/types'
 import type { DonationRequestRecord } from '@/types/donation'
 
@@ -87,6 +91,11 @@ interface StatusUpdateState {
 }
 
 export function DonorDashboardHome() {
+  const t = useTranslations('Dashboard.donor')
+  const tDash = useTranslations('Dashboard')
+  const tCommon = useTranslations('Dashboard.common')
+  const tQueue = useTranslations('RequestWorkQueue')
+  const locale = resolveAppLocale(useLocale())
   const { user, profile } = useDashboard()
   const [requests, setRequests] = useState<DonationRequestRecord[]>([])
   const [totalRequests, setTotalRequests] = useState(0)
@@ -129,7 +138,7 @@ export function DonorDashboardHome() {
         setError(
           requestError instanceof DonationRequestApiError
             ? requestError.message
-            : 'Your donation requests could not be loaded. Please try again.'
+            : t('loadError')
         )
       })
       .finally(() => {
@@ -140,7 +149,7 @@ export function DonorDashboardHome() {
       isActive = false
       controller.abort()
     }
-  }, [reloadKey])
+  }, [reloadKey, t])
 
   function reloadRequests() {
     setIsLoading(true)
@@ -158,15 +167,15 @@ export function DonorDashboardHome() {
       await updateDonationRequestStatus(request.id, status)
       toast.success(
         status === 'done'
-          ? 'Donation request marked as done.'
-          : 'Donation request canceled.'
+          ? tQueue('statusMarkedDoneSimple')
+          : tQueue('statusCanceledSimple')
       )
       reloadRequests()
     } catch (requestError) {
       toast.error(
         requestError instanceof DonationRequestApiError
           ? requestError.message
-          : 'Unable to update donation request status. Please try again.'
+          : tQueue('statusUpdateError')
       )
     } finally {
       setUpdatingStatus(null)
@@ -180,14 +189,14 @@ export function DonorDashboardHome() {
 
     try {
       await deleteDonationRequest(deletingRequest.id)
-      toast.success('Donation request deleted successfully.')
+      toast.success(tQueue('deleteSuccess'))
       setDeletingRequest(null)
       reloadRequests()
     } catch (requestError) {
       toast.error(
         requestError instanceof DonationRequestApiError
           ? requestError.message
-          : 'Unable to delete donation request. Please try again.'
+          : tQueue('deleteError')
       )
     } finally {
       setIsDeleting(false)
@@ -207,7 +216,7 @@ export function DonorDashboardHome() {
   return (
     <div className='space-y-6'>
       <DashboardWelcome
-        userName={user?.name ?? 'Donor'}
+        userName={user?.name ?? tDash('roles.donor')}
         role='donor'
         profile={profile}
         action={
@@ -220,7 +229,7 @@ export function DonorDashboardHome() {
               )}
             >
               <PlusCircle className='size-4' aria-hidden='true' />
-              Create Donation Request
+              {tDash('createDonationRequest')}
             </Link>
             <FundingCheckoutDialog
               trigger={
@@ -231,7 +240,7 @@ export function DonorDashboardHome() {
                   )}
                 >
                   <Wallet className='size-4' aria-hidden='true' />
-                  Give Fund
+                  {tCommon('giveFund')}
                 </Button>
               }
             />
@@ -242,30 +251,30 @@ export function DonorDashboardHome() {
       {/* Donor Statistics Row */}
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
         <StatCard
-          title='My Requests'
-          value={totalRequests}
-          description='Total blood requests created'
+          title={t('statMyRequests')}
+          value={formatNumber(totalRequests, locale)}
+          description={t('statMyRequestsDescription')}
           icon={ClipboardList}
           tone='primary'
         />
         <StatCard
-          title='Pending'
-          value={pendingCount}
-          description='Awaiting donor match'
+          title={t('statPending')}
+          value={formatNumber(pendingCount, locale)}
+          description={t('statPendingDescription')}
           icon={Clock}
           tone='amber'
         />
         <StatCard
-          title='inprogress'
-          value={inprogressCount}
-          description='Donor confirmed & active'
+          title={t('statInprogress')}
+          value={formatNumber(inprogressCount, locale)}
+          description={t('statInprogressDescription')}
           icon={RefreshCw}
           tone='secondary'
         />
         <StatCard
-          title='Completed'
-          value={doneCount}
-          description='Successfully fulfilled'
+          title={t('statCompleted')}
+          value={formatNumber(doneCount, locale)}
+          description={t('statCompletedDescription')}
           icon={CheckCircle2}
           tone='neutral'
         />
@@ -277,10 +286,10 @@ export function DonorDashboardHome() {
           <CardHeader className='flex flex-row items-center justify-between gap-4 border-b border-border/60 pb-4'>
             <div>
               <CardTitle className='font-heading text-lg font-semibold'>
-                Latest Donation Requests
+                {t('latestTitle')}
               </CardTitle>
               <CardDescription>
-                Your three most recent blood donation requests.
+                {t('latestDescription')}
               </CardDescription>
             </div>
             <Link
@@ -290,7 +299,7 @@ export function DonorDashboardHome() {
                 'gap-1.5 text-primary hover:text-primary'
               )}
             >
-              <span>View all</span>
+              <span>{tCommon('viewAll')}</span>
               <ArrowRight className='size-3.5' aria-hidden='true' />
             </Link>
           </CardHeader>
@@ -300,7 +309,7 @@ export function DonorDashboardHome() {
               <div
                 role='status'
                 aria-live='polite'
-                aria-label='Loading your latest donation requests'
+                aria-label={t('loadingLatest')}
                 className='space-y-3'
               >
                 {[0, 1, 2].map((item) => (
@@ -327,7 +336,7 @@ export function DonorDashboardHome() {
                   <AlertCircle className='size-5' strokeWidth={1.75} />
                 </span>
                 <h3 className='mt-3 font-heading text-base font-semibold text-foreground'>
-                  Could not load your donation requests
+                  {t('errorTitle')}
                 </h3>
                 <p className='mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground'>
                   {error}
@@ -340,14 +349,14 @@ export function DonorDashboardHome() {
                   className='mt-4 gap-2'
                 >
                   <RefreshCw className='size-3.5' aria-hidden='true' />
-                  Try Again
+                  {tCommon('tryAgain')}
                 </Button>
               </div>
             ) : latestThree.length === 0 ? (
               <EmptyState
                 icon={Droplet}
-                title='No donation requests yet'
-                description='When you create a blood donation request, your latest three requests and their live statuses will appear here.'
+                title={t('emptyTitle')}
+                description={t('emptyDescription')}
                 action={
                   <Link
                     href='/dashboard/create-donation-request'
@@ -357,7 +366,7 @@ export function DonorDashboardHome() {
                     )}
                   >
                     <PlusCircle className='size-4' aria-hidden='true' />
-                    Create Donation Request
+                    {tDash('createDonationRequest')}
                   </Link>
                 }
               />
@@ -371,12 +380,12 @@ export function DonorDashboardHome() {
                 <Table className='table-fixed'>
                   <TableHeader>
                     <TableRow className='hover:bg-transparent'>
-                      <TableHead className='w-[23%] whitespace-normal px-1.5 sm:w-[17%]'>Request</TableHead>
-                      <TableHead className='w-[17%] whitespace-normal px-1.5 sm:w-[14%]'>Blood Group</TableHead>
-                      <TableHead className='hidden whitespace-normal px-1.5 sm:table-cell sm:w-[23%]'>Location</TableHead>
-                      <TableHead className='w-[20%] whitespace-normal px-1.5 sm:w-[18%]'>Date &amp; time</TableHead>
-                      <TableHead className='w-[24%] whitespace-normal px-1.5 sm:w-[18%]'>Status</TableHead>
-                      <TableHead className='w-9 px-1.5 text-right'>Actions</TableHead>
+                      <TableHead className='w-[23%] whitespace-normal px-1.5 sm:w-[17%]'>{t('colRequest')}</TableHead>
+                      <TableHead className='w-[17%] whitespace-normal px-1.5 sm:w-[14%]'>{t('colBloodGroup')}</TableHead>
+                      <TableHead className='hidden whitespace-normal px-1.5 sm:table-cell sm:w-[23%]'>{t('colLocation')}</TableHead>
+                      <TableHead className='w-[20%] whitespace-normal px-1.5 sm:w-[18%]'>{t('colDateTime')}</TableHead>
+                      <TableHead className='w-[24%] whitespace-normal px-1.5 sm:w-[18%]'>{t('colStatus')}</TableHead>
+                      <TableHead className='w-9 px-1.5 text-right'>{t('colActions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -401,15 +410,15 @@ export function DonorDashboardHome() {
                             </div>
                             <div className='mt-1 flex items-start gap-1 break-words text-xs text-muted-foreground'>
                               <MapPin className='mt-0.5 size-3.5 shrink-0' aria-hidden='true' />
-                              <span>{req.upazila}, {req.district}</span>
+                              <span>{getLocationDisplayName(req.upazila, req.district, locale)}</span>
                             </div>
                           </TableCell>
                           <TableCell className='whitespace-normal px-1.5 align-top'>
                             <div className='break-words text-xs text-muted-foreground tabular-nums'>
-                              {req.donationDate}
+                              {formatDate(req.donationDate, locale)}
                             </div>
                             <div className='mt-1 break-words text-xs text-muted-foreground tabular-nums'>
-                              {req.donationTime}
+                              {formatClockTime(req.donationTime, locale)}
                             </div>
                           </TableCell>
                           <TableCell className='px-1.5 align-top'>
@@ -424,7 +433,7 @@ export function DonorDashboardHome() {
                                     variant='ghost'
                                     size='icon-sm'
                                     className='text-muted-foreground hover:text-foreground'
-                                    aria-label={`Open actions for ${req.recipientName}`}
+                                    aria-label={tQueue('openActionsAria', { name: req.recipientName })}
                                     disabled={isActionDisabled}
                                   />
                                 }
@@ -438,29 +447,29 @@ export function DonorDashboardHome() {
                               <DropdownMenuContent align='end' className='w-40'>
                                 <DropdownMenuItem onClick={() => setViewingRequest(req)}>
                                   <Eye aria-hidden='true' />
-                                  View
+                                  {tQueue('view')}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => setEditingRequest(req)}>
                                   <Pencil aria-hidden='true' />
-                                  Edit
+                                  {tQueue('edit')}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   variant='destructive'
                                   onClick={() => setDeletingRequest(req)}
                                 >
                                   <Trash2 aria-hidden='true' />
-                                  Delete
+                                  {tQueue('delete')}
                                 </DropdownMenuItem>
                                 {req.status === 'inprogress' && (
                                   <>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem onClick={() => handleStatusChange(req, 'done')}>
                                       <CheckCircle2 aria-hidden='true' />
-                                      Done
+                                      {tQueue('done')}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => handleStatusChange(req, 'canceled')}>
                                       <XCircle aria-hidden='true' />
-                                      Cancel
+                                      {tQueue('cancel')}
                                     </DropdownMenuItem>
                                   </>
                                 )}
@@ -506,11 +515,12 @@ export function DonorDashboardHome() {
         <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle className='font-heading text-base font-semibold'>
-              Delete Donation Request
+              {tQueue('dialogs.deleteTitle')}
             </DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete the request for{' '}
-              {deletingRequest?.recipientName}? This action cannot be undone.
+              {tQueue('dialogs.deleteDescription', {
+                name: deletingRequest?.recipientName ?? '',
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -520,7 +530,7 @@ export function DonorDashboardHome() {
               disabled={isDeleting}
               onClick={() => setDeletingRequest(null)}
             >
-              Keep Request
+              {tQueue('dialogs.keepRequest')}
             </Button>
             <Button
               type='button'
@@ -533,12 +543,12 @@ export function DonorDashboardHome() {
               {isDeleting ? (
                 <>
                   <LoaderCircle className='size-3.5 animate-spin' aria-hidden='true' />
-                  Deleting...
+                  {tQueue('dialogs.deleting')}
                 </>
               ) : (
                 <>
                   <Trash2 className='size-3.5' aria-hidden='true' />
-                  Delete Request
+                  {tQueue('dialogs.deleteRequest')}
                 </>
               )}
             </Button>
@@ -556,43 +566,48 @@ function DonorProfileCard({
   user: DashboardUser | null
   profile: DashboardProfile
 }) {
-  const location = [profile.upazila, profile.district]
-    .filter(Boolean)
-    .join(', ')
+  const t = useTranslations('Dashboard.donor')
+  const tCommon = useTranslations('Dashboard.common')
+  const locale = resolveAppLocale(useLocale())
+  const location = getLocationDisplayName(
+    profile.upazila,
+    profile.district,
+    locale
+  )
 
   return (
     <Card className='border-border/80 bg-card shadow-none lg:col-span-4'>
       <CardHeader className='border-b border-border/60 pb-4'>
         <CardTitle className='font-heading text-lg font-semibold'>
-          Donor Profile
+          {t('profileCardTitle')}
         </CardTitle>
         <CardDescription>
-          Your registered blood group and location details.
+          {t('profileCardDescription')}
         </CardDescription>
       </CardHeader>
 
       <CardContent className='flex flex-col justify-between gap-5 pt-5'>
         <dl className='space-y-3.5 text-sm'>
           <div className='flex items-center justify-between gap-2'>
-            <dt className='text-muted-foreground'>Name</dt>
+            <dt className='text-muted-foreground'>{t('profileName')}</dt>
             <dd className='truncate font-medium text-foreground'>
-              {user?.name ?? 'Not signed in'}
+              {user?.name ?? tCommon('notSignedIn')}
             </dd>
           </div>
           <div className='flex items-center justify-between gap-2'>
-            <dt className='text-muted-foreground'>Blood Group</dt>
+            <dt className='text-muted-foreground'>{t('profileBloodGroup')}</dt>
             <dd className='font-heading font-semibold text-primary'>
               <BloodGroupLabel value={profile.bloodGroup} />
             </dd>
           </div>
           <div className='flex items-center justify-between gap-2'>
-            <dt className='text-muted-foreground'>Location</dt>
+            <dt className='text-muted-foreground'>{t('profileLocation')}</dt>
             <dd className='truncate font-medium text-foreground'>
-              {location || 'Not set'}
+              {location || tCommon('notSet')}
             </dd>
           </div>
           <div className='flex items-center justify-between gap-2'>
-            <dt className='text-muted-foreground'>Account Status</dt>
+            <dt className='text-muted-foreground'>{t('profileAccountStatus')}</dt>
             <dd>
               <AccountStatusBadge status={profile.status} />
             </dd>
@@ -608,7 +623,7 @@ function DonorProfileCard({
             )}
           >
             <UserCircle className='size-4' aria-hidden='true' />
-            Manage Profile
+            {t('manageProfile')}
           </Link>
         </div>
       </CardContent>

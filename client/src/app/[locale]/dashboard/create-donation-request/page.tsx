@@ -1,9 +1,11 @@
 'use client'
 
+import { useMemo } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useRouter } from '@/i18n/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle, PlusCircle, ShieldAlert } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -27,14 +29,20 @@ import {
 } from '@/components/ui/select'
 import { FormFieldError } from '@/features/auth/components/form-field-error'
 import {
+  getDistrictDisplayName,
+  getUpazilaDisplayName,
+} from '@/features/auth/data/bangladesh-locations-bn'
+import { resolveAppLocale } from '@/i18n/locales'
+import {
   BANGLADESH_DISTRICTS,
   BLOOD_GROUPS,
 } from '@shared/bangladesh-locations'
+import { formatBloodGroup, getBloodGroupAccessibleLabel } from '@/lib/blood-groups'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import { AccountStatusBadge } from '@/features/dashboards/components/dashboard-shared'
 import { ROLE_META } from '@/features/dashboards/nav-config'
 import {
-  createDonationRequestSchema,
+  getCreateDonationRequestSchema,
   type CreateDonationRequestFormValues,
 } from '@/features/donations/schemas/create-donation-request.schema'
 import {
@@ -43,6 +51,8 @@ import {
 } from '@/features/donations/services/donations'
 
 function BlockedAccountNotice() {
+  const t = useTranslations('DonationRequestForm')
+
   return (
     <Card
       role='alert'
@@ -57,10 +67,10 @@ function BlockedAccountNotice() {
         </span>
         <div className='min-w-0'>
           <h2 className='font-heading text-lg font-semibold text-foreground'>
-            Account blocked
+            {t('blockedTitle')}
           </h2>
           <p className='mt-1 text-sm leading-relaxed text-status-blocked-fg'>
-            Your account is currently blocked. You cannot create a blood donation request. Please contact the administrator for assistance.
+            {t('blockedDescription')}
           </p>
         </div>
       </CardContent>
@@ -69,10 +79,29 @@ function BlockedAccountNotice() {
 }
 
 function CreateDonationRequestContent() {
+  const t = useTranslations('DonationRequestForm')
+  const tRoles = useTranslations('Dashboard.roles')
+  const locale = resolveAppLocale(useLocale())
   const { user, profile, role } = useDashboard()
   const router = useRouter()
   const roleMeta = role ? ROLE_META[role] : null
   const isBlocked = profile.status === 'blocked'
+
+  const formSchema = useMemo(
+    () =>
+      getCreateDonationRequestSchema({
+        recipientNameRequired: t('validation.recipientNameRequired'),
+        bloodGroupRequired: t('validation.bloodGroupRequired'),
+        districtRequired: t('validation.districtRequired'),
+        upazilaRequired: t('validation.upazilaRequired'),
+        hospitalNameRequired: t('validation.hospitalNameRequired'),
+        fullAddressRequired: t('validation.fullAddressRequired'),
+        donationDateRequired: t('validation.donationDateRequired'),
+        donationTimeRequired: t('validation.donationTimeRequired'),
+        requestMessageRequired: t('validation.requestMessageRequired'),
+      }),
+    [t]
+  )
 
   const {
     register,
@@ -84,7 +113,7 @@ function CreateDonationRequestContent() {
     reset,
     formState: { errors, isSubmitting },
   } = useForm<CreateDonationRequestFormValues>({
-    resolver: zodResolver(createDonationRequestSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       recipientName: '',
       bloodGroup: '',
@@ -108,7 +137,7 @@ function CreateDonationRequestContent() {
     try {
       await createDonationRequest(values)
 
-      toast.success('Donation request created successfully.')
+      toast.success(t('createSuccess'))
       reset()
       if (role === 'admin') {
         router.push('/dashboard/all-blood-donation-request')
@@ -129,19 +158,19 @@ function CreateDonationRequestContent() {
         return
       }
 
-      toast.error('Unable to create donation request. Please try again.')
+      toast.error(t('createError'))
     }
   })
 
   return (
     <div className='space-y-6'>
       <div className='home-reveal rounded-2xl border border-border/70 bg-gradient-to-br from-primary/10 via-card to-card px-5 py-6 sm:px-7 sm:py-8'>
-        <p className='mb-2 text-sm font-semibold text-primary'>New blood request</p>
+        <p className='mb-2 text-sm font-semibold text-primary'>{t('eyebrowNew')}</p>
         <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
-          Create Donation Request
+          {t('createTitle')}
         </h1>
         <p className='mt-2 max-w-2xl text-body-sm leading-relaxed text-muted-foreground'>
-          Share the patient, location, and timing details so nearby donors can understand how to help.
+          {t('createDescription')}
         </p>
       </div>
 
@@ -151,10 +180,13 @@ function CreateDonationRequestContent() {
         <Card className='home-reveal overflow-hidden border-border/80 bg-card shadow-sm'>
           <CardHeader className='border-b border-border/60 bg-muted/20 pb-5'>
           <CardTitle className='font-heading text-lg font-semibold'>
-            Request information
+            {t('infoTitle')}
           </CardTitle>
           <CardDescription>
-            Fields marked <span className='font-semibold text-primary'>Required</span> must be completed before submitting.
+            {t.rich('infoDescription', {
+              required: t('required'),
+              span: (chunks) => <span className='font-semibold text-primary'>{chunks}</span>,
+            })}
           </CardDescription>
         </CardHeader>
 
@@ -162,17 +194,17 @@ function CreateDonationRequestContent() {
           <form onSubmit={onSubmit} className='space-y-7' noValidate>
             <section className='home-reveal space-y-4' aria-labelledby='requester-section-heading'>
               <div>
-                <h2 id='requester-section-heading' className='font-heading text-base font-semibold text-foreground'>Requester</h2>
-                <p className='mt-1 text-xs text-muted-foreground'>Linked automatically to your account.</p>
+                <h2 id='requester-section-heading' className='font-heading text-base font-semibold text-foreground'>{t('requesterTitle')}</h2>
+                <p className='mt-1 text-xs text-muted-foreground'>{t('requesterDescription')}</p>
               </div>
               <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='requester-name'>Requester name</Label>
+                <Label htmlFor='requester-name'>{t('requesterName')}</Label>
                 <Input id='requester-name' value={user?.name ?? ''} disabled className='min-h-11 bg-muted/40 sm:min-h-10' />
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='requester-email'>Requester email</Label>
+                <Label htmlFor='requester-email'>{t('requesterEmail')}</Label>
                 <Input
                   id='requester-email'
                   value={user?.email ?? ''}
@@ -185,15 +217,15 @@ function CreateDonationRequestContent() {
 
             <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='patient-section-heading'>
               <div>
-                <h2 id='patient-section-heading' className='font-heading text-base font-semibold text-foreground'>Patient details</h2>
-                <p className='mt-1 text-xs text-muted-foreground'>Tell donors who needs blood and which group is required.</p>
+                <h2 id='patient-section-heading' className='font-heading text-base font-semibold text-foreground'>{t('patientTitle')}</h2>
+                <p className='mt-1 text-xs text-muted-foreground'>{t('patientDescription')}</p>
               </div>
               <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='recipient-name' className='flex w-full items-center justify-between gap-2'>Recipient name <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+                <Label htmlFor='recipient-name' className='flex w-full items-center justify-between gap-2'>{t('recipientName')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
                 <Input
                   id='recipient-name'
-                  placeholder='Enter patient or recipient name'
+                  placeholder={t('recipientNamePlaceholder')}
                   aria-invalid={Boolean(errors.recipientName)}
                   aria-describedby={
                     errors.recipientName ? 'recipient-name-error' : undefined
@@ -210,7 +242,7 @@ function CreateDonationRequestContent() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='req-blood-group' className='flex w-full items-center justify-between gap-2'>Blood group <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+                <Label htmlFor='req-blood-group' className='flex w-full items-center justify-between gap-2'>{t('bloodGroup')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
                 <Controller
                   control={control}
                   name='bloodGroup'
@@ -231,12 +263,13 @@ function CreateDonationRequestContent() {
                               : undefined
                           }
                         >
-                          <SelectValue placeholder='Select blood group' />
+                          <SelectValue placeholder={t('selectBloodGroup')} />
                         </SelectTrigger>
                         <SelectContent>
                           {BLOOD_GROUPS.map((bg) => (
                             <SelectItem key={bg} value={bg}>
-                              {bg}
+                              <span aria-hidden='true'>{formatBloodGroup(bg)}</span>
+                              <span className='sr-only'>{getBloodGroupAccessibleLabel(bg, locale)}</span>
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -254,12 +287,12 @@ function CreateDonationRequestContent() {
 
             <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='location-section-heading'>
               <div>
-                <h2 id='location-section-heading' className='font-heading text-base font-semibold text-foreground'>Donation location</h2>
-                <p className='mt-1 text-xs text-muted-foreground'>Choose the district first to load its upazilas, then add the hospital address.</p>
+                <h2 id='location-section-heading' className='font-heading text-base font-semibold text-foreground'>{t('locationTitle')}</h2>
+                <p className='mt-1 text-xs text-muted-foreground'>{t('locationDescription')}</p>
               </div>
               <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='req-district' className='flex w-full items-center justify-between gap-2'>District <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+                <Label htmlFor='req-district' className='flex w-full items-center justify-between gap-2'>{t('district')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
                 <Controller
                   control={control}
                   name='district'
@@ -282,12 +315,16 @@ function CreateDonationRequestContent() {
                             fieldState.error ? 'req-district-error' : undefined
                           }
                         >
-                          <SelectValue placeholder='Select district' />
+                          <SelectValue placeholder={t('selectDistrict')}>
+                            {(val: string) =>
+                              val ? getDistrictDisplayName(val, locale) : t('selectDistrict')
+                            }
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           {BANGLADESH_DISTRICTS.map((d) => (
                             <SelectItem key={d.name} value={d.name}>
-                              {d.name}
+                              {getDistrictDisplayName(d.name, locale)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -302,7 +339,7 @@ function CreateDonationRequestContent() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='req-upazila' className='flex w-full items-center justify-between gap-2'>Upazila <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+                <Label htmlFor='req-upazila' className='flex w-full items-center justify-between gap-2'>{t('upazila')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
                 <Controller
                   control={control}
                   name='upazila'
@@ -321,12 +358,16 @@ function CreateDonationRequestContent() {
                             fieldState.error ? 'req-upazila-error' : undefined
                           }
                         >
-                          <SelectValue placeholder='Select upazila' />
+                          <SelectValue placeholder={t('selectUpazila')}>
+                            {(val: string) =>
+                              val ? getUpazilaDisplayName(val, locale) : t('selectUpazila')
+                            }
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           {availableUpazilas.map((u) => (
                             <SelectItem key={u} value={u}>
-                              {u}
+                              {getUpazilaDisplayName(u, locale)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -341,10 +382,10 @@ function CreateDonationRequestContent() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='hospital-name' className='flex w-full items-center justify-between gap-2'>Hospital name <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+                <Label htmlFor='hospital-name' className='flex w-full items-center justify-between gap-2'>{t('hospitalName')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
                 <Input
                   id='hospital-name'
-                  placeholder='e.g. Dhaka Medical College Hospital'
+                  placeholder={t('hospitalNamePlaceholder')}
                   aria-invalid={Boolean(errors.hospitalName)}
                   aria-describedby={
                     errors.hospitalName ? 'hospital-name-error' : undefined
@@ -361,10 +402,10 @@ function CreateDonationRequestContent() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='full-address' className='flex w-full items-center justify-between gap-2'>Full address <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+                <Label htmlFor='full-address' className='flex w-full items-center justify-between gap-2'>{t('fullAddress')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
                 <Input
                   id='full-address'
-                  placeholder='Ward, road, or street address'
+                  placeholder={t('fullAddressPlaceholder')}
                   aria-invalid={Boolean(errors.fullAddress)}
                   aria-describedby={
                     errors.fullAddress ? 'full-address-error' : undefined
@@ -384,12 +425,12 @@ function CreateDonationRequestContent() {
 
             <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='timing-section-heading'>
               <div>
-                <h2 id='timing-section-heading' className='font-heading text-base font-semibold text-foreground'>Donation timing</h2>
-                <p className='mt-1 text-xs text-muted-foreground'>Set the planned date and time for the donation.</p>
+                <h2 id='timing-section-heading' className='font-heading text-base font-semibold text-foreground'>{t('timingTitle')}</h2>
+                <p className='mt-1 text-xs text-muted-foreground'>{t('timingDescription')}</p>
               </div>
               <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='donation-date' className='flex w-full items-center justify-between gap-2'>Donation date <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+                <Label htmlFor='donation-date' className='flex w-full items-center justify-between gap-2'>{t('donationDate')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
                 <Input
                   id='donation-date'
                   type='date'
@@ -409,7 +450,7 @@ function CreateDonationRequestContent() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='donation-time' className='flex w-full items-center justify-between gap-2'>Donation time <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+                <Label htmlFor='donation-time' className='flex w-full items-center justify-between gap-2'>{t('donationTime')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
                 <Input
                   id='donation-time'
                   type='time'
@@ -432,15 +473,15 @@ function CreateDonationRequestContent() {
 
             <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='message-section-heading'>
               <div>
-                <h2 id='message-section-heading' className='font-heading text-base font-semibold text-foreground'>Message for donors</h2>
-                <p className='mt-1 text-xs text-muted-foreground'>Add any helpful context or instructions for people responding.</p>
+                <h2 id='message-section-heading' className='font-heading text-base font-semibold text-foreground'>{t('messageTitle')}</h2>
+                <p className='mt-1 text-xs text-muted-foreground'>{t('messageDescription')}</p>
               </div>
               <div className='space-y-2'>
-                <Label htmlFor='request-message' className='flex w-full items-center justify-between gap-2'>Request message <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+                <Label htmlFor='request-message' className='flex w-full items-center justify-between gap-2'>{t('requestMessage')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
                 <textarea
                   id='request-message'
                   rows={3}
-                  placeholder='Share why blood is needed and any helpful instructions for the donor…'
+                  placeholder={t('requestMessagePlaceholder')}
                   aria-invalid={Boolean(errors.requestMessage)}
                   aria-describedby={
                     errors.requestMessage ? 'request-message-error' : undefined
@@ -458,7 +499,7 @@ function CreateDonationRequestContent() {
             </section>
 
             <div className='home-reveal flex flex-col-reverse gap-3 border-t border-border/60 pt-5 sm:flex-row sm:items-center sm:justify-between'>
-              <p className='text-xs text-muted-foreground'>Your request will be reviewed according to the platform guidelines.</p>
+              <p className='text-xs text-muted-foreground'>{t('reviewNotice')}</p>
               <Button
                 type='submit'
                 size='lg'
@@ -472,12 +513,12 @@ function CreateDonationRequestContent() {
                       className='size-4 animate-spin'
                       aria-hidden='true'
                     />
-                    Submitting...
+                    {t('submitting')}
                   </>
                 ) : (
                   <>
                     <PlusCircle className='size-4' aria-hidden='true' />
-                    Submit Request
+                    {t('submitRequest')}
                   </>
                 )}
               </Button>
@@ -486,25 +527,25 @@ function CreateDonationRequestContent() {
 
           <div className='home-reveal mt-5 border-t border-border/60 pt-4'>
             <h2 className='text-sm font-medium text-foreground'>
-              Account Information
+              {t('accountInfoTitle')}
             </h2>
             <dl className='mt-3 flex flex-wrap items-center gap-x-6 gap-y-3'>
               <div className='flex items-center gap-2'>
-                <dt className='text-sm text-muted-foreground'>Role</dt>
+                <dt className='text-sm text-muted-foreground'>{t('role')}</dt>
                 <dd>
-                  {roleMeta && (
+                  {role && roleMeta && (
                     <Badge
                       variant='outline'
                       className={roleMeta.badgeClassName}
                     >
-                      {roleMeta.label}
+                      {tRoles(role)}
                     </Badge>
                   )}
                 </dd>
               </div>
               <div className='flex items-center gap-2'>
                 <dt className='text-sm text-muted-foreground'>
-                  Account Status
+                  {t('accountStatus')}
                 </dt>
                 <dd>
                   <AccountStatusBadge status={profile.status} />

@@ -1,9 +1,20 @@
+import { NextIntlClientProvider } from 'next-intl'
+import type { ReactNode } from 'react'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import enMessages from '../../../messages/en.json'
 import RoleGuard from './RoleGuard'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
+
+function renderWithIntl(ui: ReactNode) {
+  return render(
+    <NextIntlClientProvider locale='en' messages={enMessages}>
+      {ui}
+    </NextIntlClientProvider>
+  )
+}
 
 const { mockReplace, mockUseDashboard, mockReload } = vi.hoisted(() => ({
   mockReplace: vi.fn(),
@@ -76,7 +87,7 @@ describe('RoleGuard', () => {
   it('shows protected content for an authorized user', () => {
     setDashboardState({ role: 'donor' })
 
-    render(
+    renderWithIntl(
       <RoleGuard allowedRoles={['donor']}>
         <p>Protected content</p>
       </RoleGuard>
@@ -89,7 +100,7 @@ describe('RoleGuard', () => {
   it('preserves the requested page when redirecting an expired session to login', async () => {
     setDashboardState({ isAuthenticated: false })
 
-    render(
+    renderWithIntl(
       <RoleGuard allowedRoles={['donor']}>
         <p>Protected content</p>
       </RoleGuard>
@@ -115,7 +126,7 @@ describe('RoleGuard', () => {
       },
     })
 
-    render(
+    renderWithIntl(
       <RoleGuard allowedRoles={['donor']}>
         <p>Protected content</p>
       </RoleGuard>
@@ -128,7 +139,7 @@ describe('RoleGuard', () => {
   it('redirects users with the wrong role to the dashboard', async () => {
     setDashboardState({ role: 'donor' })
 
-    render(
+    renderWithIntl(
       <RoleGuard allowedRoles={['admin']}>
         <p>Protected content</p>
       </RoleGuard>
@@ -145,7 +156,7 @@ describe('RoleGuard', () => {
     const handleLogout = vi.fn().mockResolvedValue(undefined)
     setDashboardState({ role: null, handleLogout })
 
-    render(
+    renderWithIntl(
       <RoleGuard allowedRoles={['admin']}>
         <p>Protected content</p>
       </RoleGuard>

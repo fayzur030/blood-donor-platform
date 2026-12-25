@@ -1,3 +1,9 @@
+'use client'
+
+import { useLocale, useTranslations } from 'next-intl'
+
+import { formatNumber } from '@/i18n/format'
+import { resolveAppLocale } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import type { RequestWorkQueuePaginationProps } from './request-work-queue-types'
@@ -11,14 +17,21 @@ export function RequestWorkQueuePagination({
   onPageChange,
   animated = false,
 }: RequestWorkQueuePaginationProps) {
+  const t = useTranslations('RequestWorkQueue')
+  const tCommon = useTranslations('Dashboard.common')
+  const locale = resolveAppLocale(useLocale())
+
   return (
     <nav
-      aria-label='Donation request pagination'
+      aria-label={t('paginationAria')}
       className={cn('mt-5 flex flex-col items-center justify-between gap-3 border-t border-border/60 pt-4 sm:flex-row', animated && 'home-reveal')}
     >
       <p className='text-xs text-muted-foreground tabular-nums'>
-        Showing {startItem}-{endItem} of {pagination.total}{' '}
-        {pagination.total === 1 ? 'request' : 'requests'}
+        {t(pagination.total === 1 ? 'showingOne' : 'showingOther', {
+          start: formatNumber(startItem, locale),
+          end: formatNumber(endItem, locale),
+          total: formatNumber(pagination.total, locale),
+        })}
       </p>
 
       <div className='flex items-center gap-2'>
@@ -30,10 +43,13 @@ export function RequestWorkQueuePagination({
           disabled={page <= 1 || isLoading}
           onClick={() => onPageChange(page - 1)}
         >
-          Previous
+          {tCommon('previous')}
         </Button>
         <span className='min-w-20 text-center text-xs font-medium text-muted-foreground tabular-nums'>
-          Page {pagination.page} of {pagination.totalPages}
+          {tCommon('pageOf', {
+            page: formatNumber(pagination.page, locale),
+            totalPages: formatNumber(pagination.totalPages, locale),
+          })}
         </span>
         <Button
           type='button'
@@ -43,7 +59,7 @@ export function RequestWorkQueuePagination({
           disabled={page >= pagination.totalPages || isLoading}
           onClick={() => onPageChange(page + 1)}
         >
-          Next
+          {tCommon('next')}
         </Button>
       </div>
     </nav>

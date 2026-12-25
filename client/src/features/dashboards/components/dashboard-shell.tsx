@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 
+import { useTranslations } from 'next-intl'
 import { useDashboard } from './dashboard-context'
 import { DashboardSidebar } from './dashboard-sidebar'
 import { DashboardTopbar } from './dashboard-topbar'
@@ -9,6 +10,7 @@ import { HomepageMotion } from '@/components/home/homepage-motion'
 import { usePathname } from '@/i18n/navigation'
 
 export function DashboardShell({ children }: { children: ReactNode }) {
+  const t = useTranslations('Dashboard.shell')
   const { role } = useDashboard()
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
@@ -36,7 +38,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         href='#main-content'
         className='sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2'
       >
-        Skip to main content
+        {t('skipToContent')}
       </a>
       <DashboardSidebar
         role={role}

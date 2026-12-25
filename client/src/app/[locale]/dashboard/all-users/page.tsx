@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   AlertCircle,
   Ban,
@@ -65,6 +66,8 @@ import {
   AccountStatusBadge,
   EmptyState,
 } from '@/features/dashboards/components/dashboard-shared'
+import { formatNumber } from '@/i18n/format'
+import { resolveAppLocale } from '@/i18n/locales'
 import {
   AdminUserApiError,
   getAllUsers,
@@ -78,20 +81,9 @@ const STATUS_FILTERS: Array<'all' | AccountStatus> = [
   'blocked',
 ]
 
-const PAGE_SIZE_OPTIONS = [
-  { value: 5, label: '5 per page' },
-  { value: 10, label: '10 per page' },
-  { value: 20, label: '20 per page' },
-  { value: 50, label: '50 per page' },
-] as const
+const PAGE_SIZE_VALUES = [5, 10, 20, 50] as const
 
 const DEFAULT_PAGE_SIZE = 10
-
-const ROLE_LABELS: Record<DashboardRole, string> = {
-  donor: 'Donor',
-  volunteer: 'Volunteer',
-  admin: 'Admin',
-}
 
 const ROLE_BADGE_CLASSES: Record<DashboardRole, string> = {
   donor: 'border-primary/20 bg-primary/10 text-primary',
@@ -107,16 +99,9 @@ const ALLOWED_ROLE_CHANGES: Record<DashboardRole, DashboardRole[]> = {
   admin: ['donor', 'volunteer'],
 }
 
-const ROLE_CONSEQUENCES: Record<DashboardRole, string> = {
-  donor:
-    'Donors can manage their own donation requests and express interest in donating.',
-  volunteer:
-    'Volunteers can view all donation requests and update request statuses only.',
-  admin:
-    'Admins can view all users, block or unblock accounts, change permitted roles, and manage all donation requests.',
-}
-
 function RoleBadge({ role }: { role: DashboardRole }) {
+  const tRoles = useTranslations('Dashboard.roles')
+
   return (
     <Badge
       variant='outline'
@@ -125,21 +110,23 @@ function RoleBadge({ role }: { role: DashboardRole }) {
         ROLE_BADGE_CLASSES[role]
       )}
     >
-      {ROLE_LABELS[role]}
+      {tRoles(role)}
     </Badge>
   )
 }
 
 function UsersTableHeader() {
+  const t = useTranslations('AllUsers')
+
   return (
     <TableHeader>
       <TableRow className='hover:bg-transparent'>
-        <TableHead className='pl-0'>Avatar</TableHead>
-        <TableHead>Name</TableHead>
-        <TableHead>Email</TableHead>
-        <TableHead>Role</TableHead>
-        <TableHead>Status</TableHead>
-        <TableHead className='pr-0 text-right'>Actions</TableHead>
+        <TableHead className='pl-0'>{t('colAvatar')}</TableHead>
+        <TableHead>{t('colName')}</TableHead>
+        <TableHead>{t('colEmail')}</TableHead>
+        <TableHead>{t('colRole')}</TableHead>
+        <TableHead>{t('colStatus')}</TableHead>
+        <TableHead className='pr-0 text-right'>{t('colActions')}</TableHead>
       </TableRow>
     </TableHeader>
   )
@@ -152,6 +139,7 @@ function UserAvatar({
   name: string
   avatar?: string | null
 }) {
+  const t = useTranslations('AllUsers')
   const initials = name
     .trim()
     .split(/\s+/)
@@ -162,7 +150,7 @@ function UserAvatar({
 
   return (
     <Avatar size='sm'>
-      {avatar && <AvatarImage src={avatar} alt={`${name} avatar`} />}
+      {avatar && <AvatarImage src={avatar} alt={t('avatarAlt', { name })} />}
       <AvatarFallback>
         {initials || <UserRound className='size-3.5' aria-hidden='true' />}
       </AvatarFallback>
@@ -185,6 +173,7 @@ function UserActions({
   onChangeRole: (user: ManagedUserItem) => void
   onChangeStatus: (user: ManagedUserItem) => void
 }) {
+  const t = useTranslations('AllUsers')
   if (isCurrentUser) return null
 
   const allowedRoles = ALLOWED_ROLE_CHANGES[user.role]
@@ -198,7 +187,9 @@ function UserActions({
             variant='ghost'
             size='icon-sm'
             className='min-h-10 min-w-10 text-muted-foreground hover:text-foreground md:min-h-7 md:min-w-7'
-            aria-label={`Open actions for ${user.name || 'Unnamed user'}`}
+            aria-label={t('openActionsAria', {
+              name: user.name || t('unnamedUser'),
+            })}
             disabled={disabled}
           />
         }
@@ -214,7 +205,7 @@ function UserActions({
           <>
             <DropdownMenuItem onClick={() => onChangeRole(user)}>
               <UserCog aria-hidden='true' />
-              Change Role
+              {t('changeRole')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
@@ -228,7 +219,7 @@ function UserActions({
           ) : (
             <ShieldCheck aria-hidden='true' />
           )}
-          {user.status === 'active' ? 'Block User' : 'Unblock User'}
+          {user.status === 'active' ? t('blockUser') : t('unblockUser')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -236,6 +227,20 @@ function UserActions({
 }
 
 function AllUsersContent() {
+  const t = useTranslations('AllUsers')
+  const tCommon = useTranslations('Dashboard.common')
+  const tRoles = useTranslations('Dashboard.roles')
+  const tUserStatus = useTranslations('Status.user')
+  const tActions = useTranslations('Common.actions')
+  const locale = resolveAppLocale(useLocale())
+  const pageSizeOptions = useMemo(
+    () =>
+      PAGE_SIZE_VALUES.map((value) => ({
+        value,
+        label: tCommon('perPage', { count: formatNumber(value, locale) }),
+      })),
+    [tCommon, locale]
+  )
   const { user: currentUser } = useDashboard()
   const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>('all')
   const [page, setPage] = useState(1)
@@ -296,7 +301,7 @@ function AllUsersContent() {
         setError(
           requestError instanceof AdminUserApiError
             ? requestError.message
-            : 'Users could not be loaded. Please try again.'
+            : t('errorFallback')
         )
       })
       .finally(() => {
@@ -307,7 +312,7 @@ function AllUsersContent() {
       isActive = false
       controller.abort()
     }
-  }, [statusFilter, page, pageSize, reloadKey])
+  }, [statusFilter, page, pageSize, reloadKey, t])
 
   function reloadUsers() {
     setIsLoading(true)
@@ -351,8 +356,8 @@ function AllUsersContent() {
       await updateUserStatus(statusDialogUser.id, nextStatus)
       toast.success(
         nextStatus === 'blocked'
-          ? `${statusDialogUser.name || 'User'} has been blocked.`
-          : `${statusDialogUser.name || 'User'} has been unblocked.`
+          ? t('blockSuccess', { name: statusDialogUser.name || t('userFallback') })
+          : t('unblockSuccess', { name: statusDialogUser.name || t('userFallback') })
       )
       setStatusDialogUser(null)
       reloadUsers()
@@ -360,7 +365,7 @@ function AllUsersContent() {
       toast.error(
         requestError instanceof AdminUserApiError
           ? requestError.message
-          : 'User status could not be updated. Please try again.'
+          : t('statusError')
       )
     } finally {
       setUpdatingUserId(null)
@@ -381,7 +386,10 @@ function AllUsersContent() {
     try {
       await updateUserRole(roleDialogUser.id, selectedRole)
       toast.success(
-        `${roleDialogUser.name || 'User'} is now ${ROLE_LABELS[selectedRole]}.`
+        t('roleSuccess', {
+          name: roleDialogUser.name || t('userFallback'),
+          role: tRoles(selectedRole),
+        })
       )
       setRoleDialogUser(null)
       setSelectedRole(null)
@@ -390,7 +398,7 @@ function AllUsersContent() {
       toast.error(
         requestError instanceof AdminUserApiError
           ? requestError.message
-          : 'User role could not be updated. Please try again.'
+          : t('roleError')
       )
     } finally {
       setUpdatingUserId(null)
@@ -418,10 +426,10 @@ function AllUsersContent() {
     <div className='space-y-6'>
       <div>
         <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
-          All Users
+          {t('title')}
         </h1>
         <p className='mt-1 text-body-sm text-muted-foreground'>
-          Manage registered donors, volunteers, and administrators.
+          {t('description')}
         </p>
       </div>
 
@@ -429,10 +437,10 @@ function AllUsersContent() {
         <CardHeader className='flex flex-col justify-between gap-4 border-b border-border/60 pb-4 sm:flex-row sm:items-center'>
           <div>
             <CardTitle className='font-heading text-lg font-semibold'>
-              User Directory
+              {t('directoryTitle')}
             </CardTitle>
             <CardDescription>
-              Filter accounts by status or update user roles and access.
+              {t('directoryDescription')}
             </CardDescription>
           </div>
 
@@ -444,13 +452,13 @@ function AllUsersContent() {
                 onClick={() => handleFilterChange(status)}
                 aria-pressed={statusFilter === status}
                 className={cn(
-                  'min-h-10 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors md:min-h-0',
+                  'min-h-10 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors md:min-h-0',
                   statusFilter === status
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
               >
-                {status}
+                {status === 'all' ? tCommon('all') : tUserStatus(status)}
               </button>
             ))}
           </div>
@@ -461,7 +469,7 @@ function AllUsersContent() {
             <div
               role='status'
               aria-live='polite'
-              aria-label='Loading users'
+              aria-label={t('loadingAria')}
             >
               <div className='space-y-3 md:hidden'>
                 {[0, 1, 2].map((item) => (
@@ -522,7 +530,7 @@ function AllUsersContent() {
                 <AlertCircle className='size-5' strokeWidth={1.75} />
               </span>
               <h3 className='mt-4 font-heading text-base font-semibold text-foreground'>
-                Could not load users
+                {t('errorTitle')}
               </h3>
               <p className='mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground'>
                 {error}
@@ -535,19 +543,21 @@ function AllUsersContent() {
                 className='mt-5 min-h-10 gap-2 md:min-h-7'
               >
                 <RefreshCw className='size-3.5' aria-hidden='true' />
-                Try Again
+                {tCommon('tryAgain')}
               </Button>
             </div>
           ) : users.length === 0 ? (
             <EmptyState
               icon={Users}
               title={
-                statusFilter === 'all' ? 'No users found' : 'No matching users'
+                statusFilter === 'all' ? t('emptyAllTitle') : t('emptyFilteredTitle')
               }
               description={
                 statusFilter === 'all'
-                  ? 'Registered users will appear here.'
-                  : `No users currently match the "${statusFilter}" status filter.`
+                  ? t('emptyAllDescription')
+                  : t('emptyFilteredDescription', {
+                      status: tUserStatus(statusFilter),
+                    })
               }
             />
           ) : (
@@ -559,7 +569,7 @@ function AllUsersContent() {
                 )}
               >
                 {users.map((user) => {
-                  const displayName = user.name || 'Unnamed user'
+                  const displayName = user.name || t('unnamedUser')
                   const isCurrentUser = currentUser?.id === user.id
 
                   return (
@@ -607,7 +617,7 @@ function AllUsersContent() {
                 <TableBody>
                   {users.map((user) => {
                     const isUpdatingThisUser = updatingUserId === user.id
-                    const displayName = user.name || 'Unnamed user'
+                    const displayName = user.name || t('unnamedUser')
                     const isCurrentUser = currentUser?.id === user.id
 
                     return (
@@ -661,13 +671,16 @@ function AllUsersContent() {
             {pagination.total > 0 && (
               <div className='mt-5 flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between'>
                 <p className='text-xs text-muted-foreground tabular-nums'>
-                  Showing {startItem}-{endItem} of {pagination.total}{' '}
-                  {pagination.total === 1 ? 'user' : 'users'}
+                  {t(pagination.total === 1 ? 'showingOne' : 'showingOther', {
+                    start: formatNumber(startItem, locale),
+                    end: formatNumber(endItem, locale),
+                    total: formatNumber(pagination.total, locale),
+                  })}
                 </p>
 
                 <div className='flex flex-wrap items-center gap-2'>
                   <Select
-                    items={PAGE_SIZE_OPTIONS}
+                    items={pageSizeOptions}
                     value={pageSize}
                     onValueChange={(value) => {
                       if (typeof value === 'number') {
@@ -676,11 +689,11 @@ function AllUsersContent() {
                     }}
                     disabled={isLoading}
                   >
-                    <SelectTrigger size='sm' aria-label='Users per page'>
+                    <SelectTrigger size='sm' aria-label={t('perPageAria')}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {PAGE_SIZE_OPTIONS.map((option) => (
+                      {pageSizeOptions.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
                           {option.label}
                         </SelectItem>
@@ -697,10 +710,13 @@ function AllUsersContent() {
                       disabled={page <= 1 || isLoading}
                       onClick={() => handlePageChange(page - 1)}
                     >
-                      Previous
+                      {tCommon('previous')}
                     </Button>
                     <span className='min-w-20 text-center text-xs font-medium text-muted-foreground tabular-nums'>
-                      Page {pagination.page} of {pagination.totalPages}
+                      {tCommon('pageOf', {
+                        page: formatNumber(pagination.page, locale),
+                        totalPages: formatNumber(pagination.totalPages, locale),
+                      })}
                     </span>
                     <Button
                       type='button'
@@ -710,7 +726,7 @@ function AllUsersContent() {
                       disabled={page >= pagination.totalPages || isLoading}
                       onClick={() => handlePageChange(page + 1)}
                     >
-                      Next
+                      {tCommon('next')}
                     </Button>
                   </div>
                 </div>
@@ -731,13 +747,17 @@ function AllUsersContent() {
           <DialogHeader>
             <DialogTitle className='font-heading text-base font-semibold'>
               {statusDialogUser?.status === 'active'
-                ? 'Block User'
-                : 'Unblock User'}
+                ? t('blockUser')
+                : t('unblockUser')}
             </DialogTitle>
             <DialogDescription>
               {statusDialogUser?.status === 'active'
-                ? `Block ${statusDialogUser?.name || 'this user'}? Their account status will change to blocked and they will not be able to create new blood donation requests.`
-                : `Unblock ${statusDialogUser?.name || 'this user'}? Their account status will change back to active.`}
+                ? t('statusDialogBlockDescription', {
+                    name: statusDialogUser?.name || t('thisUser'),
+                  })
+                : t('statusDialogUnblockDescription', {
+                    name: statusDialogUser?.name || t('thisUser'),
+                  })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -747,7 +767,7 @@ function AllUsersContent() {
               disabled={isUpdating}
               onClick={() => setStatusDialogUser(null)}
             >
-              Cancel
+              {tActions('cancel')}
             </Button>
             <Button
               type='button'
@@ -766,12 +786,12 @@ function AllUsersContent() {
                     className='size-3.5 animate-spin'
                     aria-hidden='true'
                   />
-                  Updating...
+                  {t('updating')}
                 </>
               ) : statusDialogUser?.status === 'active' ? (
-                'Block User'
+                t('blockUser')
               ) : (
-                'Unblock User'
+                t('unblockUser')
               )}
             </Button>
           </DialogFooter>
@@ -790,19 +810,19 @@ function AllUsersContent() {
         <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle className='font-heading text-base font-semibold'>
-              Change Role
+              {t('roleDialogTitle')}
             </DialogTitle>
             <DialogDescription>
-              Select the new role for{' '}
-              {roleDialogUser?.name || 'this user'}. The backend applies the
-              documented role-change permissions.
+              {t('roleDialogDescription', {
+                name: roleDialogUser?.name || t('thisUser'),
+              })}
             </DialogDescription>
           </DialogHeader>
 
           {roleDialogUser && (
             <div className='space-y-2'>
               <p className='text-xs text-muted-foreground'>
-                Current role: {ROLE_LABELS[roleDialogUser.role]}
+                {t('currentRole', { role: tRoles(roleDialogUser.role) })}
               </p>
               <div className='space-y-2'>
                 {ALLOWED_ROLE_CHANGES[roleDialogUser.role].map((role) => (
@@ -819,14 +839,14 @@ function AllUsersContent() {
                         : 'border-border bg-background text-foreground hover:bg-muted/50'
                     )}
                   >
-                    <span>{ROLE_LABELS[role]}</span>
+                    <span>{tRoles(role)}</span>
                     <RoleBadge role={role} />
                   </button>
                 ))}
               </div>
               {selectedRole && (
                 <p className='rounded-lg border border-border/80 bg-muted/30 p-3 text-xs text-muted-foreground'>
-                  {ROLE_CONSEQUENCES[selectedRole]}
+                  {t(`roleConsequences.${selectedRole}`)}
                 </p>
               )}
             </div>
@@ -842,7 +862,7 @@ function AllUsersContent() {
                 setSelectedRole(null)
               }}
             >
-              Cancel
+              {tActions('cancel')}
             </Button>
             <Button
               type='button'
@@ -856,10 +876,10 @@ function AllUsersContent() {
                     className='size-3.5 animate-spin'
                     aria-hidden='true'
                   />
-                  Updating...
+                  {t('updating')}
                 </>
               ) : (
-                'Confirm Role Change'
+                t('confirmRoleChange')
               )}
             </Button>
           </DialogFooter>

@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   AlertCircle,
   Calendar,
@@ -51,6 +52,8 @@ import {
   formatFundingDate,
   FundingStatusBadge,
 } from '@/features/funding/components/funding-presentation'
+import { formatNumber } from '@/i18n/format'
+import { resolveAppLocale } from '@/i18n/locales'
 import type { FundingRecord } from '@/types/funding'
 import { cn } from '@/lib/utils'
 import type { Pagination } from '@/types/api'
@@ -58,20 +61,25 @@ import type { Pagination } from '@/types/api'
 const PAGE_LIMIT = 10
 
 function FundingHistoryTableHeader() {
+  const t = useTranslations('Funding')
+
   return (
     <TableHeader>
       <TableRow className='hover:bg-transparent'>
-        <TableHead className='pl-0'>Date</TableHead>
-        <TableHead>Amount</TableHead>
-        <TableHead>Currency</TableHead>
-        <TableHead>Status</TableHead>
-        <TableHead className='pr-0 text-right'>Actions</TableHead>
+        <TableHead className='pl-0'>{t('colDate')}</TableHead>
+        <TableHead>{t('colAmount')}</TableHead>
+        <TableHead>{t('colCurrency')}</TableHead>
+        <TableHead>{t('colStatus')}</TableHead>
+        <TableHead className='pr-0 text-right'>{t('colActions')}</TableHead>
       </TableRow>
     </TableHeader>
   )
 }
 
 function FundingContent() {
+  const t = useTranslations('Funding')
+  const tCommon = useTranslations('Dashboard.common')
+  const locale = resolveAppLocale(useLocale())
   const searchParams = useSearchParams()
   const checkoutStatus = searchParams.get('checkout')
 
@@ -117,7 +125,7 @@ function FundingContent() {
         setError(
           requestError instanceof FundingApiError
             ? requestError.message
-            : 'Your funding history could not be loaded. Please try again.'
+            : t('errorFallback')
         )
       })
       .finally(() => {
@@ -128,7 +136,7 @@ function FundingContent() {
       isActive = false
       controller.abort()
     }
-  }, [page, reloadKey, checkoutStatus])
+  }, [page, reloadKey, checkoutStatus, t])
 
   function reloadFundingHistory() {
     setIsLoading(true)
@@ -155,22 +163,16 @@ function FundingContent() {
 
       switch (result.outcome) {
         case 'canceled':
-          toast.success('Pending funding checkout canceled successfully.')
+          toast.success(t('cancelSuccess'))
           break
         case 'already_completed':
-          toast.info(
-            'This payment has already completed and cannot be canceled. Your funding history has been updated.'
-          )
+          toast.info(t('cancelAlreadyCompleted'))
           break
         case 'already_expired':
-          toast.info(
-            'This Checkout Session has already expired. Your funding history has been updated.'
-          )
+          toast.info(t('cancelAlreadyExpired'))
           break
         default:
-          toast.info(
-            'The cancellation status could not be confirmed. Your funding history has been updated.'
-          )
+          toast.info(t('cancelUnconfirmed'))
       }
 
       reloadFundingHistory()
@@ -178,7 +180,7 @@ function FundingContent() {
       toast.error(
         requestError instanceof FundingApiError
           ? requestError.message
-          : 'Funding payment could not be canceled. Please try again.'
+          : t('cancelError')
       )
     } finally {
       setIsCanceling(false)
@@ -189,18 +191,16 @@ function FundingContent() {
     checkoutStatus === 'success'
       ? {
           icon: Info,
-          title: 'Payment verification in progress',
-          description:
-            'You have returned from Stripe Checkout. Your funding history will update after the payment is verified.',
+          title: t('returnSuccessTitle'),
+          description: t('returnSuccessDescription'),
           className: 'border-status-inprogress-border bg-status-inprogress-bg',
           iconClassName: 'text-status-inprogress-fg',
         }
       : checkoutStatus === 'canceled'
         ? {
             icon: XCircle,
-            title: 'Checkout canceled',
-            description:
-              'You returned from Stripe Checkout without completing payment. Your current funding status is shown below.',
+            title: t('returnCanceledTitle'),
+            description: t('returnCanceledDescription'),
             className: 'border-status-canceled-border bg-status-canceled-bg',
             iconClassName: 'text-status-canceled-fg',
           }
@@ -219,11 +219,10 @@ function FundingContent() {
     <div className='space-y-6'>
       <div>
         <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground'>
-          Funding
+          {t('title')}
         </h1>
         <p className='mt-1 text-body-sm text-muted-foreground'>
-          Support RoktoBondhu with a secure contribution through Stripe and
-          track your funding history.
+          {t('description')}
         </p>
       </div>
 
@@ -257,16 +256,16 @@ function FundingContent() {
 
       <Card className='border-border/80 bg-card shadow-none'>
         <CardHeader className='border-b border-border/60 pb-4'>
-          <CardTitle className='font-heading text-lg font-semibold'>Give Fund</CardTitle>
+          <CardTitle className='font-heading text-lg font-semibold'>{t('giveFundTitle')}</CardTitle>
           <CardDescription>
-            Enter a BDT amount to continue to Stripe Hosted Checkout.
+            {t('giveFundDescription')}
           </CardDescription>
         </CardHeader>
         <CardContent className='pt-6'>
           <FundingCheckoutDialog
             trigger={
               <Button size='lg' className='h-10 gap-2 px-4'>
-                Give Fund
+                {t('giveFundTitle')}
               </Button>
             }
           />
@@ -276,10 +275,10 @@ function FundingContent() {
       <Card className='border-border/80 bg-card shadow-none'>
         <CardHeader className='border-b border-border/60 pb-4'>
           <CardTitle className='font-heading text-lg font-semibold'>
-            My Funding History
+            {t('myHistoryTitle')}
           </CardTitle>
           <CardDescription>
-            Your funding records and their verified payment statuses.
+            {t('myHistoryDescription')}
           </CardDescription>
         </CardHeader>
 
@@ -288,7 +287,7 @@ function FundingContent() {
             <div
               role='status'
               aria-live='polite'
-              aria-label='Loading funding history'
+              aria-label={t('loadingAria')}
             >
               <div className='space-y-3 md:hidden'>
                 {[0, 1, 2].map((item) => (
@@ -343,7 +342,7 @@ function FundingContent() {
                 <AlertCircle className='size-5' strokeWidth={1.75} />
               </span>
               <h3 className='mt-4 font-heading text-base font-semibold text-foreground'>
-                Could not load funding history
+                {t('errorTitle')}
               </h3>
               <p className='mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground'>
                 {error}
@@ -356,14 +355,14 @@ function FundingContent() {
                 className='mt-5 gap-2'
               >
                 <RefreshCw className='size-3.5' aria-hidden='true' />
-                Try Again
+                {tCommon('tryAgain')}
               </Button>
             </div>
           ) : fundings.length === 0 ? (
             <EmptyState
               icon={Wallet}
-              title='No funding records yet'
-              description='Your contributions will appear here after you start a funding checkout.'
+              title={t('emptyTitle')}
+              description={t('emptyDescription')}
             />
           ) : (
             <>
@@ -381,7 +380,7 @@ function FundingContent() {
                     <div className='flex items-start justify-between gap-3'>
                       <div className='min-w-0'>
                         <p className='font-heading text-base font-semibold text-foreground tabular-nums'>
-                          {formatBdtAmount(funding.amount)}
+                          {formatBdtAmount(funding.amount, locale)}
                         </p>
                         <p className='mt-1 text-xs text-muted-foreground'>
                           {funding.currency}
@@ -391,7 +390,7 @@ function FundingContent() {
                     </div>
                     <p className='mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums'>
                       <Calendar className='size-3.5 shrink-0' aria-hidden='true' />
-                      {formatFundingDate(funding.createdAt)}
+                      {formatFundingDate(funding.createdAt, locale)}
                     </p>
                     {funding.status === 'pending' && (
                       <Button
@@ -402,7 +401,7 @@ function FundingContent() {
                         onClick={() => setCancelingFunding(funding)}
                       >
                         <XCircle className='size-3.5' aria-hidden='true' />
-                        Cancel
+                        {t('cancel')}
                       </Button>
                     )}
                   </div>
@@ -425,12 +424,12 @@ function FundingContent() {
                               className='size-3.5 shrink-0'
                               aria-hidden='true'
                             />
-                            {formatFundingDate(funding.createdAt)}
+                            {formatFundingDate(funding.createdAt, locale)}
                           </span>
                         </TableCell>
                         <TableCell>
                           <span className='font-heading text-sm font-semibold text-foreground tabular-nums'>
-                            {formatBdtAmount(funding.amount)}
+                            {formatBdtAmount(funding.amount, locale)}
                           </span>
                         </TableCell>
                         <TableCell>
@@ -455,7 +454,7 @@ function FundingContent() {
                                 className='size-3.5'
                                 aria-hidden='true'
                               />
-                              Cancel
+                              {t('cancel')}
                             </Button>
                           )}
                         </TableCell>
@@ -468,8 +467,11 @@ function FundingContent() {
               {pagination.total > 0 && (
                 <div className='mt-5 flex flex-col items-center justify-between gap-3 border-t border-border/60 pt-4 sm:flex-row'>
                   <p className='text-xs text-muted-foreground tabular-nums'>
-                    Showing {startItem}-{endItem} of {pagination.total}{' '}
-                    {pagination.total === 1 ? 'record' : 'records'}
+                    {t(pagination.total === 1 ? 'showingOne' : 'showingOther', {
+                      start: formatNumber(startItem, locale),
+                      end: formatNumber(endItem, locale),
+                      total: formatNumber(pagination.total, locale),
+                    })}
                   </p>
 
                   <div className='flex items-center gap-2'>
@@ -480,10 +482,13 @@ function FundingContent() {
                       disabled={page <= 1 || isLoading}
                       onClick={() => handlePageChange(page - 1)}
                     >
-                      Previous
+                      {tCommon('previous')}
                     </Button>
                     <span className='min-w-20 text-center text-xs font-medium text-muted-foreground tabular-nums'>
-                      Page {pagination.page} of {pagination.totalPages}
+                      {tCommon('pageOf', {
+                        page: formatNumber(pagination.page, locale),
+                        totalPages: formatNumber(pagination.totalPages, locale),
+                      })}
                     </span>
                     <Button
                       type='button'
@@ -492,7 +497,7 @@ function FundingContent() {
                       disabled={page >= pagination.totalPages || isLoading}
                       onClick={() => handlePageChange(page + 1)}
                     >
-                      Next
+                      {tCommon('next')}
                     </Button>
                   </div>
                 </div>
@@ -511,15 +516,16 @@ function FundingContent() {
         <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle className='font-heading text-base font-semibold'>
-              Cancel Pending Funding?
+              {t('cancelDialogTitle')}
             </DialogTitle>
             <DialogDescription>
-              This will attempt to cancel the pending Stripe Checkout session
-              {cancelingFunding
-                ? ` for ${formatBdtAmount(cancelingFunding.amount)}`
-                : ''}
-              . Only the pending checkout is affected; completed payments
-              cannot be reversed or refunded.
+              {t('cancelDialogDescription', {
+                amountPart: cancelingFunding
+                  ? t('cancelDialogAmountPart', {
+                      amount: formatBdtAmount(cancelingFunding.amount, locale),
+                    })
+                  : '',
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -529,7 +535,7 @@ function FundingContent() {
               disabled={isCanceling}
               onClick={() => setCancelingFunding(null)}
             >
-              Keep Checkout
+              {t('keepCheckout')}
             </Button>
             <Button
               type='button'
@@ -544,10 +550,10 @@ function FundingContent() {
                     className='size-3.5 animate-spin'
                     aria-hidden='true'
                   />
-                  Canceling...
+                  {t('canceling')}
                 </>
               ) : (
-                'Cancel Pending Checkout'
+                t('cancelPendingCheckout')
               )}
             </Button>
           </DialogFooter>
@@ -558,10 +564,12 @@ function FundingContent() {
 }
 
 function FundingPageFallback() {
+  const t = useTranslations('Funding')
+
   return (
     <div
       role='status'
-      aria-label='Loading funding page'
+      aria-label={t('loadingPageAria')}
       className='space-y-6'
     >
       <div>

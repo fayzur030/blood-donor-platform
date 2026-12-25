@@ -1,7 +1,18 @@
+import { NextIntlClientProvider } from 'next-intl'
+import type { ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import enMessages from '../../../../../messages/en.json'
 import CreateDonationRequestPage from './page'
+
+function renderWithIntl(ui: ReactNode) {
+  return render(
+    <NextIntlClientProvider locale='en' messages={enMessages}>
+      {ui}
+    </NextIntlClientProvider>
+  )
+}
 
 const { mockPush, mockReplace, mockUseDashboard } = vi.hoisted(() => ({
   mockPush: vi.fn(),
@@ -71,7 +82,7 @@ describe('CreateDonationRequestPage', () => {
   it('shows a blocked-account warning instead of the donation request form', () => {
     setDashboardProfile('blocked')
 
-    render(<CreateDonationRequestPage />)
+    renderWithIntl(<CreateDonationRequestPage />)
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Your account is currently blocked. You cannot create a blood donation request. Please contact the administrator for assistance.'
@@ -85,7 +96,7 @@ describe('CreateDonationRequestPage', () => {
   it('shows the existing donation request form for active users', () => {
     setDashboardProfile('active')
 
-    render(<CreateDonationRequestPage />)
+    renderWithIntl(<CreateDonationRequestPage />)
 
     expect(
       screen.getByRole('button', { name: /submit request/i })

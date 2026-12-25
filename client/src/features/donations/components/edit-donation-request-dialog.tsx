@@ -1,8 +1,10 @@
 'use client'
 
+import { useMemo } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle, Save } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -26,11 +28,17 @@ import {
 import { FormFieldError } from '@/features/auth/components/form-field-error'
 import { HomepageMotion } from '@/components/home/homepage-motion'
 import {
+  getDistrictDisplayName,
+  getUpazilaDisplayName,
+} from '@/features/auth/data/bangladesh-locations-bn'
+import { resolveAppLocale } from '@/i18n/locales'
+import {
   BANGLADESH_DISTRICTS,
   BLOOD_GROUPS,
 } from '@shared/bangladesh-locations'
+import { formatBloodGroup, getBloodGroupAccessibleLabel } from '@/lib/blood-groups'
 import {
-  createDonationRequestSchema,
+  getCreateDonationRequestSchema,
   type CreateDonationRequestFormValues,
 } from '@/features/donations/schemas/create-donation-request.schema'
 import {
@@ -66,6 +74,26 @@ export function EditDonationRequestDialog({
   onClose,
   onUpdated,
 }: EditDonationRequestDialogProps) {
+  const t = useTranslations('DonationRequestForm')
+  const tActions = useTranslations('Common.actions')
+  const locale = resolveAppLocale(useLocale())
+
+  const formSchema = useMemo(
+    () =>
+      getCreateDonationRequestSchema({
+        recipientNameRequired: t('validation.recipientNameRequired'),
+        bloodGroupRequired: t('validation.bloodGroupRequired'),
+        districtRequired: t('validation.districtRequired'),
+        upazilaRequired: t('validation.upazilaRequired'),
+        hospitalNameRequired: t('validation.hospitalNameRequired'),
+        fullAddressRequired: t('validation.fullAddressRequired'),
+        donationDateRequired: t('validation.donationDateRequired'),
+        donationTimeRequired: t('validation.donationTimeRequired'),
+        requestMessageRequired: t('validation.requestMessageRequired'),
+      }),
+    [t]
+  )
+
   const {
     register,
     control,
@@ -75,7 +103,7 @@ export function EditDonationRequestDialog({
     setError,
     formState: { errors, isSubmitting },
   } = useForm<CreateDonationRequestFormValues>({
-    resolver: zodResolver(createDonationRequestSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: toFormValues(request),
   })
 
@@ -86,7 +114,7 @@ export function EditDonationRequestDialog({
   const onSubmit = handleSubmit(async (values) => {
     try {
       await updateDonationRequest(request.id, values)
-      toast.success('Donation request updated successfully.')
+      toast.success(t('updateSuccess'))
       onUpdated()
       onClose()
     } catch (error) {
@@ -105,7 +133,7 @@ export function EditDonationRequestDialog({
         return
       }
 
-      toast.error('Unable to update donation request. Please try again.')
+      toast.error(t('updateError'))
     }
   })
 
@@ -124,12 +152,15 @@ export function EditDonationRequestDialog({
         <form onSubmit={onSubmit} className='space-y-0' noValidate>
           <div className='home-reveal border-b border-border/70 bg-gradient-to-br from-primary/10 via-card to-card px-5 py-6 sm:px-7 sm:py-7'>
             <DialogHeader>
-              <p className='text-sm font-semibold text-primary'>Request update</p>
+              <p className='text-sm font-semibold text-primary'>{t('eyebrowEdit')}</p>
               <DialogTitle className='font-heading text-xl font-semibold tracking-tight sm:text-2xl'>
-                Edit Donation Request
+                {t('editTitle')}
               </DialogTitle>
               <DialogDescription className='max-w-xl leading-relaxed'>
-                Update recipient and donation details. Fields marked <span className='font-semibold text-primary'>Required</span> must be completed.
+                {t.rich('editDescription', {
+                  required: t('required'),
+                  span: (chunks) => <span className='font-semibold text-primary'>{chunks}</span>,
+                })}
               </DialogDescription>
             </DialogHeader>
           </div>
@@ -137,12 +168,12 @@ export function EditDonationRequestDialog({
           <div className='space-y-7 px-5 py-6 sm:px-7'>
           <section className='home-reveal space-y-4' aria-labelledby='edit-requester-section-heading'>
             <div>
-              <h2 id='edit-requester-section-heading' className='font-heading text-base font-semibold text-foreground'>Requester</h2>
-              <p className='mt-1 text-xs text-muted-foreground'>Linked to the account that created this request.</p>
+              <h2 id='edit-requester-section-heading' className='font-heading text-base font-semibold text-foreground'>{t('requesterTitle')}</h2>
+              <p className='mt-1 text-xs text-muted-foreground'>{t('editRequesterDescription')}</p>
             </div>
             <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
             <div className='space-y-2'>
-              <Label htmlFor='edit-requester-name'>Requester name</Label>
+              <Label htmlFor='edit-requester-name'>{t('requesterName')}</Label>
               <Input
                 id='edit-requester-name'
                 value={request.requesterName}
@@ -152,7 +183,7 @@ export function EditDonationRequestDialog({
             </div>
 
             <div className='space-y-2'>
-              <Label htmlFor='edit-requester-email'>Requester email</Label>
+              <Label htmlFor='edit-requester-email'>{t('requesterEmail')}</Label>
               <Input
                 id='edit-requester-email'
                 value={request.requesterEmail}
@@ -165,15 +196,15 @@ export function EditDonationRequestDialog({
 
           <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='edit-patient-section-heading'>
             <div>
-              <h2 id='edit-patient-section-heading' className='font-heading text-base font-semibold text-foreground'>Patient details</h2>
-              <p className='mt-1 text-xs text-muted-foreground'>Name and blood group needed for this request.</p>
+              <h2 id='edit-patient-section-heading' className='font-heading text-base font-semibold text-foreground'>{t('patientTitle')}</h2>
+              <p className='mt-1 text-xs text-muted-foreground'>{t('editPatientDescription')}</p>
             </div>
             <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
             <div className='space-y-2'>
-              <Label htmlFor='edit-recipient-name' className='flex w-full items-center justify-between gap-2'>Recipient name <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+              <Label htmlFor='edit-recipient-name' className='flex w-full items-center justify-between gap-2'>{t('recipientName')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
               <Input
                 id='edit-recipient-name'
-                placeholder='Enter patient or recipient name'
+                placeholder={t('recipientNamePlaceholder')}
                 aria-invalid={Boolean(errors.recipientName)}
                 aria-describedby={
                   errors.recipientName ? 'edit-recipient-name-error' : undefined
@@ -190,7 +221,7 @@ export function EditDonationRequestDialog({
             </div>
 
             <div className='space-y-2'>
-              <Label htmlFor='edit-blood-group' className='flex w-full items-center justify-between gap-2'>Blood group <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+              <Label htmlFor='edit-blood-group' className='flex w-full items-center justify-between gap-2'>{t('bloodGroup')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
               <Controller
                 control={control}
                 name='bloodGroup'
@@ -211,12 +242,13 @@ export function EditDonationRequestDialog({
                             : undefined
                         }
                       >
-                        <SelectValue placeholder='Select blood group' />
+                        <SelectValue placeholder={t('selectBloodGroup')} />
                       </SelectTrigger>
                       <SelectContent>
                         {BLOOD_GROUPS.map((bg) => (
                           <SelectItem key={bg} value={bg}>
-                            {bg}
+                            <span aria-hidden='true'>{formatBloodGroup(bg)}</span>
+                            <span className='sr-only'>{getBloodGroupAccessibleLabel(bg, locale)}</span>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -234,12 +266,12 @@ export function EditDonationRequestDialog({
 
           <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='edit-location-section-heading'>
             <div>
-              <h2 id='edit-location-section-heading' className='font-heading text-base font-semibold text-foreground'>Donation location</h2>
-              <p className='mt-1 text-xs text-muted-foreground'>Choose a district to load its upazilas, then enter the hospital address.</p>
+              <h2 id='edit-location-section-heading' className='font-heading text-base font-semibold text-foreground'>{t('locationTitle')}</h2>
+              <p className='mt-1 text-xs text-muted-foreground'>{t('editLocationDescription')}</p>
             </div>
             <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
             <div className='space-y-2'>
-              <Label htmlFor='edit-district' className='flex w-full items-center justify-between gap-2'>District <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+              <Label htmlFor='edit-district' className='flex w-full items-center justify-between gap-2'>{t('district')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
               <Controller
                 control={control}
                 name='district'
@@ -262,12 +294,16 @@ export function EditDonationRequestDialog({
                           fieldState.error ? 'edit-district-error' : undefined
                         }
                       >
-                        <SelectValue placeholder='Select district' />
+                        <SelectValue placeholder={t('selectDistrict')}>
+                          {(val: string) =>
+                            val ? getDistrictDisplayName(val, locale) : t('selectDistrict')
+                          }
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {BANGLADESH_DISTRICTS.map((d) => (
                           <SelectItem key={d.name} value={d.name}>
-                            {d.name}
+                            {getDistrictDisplayName(d.name, locale)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -282,7 +318,7 @@ export function EditDonationRequestDialog({
             </div>
 
             <div className='space-y-2'>
-              <Label htmlFor='edit-upazila' className='flex w-full items-center justify-between gap-2'>Upazila <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+              <Label htmlFor='edit-upazila' className='flex w-full items-center justify-between gap-2'>{t('upazila')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
               <Controller
                 control={control}
                 name='upazila'
@@ -301,12 +337,16 @@ export function EditDonationRequestDialog({
                           fieldState.error ? 'edit-upazila-error' : undefined
                         }
                       >
-                        <SelectValue placeholder='Select upazila' />
+                        <SelectValue placeholder={t('selectUpazila')}>
+                          {(val: string) =>
+                            val ? getUpazilaDisplayName(val, locale) : t('selectUpazila')
+                          }
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {availableUpazilas.map((u) => (
                           <SelectItem key={u} value={u}>
-                            {u}
+                            {getUpazilaDisplayName(u, locale)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -321,10 +361,10 @@ export function EditDonationRequestDialog({
             </div>
 
             <div className='space-y-2'>
-              <Label htmlFor='edit-hospital-name' className='flex w-full items-center justify-between gap-2'>Hospital name <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+              <Label htmlFor='edit-hospital-name' className='flex w-full items-center justify-between gap-2'>{t('hospitalName')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
               <Input
                 id='edit-hospital-name'
-                placeholder='e.g. Dhaka Medical College Hospital'
+                placeholder={t('hospitalNamePlaceholder')}
                 aria-invalid={Boolean(errors.hospitalName)}
                 aria-describedby={
                   errors.hospitalName ? 'edit-hospital-name-error' : undefined
@@ -341,10 +381,10 @@ export function EditDonationRequestDialog({
             </div>
 
             <div className='space-y-2'>
-              <Label htmlFor='edit-full-address' className='flex w-full items-center justify-between gap-2'>Full address <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+              <Label htmlFor='edit-full-address' className='flex w-full items-center justify-between gap-2'>{t('fullAddress')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
               <Input
                 id='edit-full-address'
-                placeholder='Ward, road, or street address'
+                placeholder={t('fullAddressPlaceholder')}
                 aria-invalid={Boolean(errors.fullAddress)}
                 aria-describedby={
                   errors.fullAddress ? 'edit-full-address-error' : undefined
@@ -364,12 +404,12 @@ export function EditDonationRequestDialog({
 
           <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='edit-timing-section-heading'>
             <div>
-              <h2 id='edit-timing-section-heading' className='font-heading text-base font-semibold text-foreground'>Donation timing</h2>
-              <p className='mt-1 text-xs text-muted-foreground'>Set the date and time planned for the donation.</p>
+              <h2 id='edit-timing-section-heading' className='font-heading text-base font-semibold text-foreground'>{t('timingTitle')}</h2>
+              <p className='mt-1 text-xs text-muted-foreground'>{t('timingDescription')}</p>
             </div>
             <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
             <div className='space-y-2'>
-              <Label htmlFor='edit-donation-date' className='flex w-full items-center justify-between gap-2'>Donation date <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+              <Label htmlFor='edit-donation-date' className='flex w-full items-center justify-between gap-2'>{t('donationDate')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
               <Input
                 id='edit-donation-date'
                 type='date'
@@ -389,7 +429,7 @@ export function EditDonationRequestDialog({
             </div>
 
             <div className='space-y-2'>
-              <Label htmlFor='edit-donation-time' className='flex w-full items-center justify-between gap-2'>Donation time <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+              <Label htmlFor='edit-donation-time' className='flex w-full items-center justify-between gap-2'>{t('donationTime')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
               <Input
                 id='edit-donation-time'
                 type='time'
@@ -412,15 +452,15 @@ export function EditDonationRequestDialog({
 
           <section className='home-reveal space-y-4 border-t border-border/60 pt-6' aria-labelledby='edit-message-section-heading'>
             <div>
-              <h2 id='edit-message-section-heading' className='font-heading text-base font-semibold text-foreground'>Message for donors</h2>
-              <p className='mt-1 text-xs text-muted-foreground'>Share helpful context or instructions for people responding.</p>
+              <h2 id='edit-message-section-heading' className='font-heading text-base font-semibold text-foreground'>{t('messageTitle')}</h2>
+              <p className='mt-1 text-xs text-muted-foreground'>{t('messageDescription')}</p>
             </div>
             <div className='space-y-2'>
-              <Label htmlFor='edit-request-message' className='flex w-full items-center justify-between gap-2'>Request message <span className='text-[11px] font-medium text-primary'>Required</span></Label>
+              <Label htmlFor='edit-request-message' className='flex w-full items-center justify-between gap-2'>{t('requestMessage')} <span className='text-[11px] font-medium text-primary'>{t('required')}</span></Label>
               <textarea
                 id='edit-request-message'
                 rows={3}
-                placeholder='Share why blood is needed and any helpful instructions for the donor…'
+                placeholder={t('requestMessagePlaceholder')}
                 aria-invalid={Boolean(errors.requestMessage)}
                 aria-describedby={
                   errors.requestMessage
@@ -447,7 +487,7 @@ export function EditDonationRequestDialog({
               onClick={onClose}
               disabled={isSubmitting}
             >
-              Cancel
+              {tActions('cancel')}
             </Button>
             <Button
               type='submit'
@@ -461,12 +501,12 @@ export function EditDonationRequestDialog({
                     className='size-4 animate-spin'
                     aria-hidden='true'
                   />
-                  Saving...
+                  {t('saving')}
                 </>
               ) : (
                 <>
                   <Save className='size-4' aria-hidden='true' />
-                  Save Changes
+                  {t('saveChanges')}
                 </>
               )}
             </Button>

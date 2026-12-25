@@ -1,5 +1,7 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
+
 import { BloodGroupChip } from '@/components/shared/blood-group-label'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,6 +15,9 @@ import {
 import {
   RequestStatusBadge,
 } from '@/features/dashboards/components/dashboard-shared'
+import { getLocationDisplayName } from '@/features/auth/data/bangladesh-locations-bn'
+import { formatClockTime, formatDate } from '@/i18n/format'
+import { resolveAppLocale } from '@/i18n/locales'
 import { API_TO_DISPLAY_STATUS } from '@/features/donations/types'
 import type { DonationRequestRecord } from '@/types/donation'
 
@@ -25,6 +30,16 @@ export function ViewDonationRequestDialog({
   request,
   onClose,
 }: ViewDonationRequestDialogProps) {
+  const t = useTranslations('RequestWorkQueue.viewDialog')
+  const tQueue = useTranslations('RequestWorkQueue')
+  const tCommon = useTranslations('Dashboard.common')
+  const locale = resolveAppLocale(useLocale())
+  const locationText = getLocationDisplayName(
+    request.upazila,
+    request.district,
+    locale
+  )
+
   return (
     <Dialog
       open
@@ -35,17 +50,17 @@ export function ViewDonationRequestDialog({
       <DialogContent className='max-h-[90dvh] overflow-x-hidden overflow-y-auto overscroll-contain sm:max-w-lg'>
         <DialogHeader>
           <DialogTitle className='font-heading text-lg font-semibold'>
-            Donation Request Details
+            {t('title')}
           </DialogTitle>
           <DialogDescription>
-            Full details for the request for {request.recipientName}.
+            {t('description', { name: request.recipientName })}
           </DialogDescription>
         </DialogHeader>
 
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
           <div className='space-y-1'>
             <p className='text-xs font-medium text-muted-foreground'>
-              Recipient
+              {t('recipient')}
             </p>
             <p className='text-sm font-semibold text-foreground'>
               {request.recipientName}
@@ -54,13 +69,13 @@ export function ViewDonationRequestDialog({
 
           <div className='space-y-1'>
             <p className='text-xs font-medium text-muted-foreground'>
-              Blood Group
+              {t('bloodGroup')}
             </p>
             <BloodGroupChip value={request.bloodGroup} />
           </div>
 
           <div className='space-y-1'>
-            <p className='text-xs font-medium text-muted-foreground'>Status</p>
+            <p className='text-xs font-medium text-muted-foreground'>{t('status')}</p>
             <RequestStatusBadge
               status={API_TO_DISPLAY_STATUS[request.status]}
             />
@@ -68,32 +83,35 @@ export function ViewDonationRequestDialog({
 
           <div className='space-y-1'>
             <p className='text-xs font-medium text-muted-foreground'>
-              Date &amp; Time
+              {t('dateTime')}
             </p>
             <p className='text-sm text-foreground tabular-nums'>
-              {request.donationDate} at {request.donationTime}
+              {tQueue('dateAtTime', {
+                date: formatDate(request.donationDate, locale),
+                time: formatClockTime(request.donationTime, locale),
+              })}
             </p>
           </div>
 
           <div className='space-y-1 sm:col-span-2'>
             <p className='text-xs font-medium text-muted-foreground'>
-              Hospital
+              {t('hospital')}
             </p>
             <p className='text-sm text-foreground'>{request.hospitalName}</p>
           </div>
 
           <div className='space-y-1 sm:col-span-2'>
             <p className='text-xs font-medium text-muted-foreground'>
-              Location
+              {t('location')}
             </p>
             <p className='text-sm text-foreground'>
-              {request.fullAddress}, {request.upazila}, {request.district}
+              {locationText ? `${request.fullAddress}, ${locationText}` : request.fullAddress}
             </p>
           </div>
 
           <div className='space-y-1 sm:col-span-2'>
             <p className='text-xs font-medium text-muted-foreground'>
-              Request Message
+              {t('requestMessage')}
             </p>
             <p className='whitespace-pre-line break-words text-sm text-muted-foreground'>
               {request.requestMessage}
@@ -103,7 +121,7 @@ export function ViewDonationRequestDialog({
 
         <DialogFooter>
           <Button type='button' variant='outline' onClick={onClose}>
-            Close
+            {tCommon('close')}
           </Button>
         </DialogFooter>
       </DialogContent>
