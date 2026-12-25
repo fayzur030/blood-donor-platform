@@ -1,4 +1,6 @@
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+
+import { Link } from '@/i18n/navigation'
 import { HeartHandshake, Mail, Phone } from 'lucide-react'
 import type { ComponentPropsWithoutRef } from 'react'
 
@@ -16,34 +18,6 @@ type FooterLink = {
   label: string
   href: string
 }
-
-/**
- * Footer links only point at pages or homepage sections that exist today.
- *
- * Notes for later phases:
- * - There is no `/about`, `/privacy`, or `/terms` page yet, so those links are
- *   intentionally left out.
- * - "How It Works" is left out because that homepage section is not rendered
- *   at the moment. Add `{ label: 'How It Works', href: '/#how-it-works' }`
- *   once it is back on the home page.
- */
-const QUICK_LINKS: readonly FooterLink[] = [
-  { label: 'Home', href: '/' },
-  { label: 'Find a Donor', href: '/search' },
-  { label: 'Blood Requests', href: '/donation-requests' },
-]
-
-const USEFUL_LINKS: readonly FooterLink[] = [
-  { label: 'Why Donate Blood?', href: '/#why-donate-blood' },
-  { label: 'Who Can Donate Blood?', href: '/#who-can-donate' },
-  { label: 'Blood Donation Myths', href: '/#common-misconceptions' },
-]
-
-const GET_INVOLVED_LINKS: readonly FooterLink[] = [
-  { label: 'Become a Donor', href: '/register' },
-  // Requires an account; the dashboard layout redirects visitors to /login.
-  { label: 'Give Fund', href: '/dashboard/funding' },
-]
 
 /**
  * Same destinations as the social icons in the top bar. Update these once the
@@ -64,6 +38,30 @@ function isExternalHref(href: string): boolean {
 }
 
 export function Footer() {
+  const t = useTranslations('Footer')
+  const tNav = useTranslations('Navigation')
+  const tBrand = useTranslations('Common.brand')
+
+  /**
+   * Footer links only point at pages or homepage sections that exist today.
+   * There is no `/about`, `/privacy`, or `/terms` page yet.
+   */
+  const quickLinks: readonly FooterLink[] = [
+    { label: tNav('home'), href: '/' },
+    { label: tNav('findDonor'), href: '/search' },
+    { label: tNav('bloodRequests'), href: '/donation-requests' },
+  ]
+  const usefulLinks: readonly FooterLink[] = [
+    { label: t('whyDonate'), href: '/#why-donate-blood' },
+    { label: t('whoCanDonate'), href: '/#who-can-donate' },
+    { label: t('myths'), href: '/#common-misconceptions' },
+  ]
+  const getInvolvedLinks: readonly FooterLink[] = [
+    { label: t('becomeDonor'), href: '/register' },
+    // Requires an account; the dashboard layout redirects visitors to /login.
+    { label: t('giveFund'), href: '/dashboard/funding' },
+  ]
+
   return (
     <HomepageMotion revealSelector='.footer-reveal'>
     <footer className='relative bg-[var(--brand-ink-900)] text-white'>
@@ -79,7 +77,7 @@ export function Footer() {
           <div className='footer-reveal min-w-0'>
             <Link
               href='/'
-              aria-label='RoktoBondhu ? Home'
+              aria-label={tBrand('homeAria')}
               className={cn('inline-flex items-center gap-3', FOCUS_RING)}
             >
               <span
@@ -109,17 +107,16 @@ export function Footer() {
                   </span>
                 </span>
                 <span className='mt-1 block text-xs text-white/60'>
-                  Give Blood. Save Lives.
+                  {tBrand('tagline')}
                 </span>
               </span>
             </Link>
 
             <p className='mt-4 max-w-sm text-body-sm text-pretty text-white/70'>
-              Connecting blood donors with people in need. Together, we can
-              make every donation count and save lives.
+              {t('description')}
             </p>
 
-            <ul aria-label='Social media' className='mt-5 flex items-center gap-2.5'>
+            <ul aria-label={t('socialMedia')} className='mt-5 flex items-center gap-2.5'>
               {SOCIAL_LINKS.map(({ label, href, icon: Icon }) => (
                 <li key={label}>
                   <a
@@ -139,13 +136,13 @@ export function Footer() {
             </ul>
           </div>
 
-          <FooterColumn title='Quick Links' links={QUICK_LINKS} />
-          <FooterColumn title='Helpful Resources' links={USEFUL_LINKS} />
-          <FooterColumn title='Get Involved' links={GET_INVOLVED_LINKS} />
+          <FooterColumn title={t('quickLinks')} links={quickLinks} />
+          <FooterColumn title={t('helpfulResources')} links={usefulLinks} />
+          <FooterColumn title={t('getInvolved')} links={getInvolvedLinks} />
 
           <section aria-labelledby='footer-contact-title' className='footer-reveal min-w-0'>
             <h2 id='footer-contact-title' className='font-heading text-base font-semibold text-white'>
-              Contact
+              {t('contact')}
             </h2>
             <ul className='mt-4 flex flex-col gap-2'>
               <li>
@@ -180,11 +177,10 @@ export function Footer() {
         <aside className='footer-reveal mt-10 rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-colors duration-200 hover:border-white/15 hover:bg-white/[0.06] sm:p-8 lg:mt-12 lg:flex lg:items-center lg:justify-between lg:gap-10'>
           <div className='max-w-2xl'>
             <h2 className='font-heading text-h3 font-semibold text-balance text-white'>
-              Be Someone?s Reason to Smile.
+              {t('ctaTitle')}
             </h2>
             <p className='mt-2 text-body text-pretty text-white/70'>
-              Your small act of kindness can make a big difference. Join
-              RoktoBondhu and help save lives.
+              {t('ctaDescription')}
             </p>
           </div>
 
@@ -197,14 +193,14 @@ export function Footer() {
             )}
           >
             <HeartHandshake className='size-5' aria-hidden='true' />
-            Become a Donor
+            {t('ctaButton')}
           </Link>
         </aside>
 
         {/* Bottom bar */}
         <div className='footer-reveal mt-10 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs leading-5 text-white/60 sm:flex-row sm:items-center sm:justify-between'>
-          <p>? 2026 RoktoBondhu. All rights reserved.</p>
-          <p>Made with ?? to connect lives and save lives.</p>
+          <p>{t('copyright')}</p>
+          <p>{t('madeWith')}</p>
         </div>
       </div>
     </footer>
@@ -228,7 +224,7 @@ function FooterColumn({
       </h2>
       <ul className='mt-4 flex flex-col gap-2.5'>
         {links.map((link) => (
-          <li key={link.label}>
+          <li key={link.href}>
             <FooterLinkItem link={link} />
           </li>
         ))}
@@ -258,7 +254,7 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
   )
 }
 
-/* Social brand marks ? Lucide no longer ships brand icons, so we mirror the
+/* Social brand marks — Lucide no longer ships brand icons, so we mirror the
    inline SVGs already used by the top bar. */
 
 function FacebookIcon({ className }: ComponentPropsWithoutRef<'svg'>) {

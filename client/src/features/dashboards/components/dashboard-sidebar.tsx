@@ -1,7 +1,6 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { Link, usePathname } from '@/i18n/navigation'
 import { Home, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 
 import { RoktoBondhuLogo } from '@/components/shared/rokto-bondhu-logo'

@@ -1,7 +1,8 @@
 'use client'
 
-import Link from 'next/link'
-import { useId, useState } from 'react'
+import { useMemo, useId, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { Link, useRouter } from '@/i18n/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Key, Mail } from 'lucide-react'
@@ -15,11 +16,10 @@ import { FormFieldError } from '@/features/auth/components/form-field-error'
 import { PasswordInput } from '@/features/auth/components/password-input'
 import { RoktoBondhuBrand } from '@/features/auth/components/rokto-bondhu-brand'
 import {
-  loginSchema,
+  createLoginSchema,
   type LoginFormValues,
 } from '@/features/auth/schemas/login.schema'
 import { authClient } from '@/lib/auth-client'
-import { useRouter } from 'next/navigation'
 
 interface LoginFormProps {
   redirectTo?: string
@@ -27,10 +27,22 @@ interface LoginFormProps {
 
 export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
   const formId = useId()
+  const t = useTranslations('Auth')
+  const tFields = useTranslations('Forms.labels')
   const [rememberMe, setRememberMe] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const router = useRouter()
   const { refetch: refreshSession } = authClient.useSession()
+
+  const loginSchema = useMemo(
+    () =>
+      createLoginSchema({
+        emailRequired: t('validation.emailRequired'),
+        emailInvalid: t('validation.emailInvalid'),
+        passwordRequired: t('validation.passwordRequired'),
+      }),
+    [t]
+  )
 
   const {
     register,
@@ -54,24 +66,26 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
       })
 
       if (result.error) {
-        toast.error(
-          result.error.message || 'Unable to sign in. Please try again.'
-        )
+        toast.error(result.error.message || t('errors.loginFailed'))
         return
       }
       await refreshSession()
       const session = await authClient.getSession()
       if (session.error || !session.data?.user) {
-        toast.error('Unable to verify your session. Please try again.')
+        toast.error(t('errors.sessionCheckFailed'))
         return
       }
       const name = session.data?.user?.name
 
-      toast.success(`Welcome back${name ? `, ${name}` : ''}!`)
+      toast.success(
+        name
+          ? t('login.welcomeSuccessWithName', { name })
+          : t('login.welcomeSuccess')
+      )
       router.replace(redirectTo)
       router.refresh()
     } catch {
-      toast.error('Unable to sign in. Please try again.')
+      toast.error(t('errors.loginFailed'))
     } finally {
       setIsSubmitting(false)
     }
@@ -85,10 +99,10 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
 
       <div>
         <h1 className='font-heading text-[1.9rem] leading-tight font-bold tracking-[-0.02em] text-foreground sm:text-[2.15rem]'>
-          Welcome Back
+          {t('login.title')}
         </h1>
         <p className='mt-1.5 text-[0.95rem] text-muted-foreground'>
-          Sign in to your account to continue
+          {t('login.subtitle')}
         </p>
       </div>
 
@@ -98,7 +112,7 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
             htmlFor={`${formId}-email`}
             className='text-sm font-semibold text-foreground'
           >
-            Email Address
+            {tFields('email')}
           </Label>
           <AuthInput
             icon={Mail}
@@ -107,7 +121,7 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
             inputMode='email'
             autoComplete='email'
             spellCheck={false}
-            placeholder='Enter your email'
+            placeholder={t('placeholders.email')}
             aria-invalid={Boolean(errors.email)}
             aria-describedby={
               errors.email ? `${formId}-email-error` : undefined
@@ -125,13 +139,13 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
             htmlFor={`${formId}-password`}
             className='text-sm font-semibold text-foreground'
           >
-            Password
+            {tFields('password')}
           </Label>
           <PasswordInput
             icon={Key}
             id={`${formId}-password`}
             autoComplete='current-password'
-            placeholder='Enter your password'
+            placeholder={t('placeholders.password')}
             aria-invalid={Boolean(errors.password)}
             aria-describedby={
               errors.password ? `${formId}-password-error` : undefined
@@ -155,7 +169,7 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
               htmlFor={`${formId}-remember`}
               className='text-sm font-normal text-muted-foreground'
             >
-              Remember me
+              {t('login.rememberMe')}
             </Label>
           </div>
 
@@ -163,7 +177,7 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
             href='/forgot-password'
             className='text-sm font-semibold text-primary underline-offset-4 transition-colors hover:text-primary/80 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
           >
-            Forgot Password?
+            {t('login.forgotPassword')}
           </Link>
         </div>
 
@@ -173,16 +187,16 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
             disabled={isSubmitting}
             className='h-12 w-full rounded-md text-base font-semibold shadow-none'
           >
-            {isSubmitting ? 'Signing in...' : 'Login'}
+            {isSubmitting ? t('login.submitLoading') : t('login.submit')}
           </Button>
 
           <p className='mt-5 text-center text-sm text-muted-foreground'>
-            Don&apos;t have an account?{' '}
+            {t('login.noAccount')}{' '}
             <Link
               href='/register'
               className='font-semibold text-primary underline-offset-4 transition-colors hover:text-primary/80 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
             >
-              Register
+              {t('login.registerLink')}
             </Link>
           </p>
         </div>

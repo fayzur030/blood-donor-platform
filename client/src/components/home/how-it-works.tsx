@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   Handshake,
   HeartPulse,
@@ -12,32 +13,34 @@ import { cn } from '@/lib/utils'
 
 const HOW_IT_WORKS_STEPS = [
   {
-    title: 'Create Your Account',
-    description:
-      'Join RoktoBondhu by creating your donor account and providing your basic information.',
+    key: 'create',
     icon: UserRoundPlus,
   },
   {
-    title: 'Find a Donation Request',
-    description:
-      'Explore blood donation requests and find someone who needs your blood group.',
+    key: 'find',
     icon: Search,
   },
   {
-    title: 'Connect & Confirm',
-    description:
-      'Review the request details and coordinate with the requester to confirm your donation.',
+    key: 'connect',
     icon: Handshake,
   },
   {
-    title: 'Donate & Save Lives',
-    description:
-      'Visit the agreed donation center, donate blood, and make a real difference.',
+    key: 'donate',
     icon: HeartPulse,
   },
 ] as const
 
+type StepKey = (typeof HOW_IT_WORKS_STEPS)[number]['key']
+
+function getStepTextKey(
+  key: StepKey,
+  part: 'Title' | 'Description'
+): `${StepKey}${'Title' | 'Description'}` {
+  return `${key}${part}`
+}
+
 export function HowItWorks() {
+  const t = useTranslations('Home.how')
   const [activeStep, setActiveStep] = useState(0)
   const activeItem = HOW_IT_WORKS_STEPS[activeStep]
   const ActiveIcon = activeItem.icon
@@ -53,10 +56,10 @@ export function HowItWorks() {
             id='how-it-works-title'
             className='font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'
           >
-            How It Works
+            {t('title')}
           </h2>
           <p className='mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base'>
-            Your journey to saving lives starts with a few simple steps.
+            {t('description')}
           </p>
         </div>
 
@@ -76,16 +79,16 @@ export function HowItWorks() {
 
             <div
               role='group'
-              aria-label='Donation journey steps'
+              aria-label={t('stepsAria')}
               className='home-reveal-stagger grid gap-3 md:grid-cols-4 md:gap-5'
             >
               {HOW_IT_WORKS_STEPS.map(
-                ({ title, icon: Icon }, index) => {
+                ({ key, icon: Icon }, index) => {
                   const isActive = activeStep === index
 
                   return (
                     <div
-                      key={title}
+                      key={key}
                       className={cn(
                         'home-reveal relative pb-5 last:pb-0 md:pb-0',
                         index < HOW_IT_WORKS_STEPS.length - 1 &&
@@ -136,7 +139,7 @@ export function HowItWorks() {
                             isActive && 'text-primary'
                           )}
                         >
-                          {title}
+                          {t(getStepTextKey(key, 'Title'))}
                         </span>
                       </button>
                     </div>
@@ -164,13 +167,16 @@ export function HowItWorks() {
               </span>
               <div>
                 <p className='text-xs font-semibold tracking-wide text-primary'>
-                  Step {activeStep + 1} of {HOW_IT_WORKS_STEPS.length}
+                  {t('stepIndicator', {
+                    current: activeStep + 1,
+                    total: HOW_IT_WORKS_STEPS.length,
+                  })}
                 </p>
                 <h3 className='mt-1 font-heading text-lg font-semibold text-foreground'>
-                  {activeItem.title}
+                  {t(getStepTextKey(activeItem.key, 'Title'))}
                 </h3>
                 <p className='mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base'>
-                  {activeItem.description}
+                  {t(getStepTextKey(activeItem.key, 'Description'))}
                 </p>
               </div>
             </div>

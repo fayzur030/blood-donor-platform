@@ -1,7 +1,6 @@
 'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { Link, usePathname } from '@/i18n/navigation'
 import {
   Bell,
   ChevronRight,
@@ -14,6 +13,7 @@ import {
 } from 'lucide-react'
 
 import { ThemeSwitcher } from '@/components/theme-switcher'
+import { LanguageSwitcher } from '@/components/shared/language-switcher'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -122,6 +122,8 @@ export function DashboardTopbar({
         </Badge>
 
         <ThemeSwitcher />
+
+        <LanguageSwitcher compact />
 
         {/* Notification Bell Dropdown */}
         <DropdownMenu>

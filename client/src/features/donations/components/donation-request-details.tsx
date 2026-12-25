@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { Link, usePathname, useRouter } from '@/i18n/navigation'
 import {
   AlertCircle,
   ArrowLeft,
@@ -46,7 +46,23 @@ import {
   getDonationRequest,
 } from '@/features/donations/services/donations'
 import { API_TO_DISPLAY_STATUS } from '@/features/donations/types'
-import type { DonationRequestRecord } from '@/types/donation'
+import type {
+  DonationRequestRecord,
+  DonationRequestStatus,
+} from '@/types/donation'
+import { getLocationDisplayName } from '@/features/auth/data/bangladesh-locations-bn'
+import { formatClockTime, formatDate } from '@/i18n/format'
+import type { AppLocale } from '@/i18n/routing'
+
+const STATUS_LABEL_KEYS: Record<
+  DonationRequestStatus,
+  'pending' | 'inprogress' | 'done' | 'canceled'
+> = {
+  Pending: 'pending',
+  inprogress: 'inprogress',
+  Done: 'done',
+  Canceled: 'canceled',
+}
 
 function DetailItem({
   label,
@@ -75,6 +91,11 @@ function DetailItem({
 export function DonationRequestDetails({ donationId }: { donationId: string }) {
   const { data: session, isPending: isSessionPending } = authClient.useSession()
   const router = useRouter()
+  const pathname = usePathname()
+  const locale = useLocale() as AppLocale
+  const t = useTranslations('DonationRequestDetails')
+  const tStatus = useTranslations('Status.donationRequest')
+  const tActions = useTranslations('Common.actions')
   const sessionUser = session?.user
   const userId = sessionUser?.id
 
@@ -129,7 +150,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
         setError(
           requestError instanceof DonationRequestApiError
             ? requestError.message
-            : 'The donation request could not be loaded. Please try again.'
+            : null
         )
       })
       .finally(() => {
@@ -145,12 +166,9 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
   useEffect(() => {
     if (isSessionPending || userId) return
 
-    const currentUrl =
-      window.location.pathname + window.location.search + window.location.hash
-    router.replace(
-      `/login?redirectTo=${encodeURIComponent(currentUrl)}`
-    )
-  }, [isSessionPending, router, userId])
+    const currentUrl = `${pathname}${window.location.search}${window.location.hash}`
+    router.replace(`/login?redirectTo=${encodeURIComponent(currentUrl)}`)
+  }, [isSessionPending, pathname, router, userId])
 
   function reloadDetails() {
     setIsLoading(true)
@@ -167,14 +185,12 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
       const updated = await confirmDonationInterest(request.id)
       setRequest(updated)
       setIsDonateDialogOpen(false)
-      toast.success(
-        'Your donation interest has been confirmed. The request is now inprogress.'
-      )
+      toast.success(t('successToast'))
     } catch (requestError) {
       toast.error(
         requestError instanceof DonationRequestApiError
           ? requestError.message
-          : 'Your donation interest could not be confirmed. Please try again.'
+          : t('errorToast')
       )
     } finally {
       setIsConfirmingDonation(false)
@@ -194,7 +210,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
               className='size-5 animate-spin text-primary'
               aria-hidden='true'
             />
-            <span>Loading request details…</span>
+            <span>{t('loading')}</span>
           </div>
         </div>
       </div>
@@ -211,7 +227,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
         <div
           role='status'
           aria-live='polite'
-          aria-label='Loading donation request details'
+          aria-label={t('loadingAria')}
           className='space-y-5'
         >
           <Skeleton className='h-4 w-36' />
@@ -233,7 +249,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
     )
   }
 
-  const requestError = !donationId ? 'Donation request not found.' : error
+  const requestError = !donationId ? t('notFound') : error
 
   if (requestError || !request) {
     return (
@@ -243,7 +259,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
           className='mb-5 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
         >
           <ArrowLeft className='size-4' aria-hidden='true' />
-          Back to Requests
+          {t('backToRequests')}
         </Link>
 
         <div
@@ -257,10 +273,10 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
             <AlertCircle className='size-5' strokeWidth={1.75} />
           </span>
           <h1 className='mt-4 font-heading text-base font-semibold text-foreground'>
-            Could not load donation request
+            {t('errorTitle')}
           </h1>
           <p className='mt-1.5 max-w-[44ch] text-body-sm text-muted-foreground'>
-            {requestError ?? 'The donation request could not be loaded.'}
+            {requestError ?? t('errorFallback')}
           </p>
           {donationId && (
             <Button
@@ -271,7 +287,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
               className='mt-5 gap-2'
             >
               <RefreshCw className='size-3.5' aria-hidden='true' />
-              Try Again
+              {t('tryAgain')}
             </Button>
           )}
         </div>
@@ -286,6 +302,19 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
   )
   const canDonate =
     profileRole === 'donor' && request.status === 'pending' && !isOwnRequest
+  const displayStatus = API_TO_DISPLAY_STATUS[request.status]
+  const statusLabel = tStatus(STATUS_LABEL_KEYS[displayStatus])
+  const location = getLocationDisplayName(
+    request.upazila,
+    request.district,
+    locale
+  )
+  const donationDate = request.donationDate?.trim()
+    ? formatDate(request.donationDate, locale)
+    : request.donationDate
+  const donationTime = request.donationTime?.trim()
+    ? formatClockTime(request.donationTime, locale)
+    : request.donationTime
 
   return (
     <HomepageMotion>
@@ -295,7 +324,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
           className='home-reveal home-hover-button mb-5 inline-flex items-center gap-2 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
         >
           <ArrowLeft className='size-4' aria-hidden='true' />
-          Back to Requests
+          {t('backToRequests')}
         </Link>
 
         <section className='home-reveal overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm'>
@@ -303,24 +332,22 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
             <div className='relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between'>
               <div className='max-w-2xl'>
                 <p className='mb-2 text-sm font-semibold text-primary'>
-                  Donation request
+                  {t('eyebrow')}
                 </p>
                 <h1 className='font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'>
-                  Help {request.recipientName}
+                  {t('title', { name: request.recipientName })}
                 </h1>
                 <p className='mt-2 text-sm leading-relaxed text-muted-foreground'>
-                  Review the request details and confirm your interest in
-                  donating blood.
+                  {t('intro')}
                 </p>
               </div>
               <div className='flex flex-wrap items-center gap-2'>
                 <BloodGroupChip
                   value={request.bloodGroup}
+                  locale={locale}
                   className='px-3 py-1.5 text-base'
                 />
-                <RequestStatusBadge
-                  status={API_TO_DISPLAY_STATUS[request.status]}
-                />
+                <RequestStatusBadge status={displayStatus} label={statusLabel} />
               </div>
             </div>
           </div>
@@ -335,55 +362,53 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
                   id='request-information-heading'
                   className='font-heading text-lg font-semibold text-foreground'
                 >
-                  Request information
+                  {t('infoTitle')}
                 </h2>
                 <p className='mt-1 text-sm text-muted-foreground'>
-                  The details you need to plan your donation.
+                  {t('infoDescription')}
                 </p>
                 <div className='mt-4 grid gap-3 sm:grid-cols-2'>
-                  <DetailItem label='Recipient name'>
+                  <DetailItem label={t('recipientName')}>
                     <p className='font-medium'>{request.recipientName}</p>
                   </DetailItem>
-                  <DetailItem label='Hospital name'>
+                  <DetailItem label={t('hospitalName')}>
                     <p>{request.hospitalName}</p>
                   </DetailItem>
-                  <DetailItem label='Donation date'>
+                  <DetailItem label={t('donationDate')}>
                     <p className='inline-flex items-center gap-2 font-semibold tabular-nums'>
                       <Calendar
                         className='size-4 text-primary'
                         aria-hidden='true'
                       />
-                      {request.donationDate}
+                      {donationDate}
                     </p>
                   </DetailItem>
-                  <DetailItem label='Donation time'>
+                  <DetailItem label={t('donationTime')}>
                     <p className='inline-flex items-center gap-2 font-semibold tabular-nums'>
                       <Clock
                         className='size-4 text-primary'
                         aria-hidden='true'
                       />
-                      {request.donationTime}
+                      {donationTime}
                     </p>
                   </DetailItem>
-                  <DetailItem label='Location' className='sm:col-span-2'>
+                  <DetailItem label={t('location')} className='sm:col-span-2'>
                     <p className='inline-flex items-start gap-2'>
                       <MapPin
                         className='mt-0.5 size-4 shrink-0 text-primary'
                         aria-hidden='true'
                       />
-                      <span>
-                        {request.upazila}, {request.district}
-                      </span>
+                      <span>{location || `${request.upazila}, ${request.district}`}</span>
                     </p>
                   </DetailItem>
-                  <DetailItem label='Full address' className='sm:col-span-2'>
+                  <DetailItem label={t('fullAddress')} className='sm:col-span-2'>
                     <p>{request.fullAddress}</p>
                   </DetailItem>
-                  <DetailItem label='Requester'>
+                  <DetailItem label={t('requester')}>
                     <p>{request.requesterName}</p>
                   </DetailItem>
                   {request.donorName && (
-                    <DetailItem label='Confirmed donor'>
+                    <DetailItem label={t('confirmedDonor')}>
                       <p className='inline-flex items-center gap-2 font-medium'>
                         <CheckCircle2
                           className='size-4 text-status-done-fg'
@@ -394,7 +419,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
                     </DetailItem>
                   )}
                 </div>
-                <DetailItem label='Request message' className='mt-3'>
+                <DetailItem label={t('requestMessage')} className='mt-3'>
                   <p className='whitespace-pre-line'>
                     {request.requestMessage}
                   </p>
@@ -403,23 +428,26 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
 
               <aside
                 className='home-reveal flex flex-col rounded-xl border border-border/80 bg-muted/25 p-5 sm:p-6'
-                aria-label='Donation action'
+                aria-label={t('actionAria')}
               >
                 <div className='flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary'>
                   <HeartHandshake className='size-5' aria-hidden='true' />
                 </div>
                 <h2 className='mt-4 font-heading text-lg font-semibold text-foreground'>
-                  Donation summary
+                  {t('summaryTitle')}
                 </h2>
                 <div className='mt-4 space-y-3 border-t border-border/70 pt-4 text-sm'>
                   <div className='flex items-center justify-between gap-3'>
-                    <span className='text-muted-foreground'>Blood group</span>
-                    <BloodGroupLabel value={request.bloodGroup} />
+                    <span className='text-muted-foreground'>
+                      {t('bloodGroup')}
+                    </span>
+                    <BloodGroupLabel value={request.bloodGroup} locale={locale} />
                   </div>
                   <div className='flex items-center justify-between gap-3'>
-                    <span className='text-muted-foreground'>Status</span>
+                    <span className='text-muted-foreground'>{t('status')}</span>
                     <RequestStatusBadge
-                      status={API_TO_DISPLAY_STATUS[request.status]}
+                      status={displayStatus}
+                      label={statusLabel}
                     />
                   </div>
                   <div className='flex items-start gap-2 text-muted-foreground'>
@@ -428,7 +456,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
                       aria-hidden='true'
                     />
                     <span>
-                      {request.upazila}, {request.district}
+                      {location || `${request.upazila}, ${request.district}`}
                     </span>
                   </div>
                 </div>
@@ -439,18 +467,14 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
                       className='mt-0.5 size-4 shrink-0'
                       aria-hidden='true'
                     />
-                    <p>
-                      A donor has confirmed this request. The requester can mark
-                      it as Done or Cancel from their donation requests.
-                    </p>
+                    <p>{t('inprogressNotice')}</p>
                   </div>
                 )}
 
                 {canDonate ? (
                   <div className='mt-5 border-t border-border/70 pt-5'>
                     <p className='text-sm leading-relaxed text-muted-foreground'>
-                      Ready to help? Review your donor details and confirm your
-                      interest.
+                      {t('readyToHelp')}
                     </p>
                     <Button
                       type='button'
@@ -459,13 +483,12 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
                       onClick={() => setIsDonateDialogOpen(true)}
                     >
                       <HeartHandshake className='size-4' aria-hidden='true' />
-                      Donate
+                      {t('donate')}
                     </Button>
                   </div>
                 ) : (
                   <p className='mt-auto pt-5 text-xs leading-relaxed text-muted-foreground'>
-                    Donation availability depends on the request status and your
-                    account role.
+                    {t('availabilityNote')}
                   </p>
                 )}
               </aside>
@@ -486,17 +509,14 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
           >
             <DialogHeader>
               <DialogTitle className='font-heading text-lg font-semibold'>
-                Confirm Donation
+                {t('dialogTitle')}
               </DialogTitle>
-              <DialogDescription>
-                Review your donor information and the request summary before
-                confirming.
-              </DialogDescription>
+              <DialogDescription>{t('dialogDescription')}</DialogDescription>
             </DialogHeader>
 
             <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <div className='space-y-2'>
-                <Label htmlFor='donate-donor-name'>Donor Name</Label>
+                <Label htmlFor='donate-donor-name'>{t('donorName')}</Label>
                 <Input
                   id='donate-donor-name'
                   value={sessionUser?.name ?? ''}
@@ -506,7 +526,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='donate-donor-email'>Donor Email</Label>
+                <Label htmlFor='donate-donor-email'>{t('donorEmail')}</Label>
                 <Input
                   id='donate-donor-email'
                   type='email'
@@ -519,18 +539,21 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
 
             <div className='space-y-2 rounded-lg border border-border/80 bg-muted/30 p-4 text-sm'>
               <p className='font-heading text-sm font-semibold text-foreground'>
-                Request Summary
+                {t('requestSummary')}
               </p>
               <p className='text-muted-foreground'>
                 <span className='font-medium text-foreground'>
                   {request.recipientName}
                 </span>{' '}
-                • <BloodGroupLabel value={request.bloodGroup} /> •{' '}
-                {request.upazila}, {request.district}
+                • <BloodGroupLabel value={request.bloodGroup} locale={locale} />{' '}
+                • {location || `${request.upazila}, ${request.district}`}
               </p>
               <p className='text-muted-foreground'>{request.hospitalName}</p>
               <p className='text-xs text-muted-foreground tabular-nums'>
-                {request.donationDate} at {request.donationTime}
+                {t('dateAtTime', {
+                  date: donationDate,
+                  time: donationTime,
+                })}
               </p>
             </div>
 
@@ -541,7 +564,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
                 disabled={isConfirmingDonation}
                 onClick={() => setIsDonateDialogOpen(false)}
               >
-                Cancel
+                {tActions('cancel')}
               </Button>
               <Button
                 type='button'
@@ -556,12 +579,12 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
                       className='size-4 animate-spin'
                       aria-hidden='true'
                     />
-                    Confirming...
+                    {t('confirming')}
                   </>
                 ) : (
                   <>
                     <HeartHandshake className='size-4' aria-hidden='true' />
-                    Confirm Donation
+                    {t('confirmDonation')}
                   </>
                 )}
               </Button>

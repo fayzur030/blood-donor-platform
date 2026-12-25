@@ -1,10 +1,21 @@
 import { z } from 'zod'
 
-import { emailSchema } from '@/features/auth/schemas/common.schema'
+import { createEmailSchema } from '@/features/auth/schemas/common.schema'
 
-export const loginSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1, 'Password is required.'),
-})
+export interface LoginValidationMessages {
+  emailRequired: string
+  emailInvalid: string
+  passwordRequired: string
+}
 
-export type LoginFormValues = z.infer<typeof loginSchema>
+export function createLoginSchema(messages: LoginValidationMessages) {
+  return z.object({
+    email: createEmailSchema({
+      required: messages.emailRequired,
+      invalid: messages.emailInvalid,
+    }),
+    password: z.string().min(1, messages.passwordRequired),
+  })
+}
+
+export type LoginFormValues = z.infer<ReturnType<typeof createLoginSchema>>

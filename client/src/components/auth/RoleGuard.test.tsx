@@ -11,7 +11,8 @@ const { mockReplace, mockUseDashboard, mockReload } = vi.hoisted(() => ({
   mockReload: vi.fn(),
 }))
 
-vi.mock('next/navigation', () => ({
+vi.mock('@/i18n/navigation', () => ({
+  usePathname: () => '/dashboard/my-donation-requests',
   useRouter: () => ({ replace: mockReplace }),
 }))
 

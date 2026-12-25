@@ -6,7 +6,7 @@ import { useDashboard } from './dashboard-context'
 import { DashboardSidebar } from './dashboard-sidebar'
 import { DashboardTopbar } from './dashboard-topbar'
 import { HomepageMotion } from '@/components/home/homepage-motion'
-import { usePathname } from 'next/navigation'
+import { usePathname } from '@/i18n/navigation'
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const { role } = useDashboard()

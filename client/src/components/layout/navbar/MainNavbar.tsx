@@ -1,6 +1,8 @@
-﻿'use client'
+'use client'
 
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+
+import { Link } from '@/i18n/navigation'
 import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DesktopNavLinks } from './DesktopNavLinks'
@@ -33,6 +35,9 @@ export function MainNavbar({
   onMobileOpenChange,
   className,
 }: MainNavbarProps) {
+  const t = useTranslations('Navigation')
+  const tBrand = useTranslations('Common.brand')
+
   return (
     <div
       className={cn(
@@ -44,7 +49,7 @@ export function MainNavbar({
         <Link
           href='/'
           className='flex min-w-0 items-center justify-self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
-          aria-label='RoktoBondhu home'
+          aria-label={tBrand('homeAria')}
         >
           <RoktoBondhuBrand size='compact' />
         </Link>
@@ -67,7 +72,7 @@ export function MainNavbar({
             variant='outline'
             size='icon'
             className='size-10 rounded-md border-border bg-background'
-            aria-label='Open menu'
+            aria-label={t('openMenu')}
             onClick={() => onMobileOpenChange(true)}
           >
             <Menu className='size-5' aria-hidden='true' />

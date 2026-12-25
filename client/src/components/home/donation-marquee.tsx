@@ -1,21 +1,24 @@
+import { useTranslations } from 'next-intl'
 import { Droplet, Heart, type LucideIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
 type AwarenessPhrase = {
-  text: string
+  key: 'phraseOne' | 'phraseTwo' | 'phraseThree' | 'phraseFour' | 'phraseFive'
   icon: LucideIcon
 }
 
 const PHRASES: readonly AwarenessPhrase[] = [
-  { text: 'One donation can save up to 3 lives', icon: Heart },
-  { text: 'Donate safely every 4 months', icon: Droplet },
-  { text: '24/7 volunteer blood donor network', icon: Heart },
-  { text: 'Find donors by blood group & district', icon: Droplet },
-  { text: 'Be someone’s hero today', icon: Heart },
+  { key: 'phraseOne', icon: Heart },
+  { key: 'phraseTwo', icon: Droplet },
+  { key: 'phraseThree', icon: Heart },
+  { key: 'phraseFour', icon: Droplet },
+  { key: 'phraseFive', icon: Heart },
 ]
 
 export function DonationMarquee() {
+  const t = useTranslations('Home.marquee')
+
   return (
     <section
       aria-labelledby='donation-marquee-title'
@@ -23,7 +26,7 @@ export function DonationMarquee() {
     >
       <div className='mx-auto w-full max-w-350 px-4 sm:px-6 lg:px-8'>
         <h2 id='donation-marquee-title' className='sr-only'>
-          Blood donation in short
+          {t('title')}
         </h2>
 
         <div className='group relative overflow-hidden border-y border-border/60 py-5 sm:py-6'>
@@ -48,6 +51,8 @@ export function DonationMarquee() {
 }
 
 function MarqueeItems({ duplicate = false }: { duplicate?: boolean }) {
+  const t = useTranslations('Home.marquee')
+
   return (
     <ul
       aria-hidden={duplicate || undefined}
@@ -58,10 +63,10 @@ function MarqueeItems({ duplicate = false }: { duplicate?: boolean }) {
           : 'motion-reduce:w-full motion-reduce:flex-wrap motion-reduce:gap-y-3 motion-reduce:pr-0'
       )}
     >
-      {PHRASES.map(({ text, icon: Icon }) => (
-        <li key={text} className='flex shrink-0 items-center gap-8'>
+      {PHRASES.map(({ key, icon: Icon }) => (
+        <li key={key} className='flex shrink-0 items-center gap-8'>
           <span className='whitespace-nowrap text-body-sm font-medium text-muted-foreground'>
-            {text}
+            {t(key)}
           </span>
           <Icon className='size-4 shrink-0 text-primary' aria-hidden='true' />
         </li>

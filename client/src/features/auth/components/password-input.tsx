@@ -1,6 +1,7 @@
 'use client'
 
 import { type ComponentProps, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Eye, EyeOff, type LucideIcon } from 'lucide-react'
 
 import { Input } from '@/components/ui/input'
@@ -8,7 +9,7 @@ import { cn } from '@/lib/utils'
 
 interface PasswordInputProps extends Omit<ComponentProps<typeof Input>, 'type'> {
   icon: LucideIcon
-  toggleFieldLabel?: string
+  toggleFieldLabel?: 'password' | 'confirmPassword'
 }
 
 export function PasswordInput({
@@ -17,6 +18,7 @@ export function PasswordInput({
   className,
   ...props
 }: PasswordInputProps) {
+  const t = useTranslations('Auth.passwordToggle')
   const [showPassword, setShowPassword] = useState(false)
 
   return (
@@ -37,7 +39,9 @@ export function PasswordInput({
         type='button'
         onClick={() => setShowPassword((current) => !current)}
         className='absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-        aria-label={`${showPassword ? 'Hide' : 'Show'} ${toggleFieldLabel}`}
+        aria-label={t(showPassword ? 'hide' : 'show', {
+          field: t(toggleFieldLabel),
+        })}
         aria-pressed={showPassword}
       >
         {showPassword ? (

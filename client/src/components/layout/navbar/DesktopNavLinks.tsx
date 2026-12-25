@@ -1,20 +1,22 @@
-﻿'use client'
+'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+
+import { Link, usePathname } from '@/i18n/navigation'
 
 import { cn } from '@/lib/utils'
 import { NAV_LINKS, isActivePath } from './nav-config'
 
 export function DesktopNavLinks() {
   const pathname = usePathname()
+  const t = useTranslations('Navigation')
 
   return (
     <nav
-      aria-label='Primary'
+      aria-label={t('primary')}
       className='hidden items-center justify-center gap-1 justify-self-center lg:flex lg:gap-2'
     >
-      {NAV_LINKS.map(({ href, label }) => {
+      {NAV_LINKS.map(({ href, labelKey }) => {
         const active = isActivePath(pathname, href)
 
         return (
@@ -29,7 +31,7 @@ export function DesktopNavLinks() {
                 : 'text-[#111626] dark:text-foreground/80 hover:text-primary'
             )}
           >
-            <span className='whitespace-nowrap'>{label}</span>
+            <span className='whitespace-nowrap'>{t(labelKey)}</span>
             <span
               aria-hidden='true'
               className={cn(

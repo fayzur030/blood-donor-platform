@@ -10,11 +10,25 @@ export default defineConfig({
         new URL('./src/features/auth/data', import.meta.url)
       ),
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      'next/server': fileURLToPath(
+        new URL('./node_modules/next/server.js', import.meta.url)
+      ),
+      'next/navigation': fileURLToPath(
+        new URL('./node_modules/next/navigation.js', import.meta.url)
+      ),
+      'next/link': fileURLToPath(
+        new URL('./node_modules/next/link.js', import.meta.url)
+      ),
     },
   },
   test: {
     environment: 'jsdom',
     passWithNoTests: true,
+    server: {
+      deps: {
+        inline: ['next-intl', 'use-intl'],
+      },
+    },
     setupFiles: './vitest.setup.ts',
   },
 })

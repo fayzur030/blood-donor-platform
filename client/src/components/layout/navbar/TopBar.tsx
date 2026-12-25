@@ -1,15 +1,15 @@
 ﻿'use client'
 
 import type { ComponentPropsWithoutRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { HeartPulse, Mail, Phone } from 'lucide-react'
-import { LanguageDropdown } from './LanguageDropdown'
+import { LanguageSwitcher } from '@/components/shared/language-switcher'
 import { ThemeToggle } from './ThemeToggle'
 import {
   CONTACT_EMAIL,
   CONTACT_EMAIL_HREF,
   CONTACT_PHONE,
   CONTACT_PHONE_HREF,
-  type Language,
 } from './nav-config'
 
 const SOCIAL_LINK_CLASS =
@@ -67,12 +67,9 @@ function LinkedInIcon({ className }: ComponentPropsWithoutRef<'svg'>) {
   )
 }
 
-type TopBarProps = {
-  language: Language
-  onLanguageChange: (value: Language) => void
-}
+export function TopBar() {
+  const t = useTranslations('Navigation')
 
-export function TopBar({ language, onLanguageChange }: TopBarProps) {
   return (
     <div className='bg-[linear-gradient(90deg,var(--brand-hemoglobin-700)_0%,var(--brand-hemoglobin-600)_48%,oklch(0.42_0.15_20)_100%)] text-white'>
       <div className='mx-auto max-w-350 flex min-h-11 w-full  items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:px-8'>
@@ -83,7 +80,7 @@ export function TopBar({ language, onLanguageChange }: TopBarProps) {
               aria-hidden='true'
             />
             <span className='font-medium text-white/95'>
-              Donate Blood, Save Lives
+              {t('topBarTagline')}
             </span>
           </p>
           <span
@@ -113,7 +110,7 @@ export function TopBar({ language, onLanguageChange }: TopBarProps) {
         <div className='flex items-center gap-x-3 gap-y-2 text-xs leading-5 sm:gap-x-4'>
           <div
             className='hidden items-center gap-3 text-white/90 md:flex'
-            aria-label='Social media'
+            aria-label={t('socialMedia')}
           >
             <a
               href='https://www.facebook.com'
@@ -158,7 +155,7 @@ export function TopBar({ language, onLanguageChange }: TopBarProps) {
           />
           <ThemeToggle />
           <span className='h-4 w-px bg-white/20' aria-hidden='true' />
-          <LanguageDropdown value={language} onChange={onLanguageChange} />
+          <LanguageSwitcher tone='inverse' />
         </div>
       </div>
     </div>

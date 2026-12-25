@@ -1,8 +1,9 @@
 'use client'
 
 import Image from 'next/image'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useMemo } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { Link, useRouter } from '@/i18n/navigation'
 import {
   type ChangeEvent,
   type DragEvent,
@@ -47,20 +48,58 @@ import {
   BLOOD_GROUPS,
 } from '@shared/bangladesh-locations'
 import {
+  getDistrictDisplayName,
+  getUpazilaDisplayName,
+} from '@/features/auth/data/bangladesh-locations-bn'
+import {
   ACCEPTED_AVATAR_EXTENSIONS,
-  avatarSchema,
-  registerSchema,
+  createAvatarSchema,
+  createRegisterSchema,
   type RegisterFormValues,
 } from '@/features/auth/schemas/register.schema'
+import type { AppLocale } from '@/i18n/routing'
 import { RoktoBondhuBrand } from './rokto-bondhu-brand'
 
 export function RegisterForm() {
   const router = useRouter()
   const formId = useId()
+  const locale = useLocale() as AppLocale
+  const t = useTranslations('Auth')
+  const tFields = useTranslations('Forms.labels')
   const avatarInputRef = useRef<HTMLInputElement>(null)
 
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+
+  const avatarSchema = useMemo(
+    () =>
+      createAvatarSchema({
+        avatarRequired: t('validation.avatarRequired'),
+        avatarType: t('validation.avatarType'),
+        avatarSize: t.raw('validation.avatarSize') as string,
+      }),
+    [t]
+  )
+
+  const registerSchema = useMemo(
+    () =>
+      createRegisterSchema({
+        emailRequired: t('validation.emailRequired'),
+        emailInvalid: t('validation.emailInvalid'),
+        passwordRequired: t('validation.passwordRequired'),
+        fullNameRequired: t('validation.fullNameRequired'),
+        bloodGroupRequired: t('validation.bloodGroupRequired'),
+        districtRequired: t('validation.districtRequired'),
+        upazilaRequired: t('validation.upazilaRequired'),
+        passwordMin: t('validation.passwordMin'),
+        confirmPasswordRequired: t('validation.confirmPasswordRequired'),
+        passwordMismatch: t('validation.passwordMismatch'),
+        avatarRequired: t('validation.avatarRequired'),
+        avatarType: t('validation.avatarType'),
+        avatarSize: t.raw('validation.avatarSize') as string,
+      }),
+    [t]
+  )
 
   const {
     register,
@@ -159,13 +198,11 @@ export function RegisterForm() {
         upazila: values.upazila,
       })
 
-      toast.success('Account created successfully.')
+      toast.success(t('register.success'))
       router.replace('/')
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
-          : 'Registration could not be completed.'
+        error instanceof Error ? error.message : t('register.failure')
       toast.error(message)
     }
   })
@@ -177,10 +214,10 @@ export function RegisterForm() {
         </div>
         <div>
           <h1 className='font-heading text-[1.9rem] leading-tight font-bold tracking-[-0.02em] text-foreground sm:text-[2.15rem]'>
-            Create an Account
+            {t('register.title')}
           </h1>
           <p className='mt-1.5 text-[0.95rem] text-muted-foreground'>
-            Join as a donor and save lives
+            {t('register.subtitle')}
           </p>
         </div>
 
@@ -190,14 +227,14 @@ export function RegisterForm() {
               htmlFor={`${formId}-name`}
               className='text-sm font-semibold text-foreground'
             >
-              Full Name <span className='text-primary'>*</span>
+              {tFields('fullName')} <span className='text-primary'>*</span>
             </Label>
             <AuthInput
               icon={User}
               id={`${formId}-name`}
               type='text'
               autoComplete='name'
-              placeholder='Full Name'
+              placeholder={t('placeholders.fullName')}
               aria-invalid={Boolean(errors.name)}
               aria-describedby={
                 errors.name ? `${formId}-name-error` : undefined
@@ -216,7 +253,7 @@ export function RegisterForm() {
               htmlFor={`${formId}-email`}
               className='text-sm font-semibold text-foreground'
             >
-              Email Address <span className='text-primary'>*</span>
+              {tFields('email')} <span className='text-primary'>*</span>
             </Label>
             <AuthInput
               icon={Mail}
@@ -225,7 +262,7 @@ export function RegisterForm() {
               inputMode='email'
               autoComplete='email'
               spellCheck={false}
-              placeholder='Email Address'
+              placeholder={t('placeholders.emailAddress')}
               aria-invalid={Boolean(errors.email)}
               aria-describedby={
                 errors.email ? `${formId}-email-error` : undefined
@@ -244,7 +281,7 @@ export function RegisterForm() {
               htmlFor={`${formId}-blood-group`}
               className='text-sm font-semibold text-foreground'
             >
-              Blood Group <span className='text-primary'>*</span>
+              {tFields('bloodGroup')} <span className='text-primary'>*</span>
             </Label>
             <Controller
               control={control}
@@ -272,7 +309,7 @@ export function RegisterForm() {
                         }
                         className='h-11 w-full rounded-md pl-9 text-[0.95rem] py-5'
                       >
-                        <SelectValue placeholder='Select Blood Group' />
+                        <SelectValue placeholder={t('placeholders.bloodGroup')} />
                       </SelectTrigger>
                       <SelectContent>
                         {BLOOD_GROUPS.map((group) => (
@@ -298,7 +335,7 @@ export function RegisterForm() {
                 htmlFor={`${formId}-district`}
                 className='text-sm font-semibold text-foreground'
               >
-                District <span className='text-primary'>*</span>
+                {tFields('district')} <span className='text-primary'>*</span>
               </Label>
               <Controller
                 control={control}
@@ -323,12 +360,12 @@ export function RegisterForm() {
                         }
                         className='h-11 w-full rounded-md text-[0.95rem] py-5'
                       >
-                        <SelectValue placeholder='Select District' />
+                        <SelectValue placeholder={t('placeholders.district')} />
                       </SelectTrigger>
                       <SelectContent>
                         {BANGLADESH_DISTRICTS.map((item) => (
                           <SelectItem key={item.name} value={item.name}>
-                            {item.name}
+                            {getDistrictDisplayName(item.name, locale)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -347,7 +384,7 @@ export function RegisterForm() {
                 htmlFor={`${formId}-upazila`}
                 className='text-sm font-semibold text-foreground'
               >
-                Upazila <span className='text-primary'>*</span>
+                {tFields('upazila')} <span className='text-primary'>*</span>
               </Label>
               <Controller
                 control={control}
@@ -371,12 +408,12 @@ export function RegisterForm() {
                         }
                         className='h-11 w-full rounded-md text-[0.95rem] py-5'
                       >
-                        <SelectValue placeholder='Select Upazila' />
+                        <SelectValue placeholder={t('placeholders.upazila')} />
                       </SelectTrigger>
                       <SelectContent>
                         {upazilaOptions.map((upazila) => (
                           <SelectItem key={upazila} value={upazila}>
-                            {upazila}
+                            {getUpazilaDisplayName(upazila, locale)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -397,7 +434,7 @@ export function RegisterForm() {
                 {avatarPreview ? (
                   <Image
                     src={avatarPreview}
-                    alt='Selected avatar preview'
+                    alt={t('registerAvatar.previewAlt')}
                     fill
                     unoptimized
                     className='object-cover'
@@ -406,7 +443,9 @@ export function RegisterForm() {
                 ) : (
                   <div className='flex flex-col items-center gap-1.5 text-muted-foreground'>
                     <ImagePlus className='size-6' aria-hidden='true' />
-                    <span className='text-[0.7rem] font-medium'>Preview</span>
+                    <span className='text-[0.7rem] font-medium'>
+                      {t('registerAvatar.preview')}
+                    </span>
                   </div>
                 )}
               </div>
@@ -443,10 +482,10 @@ export function RegisterForm() {
                   </span>
                   <span className='text-[0.8rem] leading-5'>
                     <span className='font-medium text-primary'>
-                      Click to upload
+                      {t('registerAvatar.clickToUpload')}
                     </span>{' '}
                     <span className='text-muted-foreground'>
-                      or drag and drop
+                      {t('registerAvatar.orDragAndDrop')}
                     </span>
                   </span>
                 </label>
@@ -464,7 +503,7 @@ export function RegisterForm() {
                       className='h-7 shrink-0 rounded-md px-2 text-xs text-muted-foreground hover:text-destructive'
                     >
                       <Trash2 className='size-3.5' aria-hidden='true' />
-                      Remove
+                      {t('registerAvatar.remove')}
                     </Button>
                   </div>
                 ) : null}
@@ -483,13 +522,13 @@ export function RegisterForm() {
                 htmlFor={`${formId}-password`}
                 className='text-sm font-semibold text-foreground'
               >
-                Password <span className='text-primary'>*</span>
+                {tFields('password')} <span className='text-primary'>*</span>
               </Label>
               <PasswordInput
                 icon={Lock}
                 id={`${formId}-password`}
                 autoComplete='new-password'
-                placeholder='Password'
+                placeholder={t('placeholders.passwordCreate')}
                 aria-invalid={Boolean(errors.password)}
                 aria-describedby={
                   errors.password ? `${formId}-password-error` : undefined
@@ -508,14 +547,15 @@ export function RegisterForm() {
                 htmlFor={`${formId}-confirm-password`}
                 className='text-sm font-semibold text-foreground'
               >
-                Confirm Password <span className='text-primary'>*</span>
+                {tFields('confirmPassword')}{' '}
+                <span className='text-primary'>*</span>
               </Label>
               <PasswordInput
                 icon={Lock}
                 id={`${formId}-confirm-password`}
-                toggleFieldLabel='confirm password'
+                toggleFieldLabel='confirmPassword'
                 autoComplete='new-password'
-                placeholder='Confirm Password'
+                placeholder={t('placeholders.confirmPassword')}
                 aria-invalid={Boolean(errors.confirmPassword)}
                 aria-describedby={
                   errors.confirmPassword
@@ -544,20 +584,20 @@ export function RegisterForm() {
                     className='size-4 animate-spin'
                     aria-hidden='true'
                   />
-                  Registering...
+                  {t('register.submitLoading')}
                 </>
               ) : (
-                'Register'
+                t('register.submit')
               )}
             </Button>
 
             <p className='mt-5 text-center text-sm text-muted-foreground'>
-              Already have an account?{' '}
+              {t('register.alreadyHaveAccount')}{' '}
               <Link
                 href='/login'
                 className='font-semibold text-primary underline-offset-4 transition-colors hover:text-primary/80 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
               >
-                Login
+                {t('register.loginLink')}
               </Link>
             </p>
           </div>

@@ -1,24 +1,12 @@
 ﻿export type NavLinkItem = {
   href: '/' | '/donation-requests' | '/search'
-  label: string
+  labelKey: 'home' | 'bloodDonationRequests' | 'findDonor'
 }
-
-export type LanguageOption = {
-  value: 'en' | 'bn'
-  label: string
-}
-
-export type Language = LanguageOption['value']
 
 export const NAV_LINKS: NavLinkItem[] = [
-  { href: '/', label: 'Home' },
-  { href: '/donation-requests', label: 'Blood Donation Requests' },
-  { href: '/search', label: 'Find a Donor' },
-]
-
-export const LANGUAGES: LanguageOption[] = [
-  { value: 'en', label: 'English' },
-  { value: 'bn', label: 'Bangla' },
+  { href: '/', labelKey: 'home' },
+  { href: '/donation-requests', labelKey: 'bloodDonationRequests' },
+  { href: '/search', labelKey: 'findDonor' },
 ]
 
 export const CONTACT_PHONE = '+880 1712-345678'

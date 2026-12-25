@@ -1,8 +1,18 @@
+import { NextIntlClientProvider } from 'next-intl'
+import type { ReactNode } from 'react'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AdminDashboardHome } from './admin-dashboard'
 import { VolunteerDashboardHome } from './volunteer-dashboard'
+
+function renderWithIntl(ui: ReactNode) {
+  return render(
+    <NextIntlClientProvider locale='en' messages={{}}>
+      {ui}
+    </NextIntlClientProvider>
+  )
+}
 
 const { mockGetAdminStats, mockGetVolunteerDashboard, mockUseDashboard } =
   vi.hoisted(() => ({
@@ -62,7 +72,7 @@ describe('dashboard stat states', () => {
   it('shows loading skeletons for admin dashboard stats', () => {
     mockGetAdminStats.mockReturnValue(new Promise(() => {}))
 
-    render(<AdminDashboardHome />)
+    renderWithIntl(<AdminDashboardHome />)
 
     expect(
       screen.getByRole('status', { name: 'Loading total users' })
@@ -84,7 +94,7 @@ describe('dashboard stat states', () => {
       requestCreationByMonth: [],
     })
 
-    render(<AdminDashboardHome />)
+    renderWithIntl(<AdminDashboardHome />)
 
     expect(await screen.findByText('128')).toBeInTheDocument()
     expect(screen.getByText('৳4,500.00')).toBeInTheDocument()
@@ -97,7 +107,7 @@ describe('dashboard stat states', () => {
   it('shows unavailable admin stats and an error state after a failed request', async () => {
     mockGetAdminStats.mockRejectedValue(new Error('Request failed'))
 
-    render(<AdminDashboardHome />)
+    renderWithIntl(<AdminDashboardHome />)
 
     expect(await screen.findAllByText('Unavailable')).toHaveLength(3)
     await waitFor(() => {
@@ -111,7 +121,7 @@ describe('dashboard stat states', () => {
   it('shows loading skeletons for volunteer dashboard stats', () => {
     mockGetVolunteerDashboard.mockReturnValue(new Promise(() => {}))
 
-    render(<VolunteerDashboardHome />)
+    renderWithIntl(<VolunteerDashboardHome />)
 
     expect(
       screen.getByRole('status', { name: 'Loading community donors' })
@@ -133,7 +143,7 @@ describe('dashboard stat states', () => {
       requestCreationByMonth: [],
     })
 
-    render(<VolunteerDashboardHome />)
+    renderWithIntl(<VolunteerDashboardHome />)
 
     expect(await screen.findByText('85')).toBeInTheDocument()
     expect(screen.getByText('৳1,250.00')).toBeInTheDocument()
@@ -146,7 +156,7 @@ describe('dashboard stat states', () => {
   it('shows unavailable volunteer stats and an error state after a failed request', async () => {
     mockGetVolunteerDashboard.mockRejectedValue(new Error('Request failed'))
 
-    render(<VolunteerDashboardHome />)
+    renderWithIntl(<VolunteerDashboardHome />)
 
     expect(await screen.findAllByText('Unavailable')).toHaveLength(3)
     expect(await screen.findByRole('alert')).toHaveTextContent(

@@ -1,5 +1,7 @@
 import Image from 'next/image'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+
+import { Link } from '@/i18n/navigation'
 import { Search, UserRoundPlus } from 'lucide-react'
 
 import { buttonVariants } from '@/components/ui/button'
@@ -7,6 +9,8 @@ import { geistSans } from '@/lib/fonts'
 import { cn } from '@/lib/utils'
 
 export function HeroBanner() {
+  const t = useTranslations('Home.hero')
+
   return (
     <section
       aria-labelledby='hero-heading'
@@ -20,21 +24,19 @@ export function HeroBanner() {
         <div className='home-reveal max-w-xl text-left'>
           <p className='mb-5 inline-flex items-center gap-2 text-sm font-semibold text-primary sm:text-base'>
             <span aria-hidden='true' className='h-px w-8 bg-primary' />
-            Give blood. Be there when it matters.
+            {t('eyebrow')}
           </p>
 
           <h1
             id='hero-heading'
             className='text-[clamp(2.8rem,5.4vw,5rem)] leading-[1.02] font-extrabold tracking-[-0.035em] text-foreground'
           >
-            Donate Blood,
-            <br className='hidden sm:block' /> Save Lives.
+            {t('titleLine1')}
+            <br className='hidden sm:block' /> {t('titleLine2')}
           </h1>
 
           <p className='mt-6 max-w-[52ch] text-lg leading-relaxed font-normal text-muted-foreground sm:text-lg'>
-            A single donation can make a world of difference. Join our blood
-            donation community and help those in need. Together, we can build a
-            healthier, kindler and more compassionate society.
+            {t('description')}
           </p>
 
           {/* Hero Buttons */}
@@ -47,7 +49,7 @@ export function HeroBanner() {
               )}
             >
               <Search className='size-4.5' aria-hidden='true' />
-              Find Blood Donors
+              {t('findDonors')}
             </Link>
 
             <Link
@@ -58,7 +60,7 @@ export function HeroBanner() {
               )}
             >
               <UserRoundPlus className='size-4.5' aria-hidden='true' />
-              Become a Donor
+              {t('becomeDonor')}
             </Link>
           </div>
         </div>
@@ -71,7 +73,7 @@ export function HeroBanner() {
           <div className='relative aspect-5/4 overflow-hidden rounded-[1.5rem] border border-border/70 bg-muted shadow-sm sm:aspect-[1.12/1] sm:rounded-[2rem]'>
             <Image
               src='/images/blood-donation-photo.jpg'
-              alt='A donor gives blood as collection tubing carries blood into a donation bag.'
+              alt={t('imageAlt')}
               fill
               priority
               sizes='(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 52vw'

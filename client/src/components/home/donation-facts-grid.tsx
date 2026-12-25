@@ -1,5 +1,6 @@
 import Image from 'next/image'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 import { CircleArrowRight } from 'lucide-react'
 
 import { buttonVariants } from '@/components/ui/button'
@@ -9,9 +10,19 @@ type GridCell =
   | {
       kind: 'card'
       id: string
-      title: string
-      points: readonly string[]
-      actionLabel: string
+      titleKey: 'whyTitle' | 'whoTitle' | 'mythsTitle'
+      pointKeys: readonly (
+        | 'whyPointOne'
+        | 'whyPointTwo'
+        | 'whyPointThree'
+        | 'whoPointOne'
+        | 'whoPointTwo'
+        | 'whoPointThree'
+        | 'whoPointFour'
+        | 'mythsPointOne'
+        | 'mythsPointTwo'
+        | 'mythsPointThree'
+      )[]
       href: string
       tone: 'primary' | 'secondary'
     }
@@ -19,7 +30,7 @@ type GridCell =
       kind: 'photo'
       id: string
       src: string
-      alt: string
+      altKey: 'bloodDrawAlt' | 'heartInHandsAlt' | 'bloodBagsAlt'
     }
 
 /**
@@ -33,13 +44,8 @@ const GRID_CELLS: readonly GridCell[] = [
   {
     kind: 'card',
     id: 'why-donate-blood',
-    title: 'Why Donate Blood?',
-    points: [
-      'First and foremost, your donated blood can save a human life—there is no greater reason to donate.',
-      'One day, in your own moment of need or emergency, someone else may step forward for you.',
-      'Regular blood donation significantly lowers the risk of heart disease and heart attacks.',
-    ],
-    actionLabel: 'Read More',
+    titleKey: 'whyTitle',
+    pointKeys: ['whyPointOne', 'whyPointTwo', 'whyPointThree'],
     href: '/donation-requests',
     tone: 'primary',
   },
@@ -47,19 +53,18 @@ const GRID_CELLS: readonly GridCell[] = [
     kind: 'photo',
     id: 'blood-draw',
     src: '/images/blood-draw-closeup.png',
-    alt: 'A healthcare professional in white gloves steadying a donor’s arm while a needle draws blood into tubing.',
+    altKey: 'bloodDrawAlt',
   },
   {
     kind: 'card',
     id: 'who-can-donate',
-    title: 'Who Can Donate Blood?',
-    points: [
-      'Any healthy individual between the ages of 18 and 60 can donate blood.',
-      'Donors must be physically and mentally healthy and free from contagious illnesses.',
-      'Your body weight must be at least 50 kg (110 lbs) or more.',
-      'You can safely donate blood once every 4 months.',
+    titleKey: 'whoTitle',
+    pointKeys: [
+      'whoPointOne',
+      'whoPointTwo',
+      'whoPointThree',
+      'whoPointFour',
     ],
-    actionLabel: 'Read More',
     href: '/register',
     tone: 'primary',
   },
@@ -67,18 +72,13 @@ const GRID_CELLS: readonly GridCell[] = [
     kind: 'photo',
     id: 'heart-in-hands',
     src: '/images/heart-in-hands.png',
-    alt: 'A gloved hand passing a small red heart into a donor’s open palms.',
+    altKey: 'heartInHandsAlt',
   },
   {
     kind: 'card',
     id: 'common-misconceptions',
-    title: 'Common Misconceptions',
-    points: [
-      'Donating blood is not painful at all—you only feel a brief, minor pinch when the needle is inserted.',
-      'Donating blood weakens your health—this is a myth. In fact, it reduces heart disease risk and prevents excess iron buildup in the body.',
-      'People with diabetes cannot donate blood—this is also a myth, provided they are cleared during health screening…',
-    ],
-    actionLabel: 'Read More',
+    titleKey: 'mythsTitle',
+    pointKeys: ['mythsPointOne', 'mythsPointTwo', 'mythsPointThree'],
     href: '/search',
     tone: 'primary',
   },
@@ -86,11 +86,13 @@ const GRID_CELLS: readonly GridCell[] = [
     kind: 'photo',
     id: 'blood-bags',
     src: '/images/blood-bags.png',
-    alt: 'Labeled blood donation bags filled with blood and arranged with their tubing on a white surface.',
+    altKey: 'bloodBagsAlt',
   },
 ]
 
 export function DonationFactsGrid() {
+  const t = useTranslations('Home.facts')
+
   return (
     <section
       aria-labelledby='donation-facts-title'
@@ -98,15 +100,21 @@ export function DonationFactsGrid() {
     >
       <div className='mx-auto w-full max-w-350 px-4 sm:px-6 lg:px-8'>
         <h2 id='donation-facts-title' className='sr-only'>
-          Blood donation facts at a glance
+          {t('titleSr')}
         </h2>
 
         <div className='home-reveal-stagger grid grid-cols-1 items-stretch gap-0 overflow-hidden rounded-xl border border-border/60 md:grid-cols-2 lg:grid-cols-3'>
           {GRID_CELLS.map((cell) =>
             cell.kind === 'card' ? (
-              <FactCard key={cell.id} cell={cell} />
+              <FactCard
+                key={cell.id}
+                cell={cell}
+                title={t(cell.titleKey)}
+                points={cell.pointKeys.map((key) => t(key))}
+                actionLabel={t('readMore')}
+              />
             ) : (
-              <PhotoCell key={cell.id} cell={cell} />
+              <PhotoCell key={cell.id} cell={cell} alt={t(cell.altKey)} />
             )
           )}
         </div>
@@ -115,7 +123,17 @@ export function DonationFactsGrid() {
   )
 }
 
-function FactCard({ cell }: { cell: Extract<GridCell, { kind: 'card' }> }) {
+function FactCard({
+  cell,
+  title,
+  points,
+  actionLabel,
+}: {
+  cell: Extract<GridCell, { kind: 'card' }>
+  title: string
+  points: readonly string[]
+  actionLabel: string
+}) {
   return (
     <article
       id={cell.id}
@@ -123,11 +141,11 @@ function FactCard({ cell }: { cell: Extract<GridCell, { kind: 'card' }> }) {
     >
       <div>
         <h3 className='home-reveal font-heading text-h3 font-semibold text-balance text-foreground'>
-          {cell.title}
+          {title}
         </h3>
 
         <ul className='home-reveal-stagger mt-6 flex flex-col gap-3.5'>
-          {cell.points.map((point) => (
+          {points.map((point) => (
             <li
               key={point}
               className='home-reveal flex gap-3 text-body text-pretty text-muted-foreground'
@@ -152,19 +170,25 @@ function FactCard({ cell }: { cell: Extract<GridCell, { kind: 'card' }> }) {
           'home-reveal home-hover-button h-11 w-fit gap-2.5 rounded-md px-5 text-label font-semibold text-primary-foreground shadow-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
         )}
       >
-        {cell.actionLabel}
+        {actionLabel}
         <CircleArrowRight className='size-4.5' aria-hidden='true' />
       </Link>
     </article>
   )
 }
 
-function PhotoCell({ cell }: { cell: Extract<GridCell, { kind: 'photo' }> }) {
+function PhotoCell({
+  cell,
+  alt,
+}: {
+  cell: Extract<GridCell, { kind: 'photo' }>
+  alt: string
+}) {
   return (
     <div className='home-reveal group relative min-h-[280px] overflow-hidden bg-muted'>
       <Image
         src={cell.src}
-        alt={cell.alt}
+        alt={alt}
         fill
         sizes='(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw'
         className='object-cover object-center transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none'

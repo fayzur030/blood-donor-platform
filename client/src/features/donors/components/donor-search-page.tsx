@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { Link, usePathname, useRouter } from '@/i18n/navigation'
+import { useSearchParams } from 'next/navigation'
 import { ArrowRight, MapPin, Search, Users } from 'lucide-react'
 
 import { BloodGroupChip } from '@/components/shared/blood-group-label'
@@ -36,9 +37,23 @@ import {
   DonorSearchApiError,
   searchDonors,
 } from '@/features/donors/services/donors'
+import {
+  getDistrictDisplayName,
+  getLocationDisplayName,
+  getUpazilaDisplayName,
+} from '@/features/auth/data/bangladesh-locations-bn'
+import { formatNumber } from '@/i18n/format'
+import type { AppLocale } from '@/i18n/routing'
 import { BLOOD_GROUPS } from '@/lib/blood-groups'
 
 const FILTER_KEYS = ['bloodGroup', 'district', 'upazila'] as const
+type FilterKey = (typeof FILTER_KEYS)[number]
+
+type DonorSearchError =
+  | { kind: 'unsupportedParam'; key: string }
+  | { kind: 'duplicateKey'; field: FilterKey }
+  | { kind: 'invalidUrl' }
+  | { kind: 'api'; message: string | null }
 
 function formatSearchUrl(pathname: string, filters: DonorSearchFilters) {
   const params = new URLSearchParams()
@@ -76,15 +91,17 @@ export function DonorSearchPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const searchParamsKey = searchParams.toString()
+  const locale = useLocale() as AppLocale
+  const t = useTranslations('DonorSearch')
   const [bloodGroup, setBloodGroup] = useState('')
   const [district, setDistrict] = useState('')
   const [upazila, setUpazila] = useState('')
   const [hasSearched, setHasSearched] = useState(false)
   const [results, setResults] = useState<DonorSearchResult[]>([])
   const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<DonorSearchError | null>(null)
   const [canRetry, setCanRetry] = useState(false)
-  const [filterError, setFilterError] = useState<string | null>(null)
+  const [showFilterError, setShowFilterError] = useState(false)
   const [lastSearch, setLastSearch] = useState<DonorSearchFilters | null>(null)
   const [reloadTrigger, setReloadTrigger] = useState(0)
 
@@ -106,9 +123,9 @@ export function DonorSearchPage() {
       setUpazila('')
       setHasSearched(false)
       setResults([])
-      setError(`Unsupported search parameter: ${unsupportedKey}.`)
+      setError({ kind: 'unsupportedParam', key: unsupportedKey })
       setCanRetry(false)
-      setFilterError(null)
+      setShowFilterError(false)
       return
     }
 
@@ -120,9 +137,9 @@ export function DonorSearchPage() {
     if (duplicateKey) {
       setHasSearched(false)
       setResults([])
-      setError(`Use only one ${duplicateKey} value.`)
+      setError({ kind: 'duplicateKey', field: duplicateKey })
       setCanRetry(false)
-      setFilterError(null)
+      setShowFilterError(false)
       return
     }
 
@@ -162,12 +179,12 @@ export function DonorSearchPage() {
     setBloodGroup(bloodGroupIsValid ? rawFilters.bloodGroup : '')
     setDistrict(districtIsValid ? rawFilters.district : '')
     setUpazila(upazilaIsValid ? rawFilters.upazila : '')
-    setFilterError(null)
+    setShowFilterError(false)
 
     if (!bloodGroupIsValid || !districtIsValid || !upazilaIsValid) {
       setHasSearched(false)
       setResults([])
-      setError('The search URL contains an invalid blood group or location.')
+      setError({ kind: 'invalidUrl' })
       setCanRetry(false)
       return
     }
@@ -206,8 +223,8 @@ export function DonorSearchPage() {
         setResults([])
         setError(
           searchError instanceof DonorSearchApiError
-            ? searchError.message
-            : 'Donor search could not be completed. Please try again.',
+            ? { kind: 'api', message: searchError.message }
+            : { kind: 'api', message: null },
         )
         setCanRetry(true)
       })
@@ -223,7 +240,7 @@ export function DonorSearchPage() {
     setResults([])
     setError(null)
     setCanRetry(false)
-    setFilterError(null)
+    setShowFilterError(false)
   }
 
   function handleBloodGroupChange(value: string | null) {
@@ -251,7 +268,7 @@ export function DonorSearchPage() {
     }
 
     if (Object.keys(filters).length === 0) {
-      setFilterError('Choose at least one filter to search for donors.')
+      setShowFilterError(true)
       setHasSearched(false)
       setResults([])
       setError(null)
@@ -273,34 +290,46 @@ export function DonorSearchPage() {
     router.push(targetUrl, { scroll: false })
   }
 
+  function getErrorMessage(searchError: DonorSearchError): string {
+    switch (searchError.kind) {
+      case 'unsupportedParam':
+        return t('errorUnsupportedParam', { key: searchError.key })
+      case 'duplicateKey':
+        return t('errorDuplicateKey', { field: t(searchError.field) })
+      case 'invalidUrl':
+        return t('errorInvalidUrl')
+      case 'api':
+        return searchError.message ?? t('errorFallback')
+    }
+  }
+
   return (
     <HomepageMotion>
     <div className='mx-auto w-full max-w-6xl space-y-8'>
       <header className='home-reveal max-w-2xl'>
-        <p className='mb-2 text-sm font-semibold text-primary'>Community donor directory</p>
+        <p className='mb-2 text-sm font-semibold text-primary'>{t('eyebrow')}</p>
         <h1 className='font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl'>
-          Find a Blood Donor
+          {t('title')}
         </h1>
         <p className='mt-3 text-base leading-relaxed text-muted-foreground'>
-          Search active donor profiles by blood group and location. Donor email
-          addresses and account identifiers are not shown in results.
+          {t('description')}
         </p>
       </header>
 
       <Card className='home-reveal overflow-hidden border-border/80 bg-card shadow-sm'>
         <CardHeader className='border-b border-border/60 bg-muted/20 pb-5'>
           <CardTitle className='font-heading text-lg font-semibold'>
-            Search filters
+            {t('filtersTitle')}
           </CardTitle>
           <CardDescription>
-            Choose one or more filters, then search.
+            {t('filtersDescription')}
           </CardDescription>
         </CardHeader>
         <CardContent className='pt-6'>
           <form onSubmit={handleSubmit} className='space-y-5'>
             <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
               <div className='space-y-2'>
-                <Label htmlFor='donor-search-blood-group'>Blood group</Label>
+                <Label htmlFor='donor-search-blood-group'>{t('bloodGroup')}</Label>
                 <Select
                   value={bloodGroup}
                   onValueChange={handleBloodGroupChange}
@@ -309,10 +338,10 @@ export function DonorSearchPage() {
                     id='donor-search-blood-group'
                     className='min-h-11 w-full'
                   >
-                    <SelectValue placeholder='Any blood group' />
+                    <SelectValue placeholder={t('anyBloodGroup')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value='__any__'>Any blood group</SelectItem>
+                    <SelectItem value='__any__'>{t('anyBloodGroup')}</SelectItem>
                     {BLOOD_GROUPS.map((group) => (
                       <SelectItem key={group} value={group}>
                         {group}
@@ -323,19 +352,19 @@ export function DonorSearchPage() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='donor-search-district'>District</Label>
+                <Label htmlFor='donor-search-district'>{t('district')}</Label>
                 <Select value={district} onValueChange={handleDistrictChange}>
                   <SelectTrigger
                     id='donor-search-district'
                     className='min-h-11 w-full'
                   >
-                    <SelectValue placeholder='Any district' />
+                    <SelectValue placeholder={t('anyDistrict')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value='__any__'>Any district</SelectItem>
+                    <SelectItem value='__any__'>{t('anyDistrict')}</SelectItem>
                     {BANGLADESH_DISTRICTS.map((item) => (
                       <SelectItem key={item.name} value={item.name}>
-                        {item.name}
+                        {getDistrictDisplayName(item.name, locale)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -343,7 +372,7 @@ export function DonorSearchPage() {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='donor-search-upazila'>Upazila</Label>
+                <Label htmlFor='donor-search-upazila'>{t('upazila')}</Label>
                 <Select
                   value={upazila}
                   onValueChange={handleUpazilaChange}
@@ -355,15 +384,15 @@ export function DonorSearchPage() {
                   >
                     <SelectValue
                       placeholder={
-                        district ? 'Any upazila' : 'Select a district first'
+                        district ? t('anyUpazila') : t('selectDistrictFirst')
                       }
                     />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value='__any__'>Any upazila</SelectItem>
+                    <SelectItem value='__any__'>{t('anyUpazila')}</SelectItem>
                     {availableUpazilas.map((item) => (
                       <SelectItem key={item} value={item}>
-                        {item}
+                        {getUpazilaDisplayName(item, locale)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -371,9 +400,9 @@ export function DonorSearchPage() {
               </div>
             </div>
 
-            {filterError && (
+            {showFilterError && (
               <p role='alert' className='text-sm text-destructive'>
-                {filterError}
+                {t('chooseFilterError')}
               </p>
             )}
 
@@ -386,7 +415,7 @@ export function DonorSearchPage() {
                 aria-busy={isLoading}
               >
                 <Search className='size-4' aria-hidden='true' />
-                {isLoading ? 'Searching…' : 'Search Donors'}
+                {isLoading ? t('searching') : t('search')}
               </Button>
             </div>
           </form>
@@ -403,11 +432,13 @@ export function DonorSearchPage() {
             id='donor-results-title'
             className='font-heading text-xl font-semibold text-foreground'
           >
-            Donor Results
+            {t('resultsTitle')}
           </h2>
           {hasSearched && !isLoading && !error && (
             <p className='mt-1 text-sm text-muted-foreground'>
-              {results.length} {results.length === 1 ? 'donor' : 'donors'} found
+              {t(results.length === 1 ? 'resultCountOne' : 'resultCountOther', {
+                count: formatNumber(results.length, locale),
+              })}
             </p>
           )}
         </div>
@@ -415,7 +446,7 @@ export function DonorSearchPage() {
         {isLoading ? (
           <div
             role='status'
-            aria-label='Searching donors'
+            aria-label={t('searchingAria')}
             className='home-reveal-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
           >
             {[0, 1, 2].map((item) => (
@@ -433,7 +464,7 @@ export function DonorSearchPage() {
             role='alert'
             className='home-reveal rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive'
           >
-            <p>{error}</p>
+            <p>{getErrorMessage(error)}</p>
             {canRetry && lastSearch && (
               <Button
                 type='button'
@@ -442,7 +473,7 @@ export function DonorSearchPage() {
                 className='home-hover-button mt-3'
                 onClick={() => setReloadTrigger((trigger) => trigger + 1)}
               >
-                Try again
+                {t('tryAgain')}
               </Button>
             )}
           </div>
@@ -453,10 +484,10 @@ export function DonorSearchPage() {
               aria-hidden='true'
             />
             <p className='mt-3 font-medium text-foreground'>
-              Choose a filter to begin
+              {t('chooseFilterTitle')}
             </p>
             <p className='mt-1 text-sm text-muted-foreground'>
-              Donor results will appear after you select Search.
+              {t('chooseFilterDescription')}
             </p>
           </div>
         ) : results.length === 0 ? (
@@ -466,65 +497,79 @@ export function DonorSearchPage() {
               aria-hidden='true'
             />
             <p className='mt-3 font-medium text-foreground'>
-              No matching donors found
+              {t('noResultsTitle')}
             </p>
             <p className='mt-1 text-sm text-muted-foreground'>
-              Try another blood group or location.
+              {t('noResultsDescription')}
             </p>
           </div>
         ) : (
           <ul key={`${searchParamsKey}-${reloadTrigger}`} className='home-reveal-stagger grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3'>
-            {results.map((donor, index) => (
-              <li
-                key={`${donor.name}-${donor.bloodGroup}-${donor.district}-${donor.upazila}-${index}`}
-              >
-                <Card className='home-reveal home-hover-lift h-full border-border/80 bg-card shadow-none hover:border-primary/40'>
-                  <CardContent className='flex h-full flex-col gap-4 p-5'>
-                    <div className='flex items-center gap-3'>
-                      <div className='flex min-w-0 items-center gap-3'>
-                        <Avatar size='lg' className='size-14 shrink-0 ring-2 ring-primary/10'>
-                          <AvatarImage
-                            src={donor.avatar ?? undefined}
-                            alt={`${donor.name} profile`}
-                          />
-                          <AvatarFallback>
-                            {donor.name.slice(0, 1).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className='min-w-0'>
-                          <p className='truncate font-heading text-base font-semibold text-foreground'>
-                            {donor.name}
-                          </p>
-                          <p className='mt-1 text-xs text-muted-foreground'>
-                            Public donor profile
-                          </p>
+            {results.map((donor, index) => {
+              const location = getLocationDisplayName(
+                donor.upazila,
+                donor.district,
+                locale
+              )
+
+              return (
+                <li
+                  key={`${donor.name}-${donor.bloodGroup}-${donor.district}-${donor.upazila}-${index}`}
+                >
+                  <Card className='home-reveal home-hover-lift h-full border-border/80 bg-card shadow-none hover:border-primary/40'>
+                    <CardContent className='flex h-full flex-col gap-4 p-5'>
+                      <div className='flex items-center gap-3'>
+                        <div className='flex min-w-0 items-center gap-3'>
+                          <Avatar size='lg' className='size-14 shrink-0 ring-2 ring-primary/10'>
+                            <AvatarImage
+                              src={donor.avatar ?? undefined}
+                              alt={t('profileAlt', { name: donor.name })}
+                            />
+                            <AvatarFallback>
+                              {donor.name.slice(0, 1).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className='min-w-0'>
+                            <p className='truncate font-heading text-base font-semibold text-foreground'>
+                              {donor.name}
+                            </p>
+                            <p className='mt-1 text-xs text-muted-foreground'>
+                              {t('publicProfile')}
+                            </p>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    {donor.bloodGroup && (
-                      <div className='flex items-center justify-between rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5'>
-                        <span className='text-xs font-medium text-muted-foreground'>Blood group</span>
-                        <BloodGroupChip value={donor.bloodGroup} className='px-3 py-1 text-sm' />
+                      {donor.bloodGroup && (
+                        <div className='flex items-center justify-between rounded-xl border border-primary/15 bg-primary/5 px-3 py-2.5'>
+                          <span className='text-xs font-medium text-muted-foreground'>
+                            {t('bloodGroup')}
+                          </span>
+                          <BloodGroupChip
+                            value={donor.bloodGroup}
+                            locale={locale}
+                            className='px-3 py-1 text-sm'
+                          />
+                        </div>
+                      )}
+                      {location && (
+                        <div className='flex items-start gap-2 text-sm text-muted-foreground'>
+                          <MapPin className='mt-0.5 size-4 shrink-0 text-primary' aria-hidden='true' />
+                          <span>{location}</span>
+                        </div>
+                      )}
+                      <div className='mt-auto border-t border-border/60 pt-4'>
+                        <Link
+                          href={donorDetailsHref(donor, lastSearch ?? {})}
+                          className={cn(buttonVariants({ variant: 'outline' }), 'home-hover-button w-full justify-center gap-2 border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground py-4.5')}
+                        >
+                          {t('viewDetails')} <ArrowRight className='size-4' aria-hidden='true' />
+                        </Link>
                       </div>
-                    )}
-                    {(donor.upazila || donor.district) && (
-                      <div className='flex items-start gap-2 text-sm text-muted-foreground'>
-                        <MapPin className='mt-0.5 size-4 shrink-0 text-primary' aria-hidden='true' />
-                        <span>{[donor.upazila, donor.district].filter(Boolean).join(', ')}</span>
-                      </div>
-                    )}
-                    <div className='mt-auto border-t border-border/60 pt-4'>
-                      <Link
-                        href={donorDetailsHref(donor, lastSearch ?? {})}
-                        className={cn(buttonVariants({ variant: 'outline' }), 'home-hover-button w-full justify-center gap-2 border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground py-4.5')}
-                      >
-                        View Details <ArrowRight className='size-4' aria-hidden='true' />
-                      </Link>
-                    </div>
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
+                    </CardContent>
+                  </Card>
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>

@@ -1,7 +1,8 @@
-﻿'use client'
+'use client'
 
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+
+import { Link, usePathname } from '@/i18n/navigation'
 import { Droplet, House, LayoutDashboard, LogOut, User, UserPlus, Users } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
@@ -11,6 +12,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
+import { LanguageSwitcher } from '@/components/shared/language-switcher'
 import { RoktoBondhuBrand } from '@/features/auth/components/rokto-bondhu-brand'
 import { cn } from '@/lib/utils'
 import { NAV_LINKS, isActivePath } from './nav-config'
@@ -41,6 +43,7 @@ export function MobileMenu({
   onLogout,
 }: MobileMenuProps) {
   const pathname = usePathname()
+  const t = useTranslations('Navigation')
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -51,9 +54,9 @@ export function MobileMenu({
           </SheetTitle>
         </SheetHeader>
 
-        <div className='flex min-h-0 flex-1 flex-col px-5 py-5'>
-          <nav aria-label='Mobile primary' className='flex flex-col gap-1'>
-            {NAV_LINKS.map(({ href, label }) => {
+        <div className='flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-5'>
+          <nav aria-label={t('mobilePrimary')} className='flex flex-col gap-1'>
+            {NAV_LINKS.map(({ href, labelKey }) => {
               const active = isActivePath(pathname, href)
               const Icon = ICONS[href]
               return (
@@ -74,13 +77,18 @@ export function MobileMenu({
                     aria-hidden='true'
                     strokeWidth={1.8}
                   />
-                  <span>{label}</span>
+                  <span>{t(labelKey)}</span>
                 </Link>
               )
             })}
           </nav>
 
-          <div className='mt-auto border-t border-border/60 pt-4'>
+          <div className='mt-auto space-y-4 border-t border-border/60 pt-4'>
+            <LanguageSwitcher
+              className='w-full'
+              onLocaleChange={() => onOpenChange(false)}
+            />
+
             {isLoading ? null : isAuthenticated ? (
               <div className='flex flex-col gap-1'>
                 <div className='flex items-center gap-3 px-1 pb-2'>
@@ -96,7 +104,7 @@ export function MobileMenu({
                   className='flex items-center gap-3 rounded-md px-3 py-2.5 font-heading text-sm font-medium text-foreground/85 transition-colors hover:bg-muted hover:text-primary'
                 >
                   <LayoutDashboard className='size-[18px]' aria-hidden='true' />
-                  Dashboard
+                  {t('dashboard')}
                 </Link>
                 <button
                   type='button'
@@ -107,7 +115,7 @@ export function MobileMenu({
                   className='flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-left font-heading text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
                 >
                   <LogOut className='size-[18px]' aria-hidden='true' />
-                  Logout
+                  {t('logout')}
                 </button>
               </div>
             ) : (
@@ -118,7 +126,7 @@ export function MobileMenu({
                   render={<Link href='/login' onClick={() => onOpenChange(false)} />}
                   className='h-10 w-full rounded-md border-border bg-background font-heading font-medium text-primary hover:bg-primary/5 hover:text-primary dark:bg-transparent'
                 >
-                  Login
+                  {t('login')}
                 </Button>
                 <Button
                   nativeButton={false}
@@ -126,7 +134,7 @@ export function MobileMenu({
                   className='h-10 w-full rounded-md font-heading font-medium shadow-none'
                 >
                   <UserPlus className='size-4' aria-hidden='true' />
-                  Register
+                  {t('register')}
                 </Button>
               </div>
             )}

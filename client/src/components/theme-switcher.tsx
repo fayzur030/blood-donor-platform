@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import { useSyncExternalStore } from 'react'
+import { useTranslations } from 'next-intl'
 import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 
@@ -16,9 +17,9 @@ import {
 import { cn } from '@/lib/utils'
 
 const THEME_OPTIONS = [
-  { value: 'light', label: 'Light', icon: SunIcon },
-  { value: 'dark', label: 'Dark', icon: MoonIcon },
-  { value: 'system', label: 'System', icon: MonitorIcon },
+  { value: 'light', labelKey: 'light', icon: SunIcon },
+  { value: 'dark', labelKey: 'dark', icon: MoonIcon },
+  { value: 'system', labelKey: 'system', icon: MonitorIcon },
 ] as const
 
 type ThemeMode = (typeof THEME_OPTIONS)[number]['value']
@@ -36,6 +37,7 @@ type ThemeSwitcherProps = {
 }
 
 export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
+  const t = useTranslations('Theme')
   const mounted = useHasHydrated()
   const { theme, setTheme } = useTheme()
 
@@ -51,7 +53,7 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
           <Button
             variant='outline'
             size='icon'
-            aria-label='Change theme'
+            aria-label={t('change')}
             className={cn('size-10', className)}
           />
         }
@@ -61,7 +63,9 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align='end' className='w-36'>
-        <div className='px-2 py-1.5 text-sm font-semibold'>Appearance</div>
+        <div className='px-2 py-1.5 text-sm font-semibold'>
+          {t('appearance')}
+        </div>
 
         <DropdownMenuSeparator />
 
@@ -69,10 +73,10 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
           value={mounted ? currentTheme : undefined}
           onValueChange={(value) => setTheme(String(value))}
         >
-          {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+          {THEME_OPTIONS.map(({ value, labelKey, icon: Icon }) => (
             <DropdownMenuRadioItem key={value} value={value}>
               <Icon aria-hidden='true' />
-              {label}
+              {t(labelKey)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

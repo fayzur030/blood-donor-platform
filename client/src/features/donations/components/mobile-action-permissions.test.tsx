@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import AllUsersPage from '@/app/dashboard/all-users/page'
+import AllUsersPage from '@/app/[locale]/dashboard/all-users/page'
 import type { ManagedUserItem } from '@/types/admin'
 import { RequestWorkQueue } from './request-work-queue'
 import type { Pagination } from '@/types/api'
@@ -30,7 +30,8 @@ const {
   mockDeleteDonationRequest: vi.fn(),
 }))
 
-vi.mock('next/navigation', () => ({
+vi.mock('@/i18n/navigation', () => ({
+  usePathname: () => '/dashboard/all-users',
   useRouter: () => ({ replace: mockReplace, refresh: mockRefresh }),
 }))
 

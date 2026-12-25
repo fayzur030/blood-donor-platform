@@ -1,0 +1,465 @@
+{
+  "Common": {
+    "actions": {
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "search": "Search",
+      "back": "Back"
+    },
+    "brand": {
+      "tagline": "Give Blood. Save Lives.",
+      "homeAria": "RoktoBondhu home"
+    },
+    "loading": {
+      "default": "Loading...",
+      "pleaseWait": "Please wait..."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "network": "A network error occurred. Please check your connection and try again.",
+      "notFound": "The requested information could not be found.",
+      "unauthorized": "You are not authorized to perform this action."
+    },
+    "empty": {
+      "default": "No results found.",
+      "noData": "No data is available."
+    },
+    "success": {
+      "saved": "Saved successfully.",
+      "created": "Created successfully.",
+      "updated": "Updated successfully.",
+      "deleted": "Deleted successfully."
+    }
+  },
+  "Navigation": {
+    "home": "Home",
+    "findDonor": "Find a Donor",
+    "bloodRequests": "Blood Requests",
+    "bloodDonationRequests": "Blood Donation Requests",
+    "dashboard": "Dashboard",
+    "profile": "Profile",
+    "login": "Login",
+    "register": "Register",
+    "logout": "Logout",
+    "quickLinks": "Quick Links",
+    "contact": "Contact",
+    "skipToContent": "Skip to main content",
+    "primary": "Primary",
+    "mobilePrimary": "Mobile primary",
+    "openMenu": "Open menu",
+    "accountMenu": "Open account menu for {name}",
+    "accountFallback": "Account",
+    "logoutError": "Unable to log out. Please try again.",
+    "logoutSuccess": "You have been logged out.",
+    "socialMedia": "Social media",
+    "topBarTagline": "Donate Blood, Save Lives"
+  },
+  "Theme": {
+    "change": "Change theme",
+    "appearance": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "Auth": {
+    "login": {
+      "title": "Welcome Back",
+      "subtitle": "Sign in to your account to continue",
+      "submit": "Login",
+      "submitLoading": "Signing in...",
+      "rememberMe": "Remember me",
+      "forgotPassword": "Forgot password?",
+      "noAccount": "Don't have an account?",
+      "registerLink": "Register",
+      "welcomeSuccess": "Welcome back!",
+      "welcomeSuccessWithName": "Welcome back, {name}!"
+    },
+    "register": {
+      "title": "Create an Account",
+      "subtitle": "Join as a donor and save lives",
+      "submit": "Register",
+      "submitLoading": "Registering...",
+      "alreadyHaveAccount": "Already have an account?",
+      "loginLink": "Login",
+      "success": "Account created successfully.",
+      "failure": "Registration could not be completed."
+    },
+    "placeholders": {
+      "email": "Enter your email",
+      "password": "Enter your password",
+      "fullName": "Full Name",
+      "emailAddress": "Email Address",
+      "bloodGroup": "Select Blood Group",
+      "district": "Select District",
+      "upazila": "Select Upazila",
+      "passwordCreate": "Password",
+      "confirmPassword": "Confirm Password"
+    },
+    "passwordToggle": {
+      "show": "Show {field}",
+      "hide": "Hide {field}",
+      "password": "password",
+      "confirmPassword": "confirm password"
+    },
+    "registerAvatar": {
+      "previewAlt": "Selected avatar preview",
+      "preview": "Preview",
+      "clickToUpload": "Click to upload",
+      "orDragAndDrop": "or drag and drop",
+      "remove": "Remove"
+    },
+    "validation": {
+      "emailRequired": "Email address is required.",
+      "emailInvalid": "Enter a valid email address.",
+      "passwordRequired": "Password is required.",
+      "fullNameRequired": "Full name is required.",
+      "bloodGroupRequired": "Select your blood group.",
+      "districtRequired": "Select your district.",
+      "upazilaRequired": "Select your upazila.",
+      "passwordMin": "Password must be at least 8 characters.",
+      "confirmPasswordRequired": "Please confirm your password.",
+      "passwordMismatch": "Passwords do not match.",
+      "avatarRequired": "Please upload an avatar image.",
+      "avatarType": "Please choose a JPG, PNG, or WEBP image.",
+      "avatarSize": "Image size must be {max} or less."
+    },
+    "errors": {
+      "loginFailed": "Unable to sign in. Please try again.",
+      "registerFailed": "Unable to create your account. Please try again.",
+      "sessionCheckFailed": "Unable to verify your session. Please try again."
+    }
+  },
+  "Dashboard": {
+    "title": "Dashboard",
+    "home": "Dashboard Home",
+    "welcome": "Welcome back, {name}",
+    "myDonationRequests": "My Donation Requests",
+    "createDonationRequest": "Create Donation Request",
+    "allDonationRequests": "All Blood Donation Requests",
+    "allUsers": "All Users",
+    "funding": "Funding",
+    "fundingHistory": "Funding History",
+    "profile": "Profile",
+    "roles": {
+      "donor": "Donor",
+      "volunteer": "Volunteer",
+      "admin": "Admin"
+    }
+  },
+  "Forms": {
+    "labels": {
+      "name": "Name",
+      "fullName": "Full Name",
+      "email": "Email Address",
+      "password": "Password",
+      "confirmPassword": "Confirm Password",
+      "phone": "Phone Number",
+      "avatar": "Profile Photo",
+      "bloodGroup": "Blood Group",
+      "district": "District",
+      "upazila": "Upazila",
+      "role": "Role",
+      "status": "Status",
+      "date": "Date",
+      "time": "Time",
+      "recipientName": "Recipient Name",
+      "hospitalName": "Hospital Name",
+      "fullAddress": "Full Address",
+      "message": "Message",
+      "amount": "Amount",
+      "reason": "Reason"
+    },
+    "validation": {
+      "required": "{field} is required.",
+      "invalidEmail": "Please enter a valid email address.",
+      "passwordMinLength": "Password must be at least {min} characters long.",
+      "passwordMismatch": "Passwords do not match.",
+      "invalidBloodGroup": "Please select a valid blood group.",
+      "invalidDistrict": "Please select a valid district.",
+      "invalidUpazila": "Please select a valid upazila.",
+      "invalidDate": "Please enter a valid date.",
+      "invalidAmount": "Please enter a valid amount.",
+      "tooLong": "{field} must not exceed {max} characters."
+    }
+  },
+  "Status": {
+    "user": {
+      "active": "Active",
+      "blocked": "Blocked"
+    },
+    "donationRequest": {
+      "pending": "Pending",
+      "inprogress": "In Progress",
+      "done": "Completed",
+      "canceled": "Canceled"
+    },
+    "funding": {
+      "pending": "Pending",
+      "completed": "Completed",
+      "canceled": "Canceled",
+      "failed": "Failed"
+    }
+  },
+  "Home": {
+    "hero": {
+      "eyebrow": "Give blood. Be there when it matters.",
+      "titleLine1": "Donate Blood,",
+      "titleLine2": "Save Lives.",
+      "description": "A single donation can make a world of difference. Join our blood donation community and help those in need. Together, we can build a healthier, kindler and more compassionate society.",
+      "findDonors": "Find Blood Donors",
+      "becomeDonor": "Become a Donor",
+      "imageAlt": "A donor gives blood as collection tubing carries blood into a donation bag."
+    },
+    "marquee": {
+      "title": "Blood donation in short",
+      "phraseOne": "One donation can save up to 3 lives",
+      "phraseTwo": "Donate safely every 4 months",
+      "phraseThree": "24/7 volunteer blood donor network",
+      "phraseFour": "Find donors by blood group & district",
+      "phraseFive": "Be someone's hero today"
+    },
+    "featured": {
+      "title": "Featured",
+      "description": "Find donors, browse current requests, or join the donor community.",
+      "findTitle": "Find a blood donor",
+      "findDescription": "Search active donor profiles by blood group and location.",
+      "findAction": "Search donors",
+      "requestsTitle": "Browse blood requests",
+      "requestsDescription": "See pending requests and the details people have shared.",
+      "requestsAction": "View requests",
+      "joinTitle": "Join the donor community",
+      "joinDescription": "Create a donor account and make your profile searchable.",
+      "joinAction": "Become a donor"
+    },
+    "publicRequests": {
+      "title": "People who need a donor",
+      "description": "Current pending requests from across the community.",
+      "browseAll": "Browse all requests",
+      "loading": "Loading pending requests…",
+      "error": "Pending requests are unavailable right now. Please browse all requests to try again.",
+      "empty": "There are no pending requests at the moment."
+    },
+    "commitment": {
+      "title": "Donors who go the extra distance",
+      "superDonorTitle": "Super Donor",
+      "superDonorBody": "A blood donor who is ready to donate even in the dead of night—whether it is 12:00 AM or 3:00 AM—and of course, during the day. Those who stand ready to donate blood 24 hours a day are our true Super Donors.",
+      "braveDonorTitle": "Brave Donor",
+      "braveDonorBody": "A blood donor who is willing to travel to any corner of the country for a patient in critical need—whether 10 miles or 1,000 miles away. From one district to another, to familiar or unfamiliar places, their courage and determination know no distance. For someone driven to save a life, no distance is ever truly far.",
+      "imageAlt": "A blood donor resting on a medical chair while blood travels through tubing into a collection bag.",
+      "headlineLine1": "If two blood donors are ready ahead of time…",
+      "headlineLine2": "An expectant mother’s life stays protected…",
+      "paragraphOne": "An expectant mother may need blood during delivery—and this is something you already know 9 months in advance. So take the time to find and arrange 2 blood donors well before the due date.",
+      "paragraphTwo": "Ask close friends and trusted donors to stay on standby so that in the event of any complication during pregnancy or delivery, they are the first to step forward."
+    },
+    "why": {
+      "title": "Why Donate Blood?",
+      "subtitle": "Every donation makes a real difference",
+      "saveLivesTitle": "Save Lives",
+      "saveLivesBody": "One donation can save up to three lives. Your contribution directly impacts patients in need.",
+      "alwaysNeededTitle": "Always Needed",
+      "alwaysNeededBody": "Blood cannot be manufactured. Regular donations ensure hospitals have emergency supply.",
+      "communityTitle": "Build Community",
+      "communityBody": "Join a network of compassionate donors. Be part of something bigger than yourself.",
+      "healthTitle": "Health Benefits",
+      "healthBody": "Regular donation can improve cardiovascular health and provide free health screenings."
+    },
+    "facts": {
+      "titleSr": "Blood donation facts at a glance",
+      "readMore": "Read More",
+      "whyTitle": "Why Donate Blood?",
+      "whyPointOne": "First and foremost, your donated blood can save a human life—there is no greater reason to donate.",
+      "whyPointTwo": "One day, in your own moment of need or emergency, someone else may step forward for you.",
+      "whyPointThree": "Regular blood donation significantly lowers the risk of heart disease and heart attacks.",
+      "bloodDrawAlt": "A healthcare professional in white gloves steadying a donor’s arm while a needle draws blood into tubing.",
+      "whoTitle": "Who Can Donate Blood?",
+      "whoPointOne": "Any healthy individual between the ages of 18 and 60 can donate blood.",
+      "whoPointTwo": "Donors must be physically and mentally healthy and free from contagious illnesses.",
+      "whoPointThree": "Your body weight must be at least 50 kg (110 lbs) or more.",
+      "whoPointFour": "You can safely donate blood once every 4 months.",
+      "heartInHandsAlt": "A gloved hand passing a small red heart into a donor’s open palms.",
+      "mythsTitle": "Common Misconceptions",
+      "mythsPointOne": "Donating blood is not painful at all—you only feel a brief, minor pinch when the needle is inserted.",
+      "mythsPointTwo": "Donating blood weakens your health—this is a myth. In fact, it reduces heart disease risk and prevents excess iron buildup in the body.",
+      "mythsPointThree": "People with diabetes cannot donate blood—this is also a myth, provided they are cleared during health screening…",
+      "bloodBagsAlt": "Labeled blood donation bags filled with blood and arranged with their tubing on a white surface."
+    },
+    "how": {
+      "title": "How It Works",
+      "description": "Your journey to saving lives starts with a few simple steps.",
+      "stepsAria": "Donation journey steps",
+      "stepIndicator": "Step {current} of {total}",
+      "createTitle": "Create Your Account",
+      "createDescription": "Join RoktoBondhu by creating your donor account and providing your basic information.",
+      "findTitle": "Find a Donation Request",
+      "findDescription": "Explore blood donation requests and find someone who needs your blood group.",
+      "connectTitle": "Connect & Confirm",
+      "connectDescription": "Review the request details and coordinate with the requester to confirm your donation.",
+      "donateTitle": "Donate & Save Lives",
+      "donateDescription": "Visit the agreed donation center, donate blood, and make a real difference."
+    }
+  },
+  "DonorSearch": {
+    "eyebrow": "Community donor directory",
+    "title": "Find a Blood Donor",
+    "description": "Search active donor profiles by blood group and location. Donor email addresses and account identifiers are not shown in results.",
+    "filtersTitle": "Search filters",
+    "filtersDescription": "Choose one or more filters, then search.",
+    "bloodGroup": "Blood group",
+    "district": "District",
+    "upazila": "Upazila",
+    "anyBloodGroup": "Any blood group",
+    "anyDistrict": "Any district",
+    "anyUpazila": "Any upazila",
+    "selectDistrictFirst": "Select a district first",
+    "chooseFilterError": "Choose at least one filter to search for donors.",
+    "search": "Search Donors",
+    "searching": "Searching…",
+    "resultsTitle": "Donor Results",
+    "resultCountOne": "{count} donor found",
+    "resultCountOther": "{count} donors found",
+    "searchingAria": "Searching donors",
+    "errorUnsupportedParam": "Unsupported search parameter: {key}.",
+    "errorDuplicateKey": "Use only one {field} value.",
+    "errorInvalidUrl": "The search URL contains an invalid blood group or location.",
+    "errorFallback": "Donor search could not be completed. Please try again.",
+    "tryAgain": "Try again",
+    "chooseFilterTitle": "Choose a filter to begin",
+    "chooseFilterDescription": "Donor results will appear after you select Search.",
+    "noResultsTitle": "No matching donors found",
+    "noResultsDescription": "Try another blood group or location.",
+    "publicProfile": "Public donor profile",
+    "viewDetails": "View Details",
+    "profileAlt": "{name} profile"
+  },
+  "DonorDetails": {
+    "backToSearch": "Back to search",
+    "profileAlt": "{name} profile",
+    "badge": "Donor profile",
+    "publicInfo": "Public information",
+    "publicInfoDescription": "Information shared to help people find a donor nearby.",
+    "name": "Name",
+    "bloodGroup": "Blood group",
+    "district": "District",
+    "upazila": "Upazila",
+    "actionAria": "Donor search action",
+    "matchTitle": "Find a suitable match",
+    "matchDescription": "Use the search filters to compare available donor profiles by blood group and location.",
+    "backAction": "Back to search",
+    "unavailableTitle": "Donor details unavailable",
+    "unavailableDescription": "Open a donor profile from the search results to view its public information.",
+    "findDonor": "Find a donor"
+  },
+  "DonationRequests": {
+    "title": "Blood Donation Requests",
+    "description": "Only Pending blood donation requests are shown here. Open a request to view its details and confirm your interest in donating.",
+    "loadingAria": "Loading pending donation requests",
+    "errorTitle": "Could not load donation requests",
+    "errorFallback": "Pending donation requests could not be loaded. Please try again.",
+    "tryAgain": "Try Again",
+    "emptyTitle": "No pending donation requests",
+    "emptyDescription": "There are currently no pending blood donation requests. You can create a request or search for donors instead.",
+    "createRequest": "Create a Request",
+    "searchDonors": "Search Donors",
+    "showingOne": "Showing {start}–{end} of {total} request",
+    "showingOther": "Showing {start}–{end} of {total} requests",
+    "previous": "Previous",
+    "pageOf": "Page {page} of {totalPages}",
+    "next": "Next",
+    "card": {
+      "donationDate": "Donation date",
+      "donationTime": "Donation time",
+      "viewDetails": "View Details"
+    }
+  },
+  "DonationRequestDetails": {
+    "loading": "Loading request details…",
+    "loadingAria": "Loading donation request details",
+    "notFound": "Donation request not found.",
+    "errorFallback": "The donation request could not be loaded. Please try again.",
+    "backToRequests": "Back to Requests",
+    "errorTitle": "Could not load donation request",
+    "errorDescription": "The donation request could not be loaded.",
+    "tryAgain": "Try Again",
+    "eyebrow": "Donation request",
+    "title": "Help {name}",
+    "intro": "Review the request details and confirm your interest in donating blood.",
+    "infoTitle": "Request information",
+    "infoDescription": "The details you need to plan your donation.",
+    "recipientName": "Recipient name",
+    "hospitalName": "Hospital name",
+    "donationDate": "Donation date",
+    "donationTime": "Donation time",
+    "location": "Location",
+    "fullAddress": "Full address",
+    "requester": "Requester",
+    "confirmedDonor": "Confirmed donor",
+    "requestMessage": "Request message",
+    "actionAria": "Donation action",
+    "summaryTitle": "Donation summary",
+    "bloodGroup": "Blood group",
+    "status": "Status",
+    "inprogressNotice": "A donor has confirmed this request. The requester can mark it as Done or Cancel from their donation requests.",
+    "readyToHelp": "Ready to help? Review your donor details and confirm your interest.",
+    "donate": "Donate",
+    "availabilityNote": "Donation availability depends on the request status and your account role.",
+    "dialogTitle": "Confirm Donation",
+    "dialogDescription": "Review your donor information and the request summary before confirming.",
+    "donorName": "Donor Name",
+    "donorEmail": "Donor Email",
+    "requestSummary": "Request Summary",
+    "dateAtTime": "{date} at {time}",
+    "confirming": "Confirming...",
+    "confirmDonation": "Confirm Donation",
+    "successToast": "Your donation interest has been confirmed. The request is now in progress.",
+    "errorToast": "Your donation interest could not be confirmed. Please try again."
+  },
+  "Footer": {
+    "description": "Connecting blood donors with people in need. Together, we can make every donation count and save lives.",
+    "socialMedia": "Social media",
+    "quickLinks": "Quick Links",
+    "helpfulResources": "Helpful Resources",
+    "getInvolved": "Get Involved",
+    "whyDonate": "Why Donate Blood?",
+    "whoCanDonate": "Who Can Donate Blood?",
+    "myths": "Blood Donation Myths",
+    "becomeDonor": "Become a Donor",
+    "giveFund": "Give Fund",
+    "contact": "Contact",
+    "ctaTitle": "Be Someone’s Reason to Smile.",
+    "ctaDescription": "Your small act of kindness can make a big difference. Join RoktoBondhu and help save lives.",
+    "ctaButton": "Become a Donor",
+    "copyright": "© 2026 RoktoBondhu. All rights reserved.",
+    "madeWith": "Made with care to connect lives and save lives."
+  },
+  "LanguageSwitcher": {
+    "label": "Language",
+    "triggerLabel": "Change language. Current language: {language}"
+  },
+  "Metadata": {
+    "site": {
+      "description": "RoktoBondhu helps people find blood donors and coordinate donation requests to support timely, life-saving care.",
+      "socialDescription": "Find blood donors and coordinate donation requests with RoktoBondhu."
+    },
+    "login": {
+      "title": "Login",
+      "description": "Sign in to your account to manage donation requests, connect with donors, and help save lives."
+    },
+    "register": {
+      "title": "Create Account",
+      "description": "Register as a blood donor to connect with people in need and support life-saving donation requests."
+    },
+    "notFound": {
+      "title": "Page Not Found",
+      "description": "The page you are looking for could not be found."
+    }
+  },
+  "NotFound": {
+    "eyebrow": "We couldn't find that page",
+    "title": "Oops! Page Not Found",
+    "description": "The page you're looking for doesn't exist or may have been moved.",
+    "backHome": "Back to Home",
+    "exploreRequests": "Explore Blood Requests"
+  }
+}

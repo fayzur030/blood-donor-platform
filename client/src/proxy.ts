@@ -1,6 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import createMiddleware from 'next-intl/middleware'
 
 import { API_BASE_URL } from '@/config/env'
+import {
+  collapseLeadingLocalePrefixes,
+  splitLocaleFromPathname,
+} from '@/i18n/redirects'
+import { routing } from '@/i18n/routing'
+
+const handleI18nRouting = createMiddleware(routing)
 
 const SESSION_COOKIE_NAMES = [
   'better-auth.session_token',
@@ -36,30 +44,67 @@ async function hasValidSession(request: NextRequest) {
   }
 }
 
+function redirectWithI18nCookies(
+  url: URL,
+  i18nResponse: NextResponse
+): NextResponse {
+  const response = NextResponse.redirect(url)
+
+  for (const cookie of i18nResponse.headers.getSetCookie()) {
+    response.headers.append('set-cookie', cookie)
+  }
+
+  return response
+}
+
 export async function proxy(request: NextRequest) {
-  const pathname = request.nextUrl.pathname
+  const i18nResponse = handleI18nRouting(request)
+  const { locale } = splitLocaleFromPathname(request.nextUrl.pathname)
+
+  // next-intl handles the locale redirect or rewrite for unprefixed paths.
+  if (!locale) {
+    return i18nResponse
+  }
+
+  const pathname = collapseLeadingLocalePrefixes(request.nextUrl.pathname)
+
+  if (pathname !== splitLocaleFromPathname(request.nextUrl.pathname).pathname) {
+    const canonicalPath = pathname === '/' ? `/${locale}` : `/${locale}${pathname}`
+    return redirectWithI18nCookies(
+      new URL(`${canonicalPath}${request.nextUrl.search}`, request.url),
+      i18nResponse
+    )
+  }
+
   const isAuthPage = pathname === '/login' || pathname === '/register'
 
   if (isAuthPage && hasSessionCookie(request)) {
     if (await hasValidSession(request)) {
-      return NextResponse.redirect(new URL('/dashboard', request.url))
+      return redirectWithI18nCookies(
+        new URL(`/${locale}/dashboard`, request.url),
+        i18nResponse
+      )
     }
 
-    return NextResponse.next()
+    return i18nResponse
   }
 
-  if (pathname.startsWith('/dashboard') && !hasSessionCookie(request)) {
-    const loginUrl = new URL('/login', request.url)
+  const isDashboardPage =
+    pathname === '/dashboard' || pathname.startsWith('/dashboard/')
+
+  if (isDashboardPage && !hasSessionCookie(request)) {
+    const loginUrl = new URL(`/${locale}/login`, request.url)
     loginUrl.searchParams.set(
       'redirectTo',
       `${pathname}${request.nextUrl.search}`
     )
-    return NextResponse.redirect(loginUrl)
+
+    return redirectWithI18nCookies(loginUrl, i18nResponse)
   }
 
-  return NextResponse.next()
+  return i18nResponse
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/login', '/register'],
+  matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
 }

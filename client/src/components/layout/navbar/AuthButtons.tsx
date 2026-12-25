@@ -1,6 +1,8 @@
-﻿'use client'
+'use client'
 
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+
+import { Link } from '@/i18n/navigation'
 import { LayoutDashboard, LogOut, User, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -36,6 +38,8 @@ export function AuthButtons({
   className,
   fullWidth = false,
 }: AuthButtonsProps) {
+  const t = useTranslations('Navigation')
+
   if (isLoading)
     return <div className={cn('h-10 w-24', className)} aria-hidden='true' />
 
@@ -48,7 +52,7 @@ export function AuthButtons({
               <Button
                 variant='ghost'
                 className='size-11 rounded-full p-0'
-                aria-label={`Open account menu for ${userName}`}
+                aria-label={t('accountMenu', { name: userName })}
               />
             }
           >
@@ -81,12 +85,12 @@ export function AuthButtons({
             <DropdownMenuSeparator />
             <DropdownMenuItem render={<Link href='/dashboard' />}>
               <LayoutDashboard aria-hidden='true' />
-              Dashboard
+              {t('dashboard')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant='destructive' onClick={onLogout}>
               <LogOut aria-hidden='true' />
-              Logout
+              {t('logout')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -111,7 +115,7 @@ export function AuthButtons({
           fullWidth && 'min-w-0 flex-1'
         )}
       >
-        Login
+        {t('login')}
       </Button>
       <Button
         nativeButton={false}
@@ -122,7 +126,7 @@ export function AuthButtons({
         )}
       >
         <UserPlus className='size-4' aria-hidden='true' />
-        Register
+        {t('register')}
       </Button>
     </div>
   )

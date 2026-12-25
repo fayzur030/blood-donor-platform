@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from '@/i18n/navigation'
 import {
   AlertCircle,
   LoaderCircle,
@@ -24,6 +24,7 @@ export default function RoleGuard({
   children,
 }: RoleGuardProps) {
   const router = useRouter()
+  const pathname = usePathname()
   const { role, isAuthenticated, isLoading, handleLogout } = useDashboard()
   const hasAllowedRole =
     isAuthenticated && role !== null && allowedRoles.includes(role)
@@ -33,7 +34,7 @@ export default function RoleGuard({
     if (isLoading) return
 
     if (!isAuthenticated) {
-      const requestedUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
+      const requestedUrl = `${pathname}${window.location.search}${window.location.hash}`
       router.replace(`/login?redirectTo=${encodeURIComponent(requestedUrl)}`)
       return
     }
@@ -41,7 +42,7 @@ export default function RoleGuard({
     if (role !== null && !allowedRoles.includes(role)) {
       router.replace('/dashboard')
     }
-  }, [allowedRoles, isAuthenticated, isLoading, role, router])
+  }, [allowedRoles, isAuthenticated, isLoading, pathname, role, router])
 
   if (isLoading) {
     return (

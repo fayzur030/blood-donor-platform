@@ -115,8 +115,10 @@ const REQUEST_STATUS_STYLES: Record<
 
 export function RequestStatusBadge({
   status,
+  label,
 }: {
   status: DonationRequestStatus
+  label?: string
 }) {
   const config = REQUEST_STATUS_STYLES[status]
   const Icon = config.icon
@@ -130,7 +132,7 @@ export function RequestStatusBadge({
       )}
     >
       <Icon className='size-3' aria-hidden='true' />
-      <span>{status}</span>
+      <span>{label ?? status}</span>
     </Badge>
   )
 }
