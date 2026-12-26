@@ -69,21 +69,10 @@ function donorDetailsHref(
   searchFilters: DonorSearchFilters,
 ) {
   const params = new URLSearchParams()
-  params.set('name', donor.name)
-  if (donor.avatar) params.set('avatar', donor.avatar)
-  if (donor.bloodGroup) params.set('bloodGroup', donor.bloodGroup)
-  if (donor.district) params.set('district', donor.district)
-  if (donor.upazila) params.set('upazila', donor.upazila)
   const returnTo = formatSearchUrl('/search', searchFilters)
   params.set('returnTo', returnTo)
 
-  const slug = donor.name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '') || 'donor'
-
-  return `/donors/${encodeURIComponent(slug)}?${params.toString()}`
+  return `/donors/${encodeURIComponent(donor.id)}?${params.toString()}`
 }
 
 export function DonorSearchPage() {

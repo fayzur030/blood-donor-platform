@@ -65,6 +65,7 @@ beforeEach(() => {
       bloodGroup: 'A+',
       district: 'Bagerhat',
       upazila: 'Bagerhat Sadar',
+      searchVisible: true,
       role: 'donor',
       status: 'active',
     },
@@ -81,6 +82,7 @@ beforeEach(() => {
     bloodGroup: 'A+',
     district: 'Bagerhat',
     upazila: 'Bagerhat Sadar',
+    searchVisible: true,
     role: 'donor',
     status: 'active',
   })
@@ -119,6 +121,29 @@ describe('DashboardProfilePage', () => {
       avatar: null,
       district: 'Bagerhat',
       upazila: 'Bagerhat Sadar',
+      searchVisible: true,
+    })
+  })
+
+  it('saves the donor search visibility privacy toggle', async () => {
+    const user = userEvent.setup()
+    renderWithIntl(<DashboardProfilePage />)
+
+    await user.click(screen.getByRole('button', { name: /edit profile/i }))
+    const visibilityToggle = await screen.findByRole('checkbox')
+    expect(visibilityToggle).toBeChecked()
+    await user.click(visibilityToggle)
+    expect(visibilityToggle).not.toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }))
+
+    await waitFor(() => {
+      expect(mocks.updateOwnProfile).toHaveBeenCalledWith({
+        avatar: null,
+        district: 'Bagerhat',
+        upazila: 'Bagerhat Sadar',
+        searchVisible: false,
+      })
     })
   })
 })

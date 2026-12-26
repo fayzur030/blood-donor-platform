@@ -195,7 +195,7 @@ export function EditDonationRequestDialog({
               <Label htmlFor='edit-requester-email'>{t('requesterEmail')}</Label>
               <Input
                 id='edit-requester-email'
-                value={request.requesterEmail}
+                value={request.requesterEmail ?? ''}
                 disabled
                 className='min-h-11 bg-muted/40 sm:min-h-10'
               />

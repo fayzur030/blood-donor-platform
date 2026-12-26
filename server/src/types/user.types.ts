@@ -9,6 +9,7 @@ export type OwnProfile = {
   bloodGroup: string | null;
   district: string | null;
   upazila: string | null;
+  searchVisible: boolean;
   role: IProfile["role"];
   status: IProfile["status"];
 };

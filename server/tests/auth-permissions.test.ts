@@ -377,6 +377,7 @@ test("profile update saves only Mongoose-owned fields and skips Better Auth", as
       avatar: "https://example.com/avatar.png",
       district: "Bagerhat",
       upazila: "Bagerhat Sadar",
+      searchVisible: false,
     },
   );
 
@@ -385,6 +386,33 @@ test("profile update saves only Mongoose-owned fields and skips Better Auth", as
   assert.equal(result.profile.name, "Test User");
   assert.equal(result.profile.avatar, "https://example.com/avatar.png");
   assert.equal(result.profile.district, "Bagerhat");
+  assert.equal(result.profile.searchVisible, false);
+});
+
+test("profile update rejects non-boolean search visibility", async () => {
+  mock.method(Profile, "findOne", (async () => ({
+    authUserId: "user-1",
+    role: "donor",
+    status: "active",
+    set(updates: Record<string, unknown>) {
+      Object.assign(this, updates);
+    },
+    save: async () => {},
+  })) as unknown as typeof Profile.findOne);
+
+  await assert.rejects(
+    () =>
+      updateOwnProfile(
+        { authUserId: "user-1", name: "Test User", email: "user@example.com" },
+        { searchVisible: "hidden" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof ProfileServiceError);
+      assert.equal(error.statusCode, 400);
+      assert.equal(error.message, "Search visibility must be true or false.");
+      return true;
+    },
+  );
 });
 
 test("profile update rejects name changes through the Express endpoint", async () => {

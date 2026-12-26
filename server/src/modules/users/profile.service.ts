@@ -27,6 +27,7 @@ function formatOwnProfile(
     bloodGroup: profile.bloodGroup ?? null,
     district: profile.district ?? null,
     upazila: profile.upazila ?? null,
+    searchVisible: profile.searchVisible !== false,
     role: profile.role,
     status: profile.status,
   };
@@ -69,7 +70,7 @@ export async function updateOwnProfile(
     );
   }
 
-  const allowedFields = new Set(["avatar", "district", "upazila"]);
+  const allowedFields = new Set(["avatar", "district", "upazila", "searchVisible"]);
   const unknownField = Object.keys(input).find(
     (field) => !allowedFields.has(field),
   );
@@ -85,7 +86,9 @@ export async function updateOwnProfile(
     throw new ProfileServiceError("Choose at least one profile field to update.", 400);
   }
 
-  const updates: Partial<Pick<IProfile, "avatar" | "district" | "upazila">> = {};
+  const updates: Partial<
+    Pick<IProfile, "avatar" | "district" | "upazila" | "searchVisible">
+  > = {};
 
   for (const field of ["district", "upazila"] as const) {
     if (!(field in input)) continue;
@@ -147,6 +150,19 @@ export async function updateOwnProfile(
     }
   }
 
+  if ("searchVisible" in input) {
+    const searchVisible = input.searchVisible;
+
+    if (typeof searchVisible !== "boolean") {
+      throw new ProfileServiceError(
+        "Search visibility must be true or false.",
+        400,
+      );
+    }
+
+    updates.searchVisible = searchVisible;
+  }
+
   if (Object.keys(updates).length > 0) {
     profile.set(updates);
     await profile.save();
@@ -168,6 +184,7 @@ export async function createProfile(input: CreateProfileInput) {
     ...(input.bloodGroup ? { bloodGroup: input.bloodGroup } : {}),
     ...(input.district ? { district: input.district } : {}),
     ...(input.upazila ? { upazila: input.upazila } : {}),
+    searchVisible: true,
     role: "donor" as const,
     status: "active" as const,
   };

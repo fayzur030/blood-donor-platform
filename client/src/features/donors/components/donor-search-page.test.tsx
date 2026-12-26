@@ -76,6 +76,7 @@ describe.each(['en', 'bn'] as const)('DonorSearchPage (%s)', (locale) => {
     const t = createAppTranslator(locale)
     mocks.searchDonors.mockResolvedValue([
       {
+        id: '507f1f77bcf86cd799439030',
         name: 'Rahim Uddin',
         avatar: null,
         bloodGroup: 'A+',
@@ -126,10 +127,12 @@ describe.each(['en', 'bn'] as const)('DonorSearchPage (%s)', (locale) => {
     })
     const href = detailsLink.getAttribute('href') ?? ''
     const detailsUrl = new URL(href, 'https://rokto-bondhu.local')
-    expect(detailsUrl.pathname).toBe('/donors/rahim-uddin')
-    expect(detailsUrl.searchParams.get('bloodGroup')).toBe('A+')
-    expect(detailsUrl.searchParams.get('district')).toBe('Dhaka')
-    expect(detailsUrl.searchParams.get('upazila')).toBe('Savar')
+    expect(detailsUrl.pathname).toBe('/donors/507f1f77bcf86cd799439030')
+    expect(detailsUrl.searchParams.get('name')).toBeNull()
+    expect(detailsUrl.searchParams.get('avatar')).toBeNull()
+    expect(detailsUrl.searchParams.get('bloodGroup')).toBeNull()
+    expect(detailsUrl.searchParams.get('district')).toBeNull()
+    expect(detailsUrl.searchParams.get('upazila')).toBeNull()
     expect(detailsUrl.searchParams.get('returnTo')).toBe(
       '/search?bloodGroup=A%2B&district=Dhaka&upazila=Savar'
     )

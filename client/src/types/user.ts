@@ -18,6 +18,7 @@ export interface DashboardProfile {
   bloodGroup?: string | null
   district?: string | null
   upazila?: string | null
+  searchVisible?: boolean
   role: DashboardRole | null
   status: AccountStatus
 }
@@ -30,12 +31,14 @@ export interface DashboardUser {
 
 export interface OwnProfile extends DashboardProfile {
   name: string
+  searchVisible: boolean
 }
 
 export interface UpdateOwnProfileInput {
   avatar: string | null
   district: string
   upazila: string
+  searchVisible: boolean
 }
 
 export interface RegisterAccountInput {

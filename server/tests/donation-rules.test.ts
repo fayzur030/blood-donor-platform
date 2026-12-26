@@ -18,6 +18,7 @@ import {
 import {
   handleConfirmEmergencyDonor,
   handleGetDonationRequest,
+  handleListAllDonationRequests,
   handleListEmergencyDonationRequests,
   handleListPendingDonationRequests,
 } from "../src/modules/donations/donation.controller.js";
@@ -161,6 +162,59 @@ test("public pending request listing hides contact information", async () => {
     data: { requests: Array<Record<string, unknown>> };
   };
   assert.equal(body.data.requests[0].contactInfo, undefined);
+  assert.equal(body.data.requests[0].requesterEmail, undefined);
+  assert.equal(body.data.requests[0].donorEmail, undefined);
+});
+
+test("volunteer request listing hides contact information while admins can view it", async () => {
+  const viewerId = "507f1f77bcf86cd799439026";
+  const request = makeDetailRequest({
+    requesterAuthUserId: "507f1f77bcf86cd799439022",
+    donorAuthUserId: "507f1f77bcf86cd799439021",
+  });
+
+  mock.method(DonationRequest, "find", (() => {
+    const query = {
+      sort: () => query,
+      skip: () => query,
+      limit: async () => [request],
+    };
+    return query;
+  }) as unknown as typeof DonationRequest.find);
+  mock.method(
+    DonationRequest,
+    "countDocuments",
+    (async () => 1) as unknown as typeof DonationRequest.countDocuments,
+  );
+
+  for (const role of ["volunteer", "admin"] as const) {
+    stubProfile({ role, status: "active" });
+    const response = makeControllerResponse({
+      authUserId: viewerId,
+      name: "Viewer",
+      email: "viewer@example.com",
+    });
+
+    await handleListAllDonationRequests(
+      { query: {} } as unknown as Request,
+      response as unknown as Response,
+    );
+
+    assert.equal(response.statusCode, 200);
+    const body = response.body as {
+      data: { requests: Array<Record<string, unknown>> };
+    };
+    const listed = body.data.requests[0];
+    if (role === "admin") {
+      assert.equal(listed.contactInfo, "01700000000");
+      assert.equal(listed.requesterEmail, "owner@example.com");
+      assert.equal(listed.donorEmail, "confirmed@example.com");
+    } else {
+      assert.equal(listed.contactInfo, undefined);
+      assert.equal(listed.requesterEmail, undefined);
+      assert.equal(listed.donorEmail, undefined);
+    }
+  }
 });
 
 test("obsolete manual emergency confirmation endpoint is disabled", async () => {
@@ -963,6 +1017,7 @@ test("emergency matching ranks exact blood group and location matches safely", a
   assert.deepEqual(profileStub.getFilter(), {
     role: "donor",
     status: "active",
+    searchVisible: { $ne: false },
     bloodGroup: { $in: ["O-", "O+", "A-", "A+"] },
     authUserId: { $ne: ownerId },
   });
@@ -1197,6 +1252,16 @@ test("private request details expose contact info only to allowed viewers", asyn
     assert.equal(
       body.data.contactInfo,
       testCase.canView ? "01700000000" : undefined,
+      testCase.authUserId,
+    );
+    assert.equal(
+      body.data.requesterEmail,
+      testCase.canView ? "owner@example.com" : undefined,
+      testCase.authUserId,
+    );
+    assert.equal(
+      body.data.donorEmail,
+      testCase.canView ? "confirmed@example.com" : undefined,
       testCase.authUserId,
     );
     if (testCase.authUserId === ownerId) {

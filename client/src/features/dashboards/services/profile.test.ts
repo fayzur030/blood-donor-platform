@@ -22,6 +22,7 @@ describe('updateOwnProfile', () => {
       bloodGroup: 'A+',
       district: 'Bagerhat',
       upazila: 'Bagerhat Sadar',
+      searchVisible: true,
       role: 'donor' as const,
       status: 'active' as const,
     }
@@ -31,6 +32,7 @@ describe('updateOwnProfile', () => {
       avatar: 'https://example.com/avatar.png',
       district: 'Bagerhat',
       upazila: 'Bagerhat Sadar',
+      searchVisible: true,
     })
 
     expect(result).toEqual(profile)
@@ -44,6 +46,7 @@ describe('updateOwnProfile', () => {
           avatar: 'https://example.com/avatar.png',
           district: 'Bagerhat',
           upazila: 'Bagerhat Sadar',
+          searchVisible: true,
         }),
       },
       'Profile could not be updated. Please try again.',

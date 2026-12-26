@@ -34,6 +34,7 @@ const DEFAULT_PROFILE: DashboardProfile = {
   bloodGroup: null,
   district: null,
   upazila: null,
+  searchVisible: true,
   role: null,
   status: 'active',
 }
@@ -75,6 +76,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
             bloodGroup: data?.bloodGroup ?? null,
             district: data?.district ?? null,
             upazila: data?.upazila ?? null,
+            searchVisible: data?.searchVisible !== false,
             role: resolvedRole,
             status: data?.status === 'blocked' ? 'blocked' : 'active',
           },

@@ -20,8 +20,10 @@ import {
   getLocationDisplayName,
   getUpazilaDisplayName,
 } from '@/features/auth/data/bangladesh-locations-bn'
+import { getPublicDonor } from '@/features/donors/services/donors'
 import { resolveAppLocale } from '@/i18n/locales'
 import { getPageMetadata } from '@/i18n/metadata'
+import type { DonorSearchResult } from '@/types/donor'
 
 type DonorDetailsPageProps = {
   params: Promise<{ locale: string; slug: string }>
@@ -57,21 +59,29 @@ function safeSearchPath(value: string | null) {
   }
 }
 
+async function loadPublicDonor(
+  donorId: string
+): Promise<DonorSearchResult | null> {
+  try {
+    return await getPublicDonor(donorId)
+  } catch {
+    return null
+  }
+}
+
 export default async function DonorDetailsPage({
   params,
   searchParams,
 }: DonorDetailsPageProps) {
-  const { locale } = await params
+  const { locale, slug } = await params
   const appLocale = resolveAppLocale(locale)
   const t = await getTranslations('DonorDetails')
   const query = await searchParams
-  const name = getValue(query.name)
-  const avatar = getValue(query.avatar)
-  const bloodGroup = getValue(query.bloodGroup)
-  const district = getValue(query.district)
-  const upazila = getValue(query.upazila)
+  const donor = await loadPublicDonor(slug)
   const backHref = safeSearchPath(getValue(query.returnTo))
-  const location = getLocationDisplayName(upazila, district, appLocale)
+  const location = donor
+    ? getLocationDisplayName(donor.upazila, donor.district, appLocale)
+    : ''
 
   return (
     <HomepageMotion>
@@ -84,7 +94,7 @@ export default async function DonorDetailsPage({
           {t('backToSearch')}
         </Link>
 
-        {name ? (
+        {donor ? (
           <section className='home-reveal overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm'>
             <div className='border-b border-border/70 bg-gradient-to-br from-primary/10 via-card to-card px-5 py-7 sm:px-8 sm:py-9'>
               <div className='flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between'>
@@ -94,8 +104,8 @@ export default async function DonorDetailsPage({
                     className='size-20 shrink-0 ring-4 ring-background shadow-sm sm:size-24'
                   >
                     <AvatarImage
-                      src={avatar ?? undefined}
-                      alt={t('profileAlt', { name })}
+                      src={donor.avatar ?? undefined}
+                      alt={t('profileAlt', { name: donor.name })}
                     />
                     <AvatarFallback>
                       <UserRound className='size-8' aria-hidden='true' />
@@ -106,7 +116,7 @@ export default async function DonorDetailsPage({
                       {t('badge')}
                     </p>
                     <h1 className='break-words font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'>
-                      {name}
+                      {donor.name}
                     </h1>
                     {location && (
                       <p className='mt-2 flex items-center gap-2 text-sm text-muted-foreground'>
@@ -119,9 +129,9 @@ export default async function DonorDetailsPage({
                     )}
                   </div>
                 </div>
-                {bloodGroup && (
+                {donor.bloodGroup && (
                   <BloodGroupChip
-                    value={bloodGroup}
+                    value={donor.bloodGroup}
                     locale={appLocale}
                     className='w-fit px-4 py-2 text-base'
                   />
@@ -149,36 +159,39 @@ export default async function DonorDetailsPage({
                       {t('name')}
                     </p>
                     <p className='mt-2 break-words text-sm font-medium text-foreground'>
-                      {name}
+                      {donor.name}
                     </p>
                   </div>
-                  {bloodGroup && (
+                  {donor.bloodGroup && (
                     <div className='rounded-xl border border-border/70 bg-background/70 p-4'>
                       <p className='text-xs font-semibold text-muted-foreground'>
                         {t('bloodGroup')}
                       </p>
                       <div className='mt-2'>
-                        <BloodGroupChip value={bloodGroup} locale={appLocale} />
+                        <BloodGroupChip
+                          value={donor.bloodGroup}
+                          locale={appLocale}
+                        />
                       </div>
                     </div>
                   )}
-                  {district && (
+                  {donor.district && (
                     <div className='rounded-xl border border-border/70 bg-background/70 p-4'>
                       <p className='text-xs font-semibold text-muted-foreground'>
                         {t('district')}
                       </p>
                       <p className='mt-2 text-sm font-medium text-foreground'>
-                        {getDistrictDisplayName(district, appLocale)}
+                        {getDistrictDisplayName(donor.district, appLocale)}
                       </p>
                     </div>
                   )}
-                  {upazila && (
+                  {donor.upazila && (
                     <div className='rounded-xl border border-border/70 bg-background/70 p-4'>
                       <p className='text-xs font-semibold text-muted-foreground'>
                         {t('upazila')}
                       </p>
                       <p className='mt-2 text-sm font-medium text-foreground'>
-                        {getUpazilaDisplayName(upazila, appLocale)}
+                        {getUpazilaDisplayName(donor.upazila, appLocale)}
                       </p>
                     </div>
                   )}

@@ -12,6 +12,13 @@ import { getBloodGroupAccessibleLabel } from '@/lib/blood-groups'
 import type { AppLocale } from '@/i18n/routing'
 
 const mockLocale = vi.hoisted(() => ({ current: 'en' as AppLocale }))
+const mocks = vi.hoisted(() => ({
+  getPublicDonor: vi.fn(),
+}))
+
+vi.mock('@/features/donors/services/donors', () => ({
+  getPublicDonor: mocks.getPublicDonor,
+}))
 
 vi.mock('next-intl/server', async () => {
   const { createTranslator } = await import('next-intl')
@@ -42,6 +49,7 @@ vi.mock('@/i18n/navigation', () => ({
 }))
 
 beforeEach(() => {
+  mocks.getPublicDonor.mockReset()
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
 })
 
@@ -51,20 +59,27 @@ afterEach(() => {
 })
 
 describe.each(['en', 'bn'] as const)('DonorDetailsPage (%s)', (locale) => {
-  it('displays localized donor information and preserves search params', async () => {
+  it('loads localized public donor information by opaque id and preserves the safe return path', async () => {
     mockLocale.current = locale
+    const donorId = '507f1f77bcf86cd799439030'
+    mocks.getPublicDonor.mockResolvedValue({
+      id: donorId,
+      name: 'Rahim Uddin',
+      avatar: null,
+      bloodGroup: 'A+',
+      district: 'Dhaka',
+      upazila: 'Savar',
+    })
+
     const element = await DonorDetailsPage({
-      params: Promise.resolve({ locale, slug: "rahim-uddin" }),
+      params: Promise.resolve({ locale, slug: donorId }),
       searchParams: Promise.resolve({
-        name: 'Rahim Uddin',
-        bloodGroup: 'A+',
-        district: 'Dhaka',
-        upazila: 'Savar',
         returnTo: '/search?district=Dhaka&upazila=Savar&bloodGroup=A%2B',
       }),
     })
     render(element)
 
+    expect(mocks.getPublicDonor).toHaveBeenCalledWith(donorId)
     expect(
       screen.getByRole('heading', { name: 'Rahim Uddin' })
     ).toBeInTheDocument()
@@ -91,18 +106,30 @@ describe.each(['en', 'bn'] as const)('DonorDetailsPage (%s)', (locale) => {
     ).toBe(true)
   })
 
-  it('shows the localized unavailable state when no donor is selected', async () => {
+  it('shows the localized unavailable state when the donor is not publicly visible', async () => {
     mockLocale.current = locale
+    mocks.getPublicDonor.mockRejectedValue(new Error('Donor profile not found.'))
     const { messagesByLocale } = await import('@/i18n/messages')
     const messages = messagesByLocale[locale] as {
       DonorDetails: { unavailableTitle: string; findDonor: string }
     }
     const element = await DonorDetailsPage({
-      params: Promise.resolve({ locale, slug: "rahim-uddin" }),
-      searchParams: Promise.resolve({}),
+      params: Promise.resolve({
+        locale,
+        slug: '507f1f77bcf86cd799439030',
+      }),
+      searchParams: Promise.resolve({
+        name: 'Private Donor',
+        bloodGroup: 'A+',
+        district: 'Dhaka',
+        upazila: 'Savar',
+      }),
     })
     render(element)
 
+    expect(
+      screen.queryByText('Private Donor')
+    ).not.toBeInTheDocument()
     expect(
       screen.getByRole('heading', {
         name: messages.DonorDetails.unavailableTitle,

@@ -190,6 +190,7 @@ async function findMatchedDonors(
   const profiles = await Profile.find({
     role: 'donor',
     status: 'active',
+    searchVisible: { $ne: false },
     bloodGroup: { $in: compatibleGroups },
     authUserId: { $ne: request.requesterAuthUserId },
   })

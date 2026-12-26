@@ -9,7 +9,7 @@ import {
 import { isAllowedBloodGroup } from "../src/utils/blood-groups.js";
 import { parsePositiveIntegerValue } from "../src/utils/pagination.js";
 import { Profile } from "../src/modules/users/profile.model.js";
-import { searchDonors } from "../src/modules/donors/donors.service.js";
+import { searchDonors, getPublicDonorProfile } from "../src/modules/donors/donors.service.js";
 import { authDatabase } from "../src/config/database.js";
 
 const fakeAuth = {
@@ -213,6 +213,7 @@ test("donor search accepts upazila names with parentheses", async () => {
   assert.deepEqual(capturedFilter, {
     role: "donor",
     status: "active",
+    searchVisible: { $ne: false },
     district: "Pirojpur",
     upazila: "Nesarabad (Swarupkati)",
   });
@@ -232,6 +233,7 @@ test("donor search does not expose contact information", async () => {
       async lean() {
         return [
           {
+            _id: "507f1f77bcf86cd799439030",
             authUserId,
             avatar: null,
             bloodGroup: "A+",
@@ -259,6 +261,7 @@ test("donor search does not expose contact information", async () => {
 
   assert.deepEqual(donors, [
     {
+      id: "507f1f77bcf86cd799439030",
       name: "Safe Donor",
       avatar: null,
       bloodGroup: "A+",
@@ -267,6 +270,86 @@ test("donor search does not expose contact information", async () => {
     },
   ]);
   assert.equal(donors[0].contactInfo, undefined);
+});
+
+test("public donor details enforce search visibility and active donor status", async () => {
+  const donorId = "507f1f77bcf86cd799439031";
+  const authUserId = "507f1f77bcf86cd799439032";
+  let capturedFilter: Record<string, unknown> | undefined;
+
+  mock.method(Profile, "findOne", ((filter: Record<string, unknown>) => {
+    capturedFilter = filter;
+    const query = {
+      select() {
+        return query;
+      },
+      async lean() {
+        return null;
+      },
+    };
+    return query;
+  }) as unknown as typeof Profile.findOne);
+
+  await assert.rejects(
+    () => getPublicDonorProfile(donorId),
+    (error: unknown) => {
+      assert.ok(
+        error instanceof Error &&
+          error.message === "Donor profile not found.",
+      );
+      assert.equal((error as { statusCode?: number }).statusCode, 404);
+      return true;
+    },
+  );
+
+  assert.deepEqual(capturedFilter, {
+    _id: donorId,
+    role: "donor",
+    status: "active",
+    searchVisible: { $ne: false },
+  });
+
+  await assert.rejects(
+    () => getPublicDonorProfile("not-an-object-id"),
+    (error: unknown) => {
+      assert.equal((error as { statusCode?: number }).statusCode, 404);
+      return true;
+    },
+  );
+
+  mock.method(Profile, "findOne", (() => {
+    const query = {
+      select() {
+        return query;
+      },
+      async lean() {
+        return {
+          _id: donorId,
+          authUserId,
+          avatar: null,
+          bloodGroup: "A+",
+          district: "Pirojpur",
+          upazila: "Nesarabad (Swarupkati)",
+        };
+      },
+    };
+    return query;
+  }) as unknown as typeof Profile.findOne);
+  mock.method(authDatabase, "collection", (() => ({
+    find: () => ({
+      toArray: async () => [{ _id: authUserId, name: "Visible Donor" }],
+    }),
+  })) as unknown as typeof authDatabase.collection);
+
+  const donor = await getPublicDonorProfile(donorId);
+  assert.deepEqual(donor, {
+    id: donorId,
+    name: "Visible Donor",
+    avatar: null,
+    bloodGroup: "A+",
+    district: "Pirojpur",
+    upazila: "Nesarabad (Swarupkati)",
+  });
 });
 
 test("blood group and pagination helpers preserve existing validation", () => {

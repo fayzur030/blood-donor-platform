@@ -12,6 +12,7 @@ export interface IProfile {
   bloodGroup?: string;
   district?: string;
   upazila?: string;
+  searchVisible?: boolean;
   role: ProfileRole;
   status: ProfileStatus;
 }
@@ -42,6 +43,10 @@ const profileSchema = new Schema<IProfile>(
     upazila: {
       type: String,
       trim: true,
+    },
+    searchVisible: {
+      type: Boolean,
+      default: true,
     },
     role: {
       type: String,

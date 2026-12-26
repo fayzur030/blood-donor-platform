@@ -1,4 +1,5 @@
 import { ObjectId } from "mongodb";
+import { isValidObjectId } from "mongoose";
 
 import {
   findDistrictByName,
@@ -22,6 +23,7 @@ type DonorSearchFilters = {
 };
 
 export type DonorSearchResult = {
+  id: string;
   name: string;
   avatar: string | null;
   bloodGroup: string | null;
@@ -128,11 +130,58 @@ function parseDonorSearchFilters(query: DonorSearchQuery): DonorSearchFilters {
   return { bloodGroup, district, upazila };
 }
 
+async function loadAuthUserNames(authUserIds: string[]) {
+  const objectIds = authUserIds
+    .filter(ObjectId.isValid)
+    .map((authUserId) => new ObjectId(authUserId));
+
+  if (objectIds.length === 0) {
+    return new Map<string, string>();
+  }
+
+  const users = await authDatabase
+    .collection("user")
+    .find(
+      { _id: { $in: objectIds } },
+      { projection: { _id: 1, name: 1 } },
+    )
+    .toArray();
+
+  return new Map(
+    users.map((user) => [
+      user._id.toString(),
+      typeof user.name === "string" ? user.name : "Donor",
+    ]),
+  );
+}
+
+function formatDonorResult(
+  profile: {
+    _id: { toString(): string };
+    authUserId: string;
+    avatar?: string | null;
+    bloodGroup?: string | null;
+    district?: string | null;
+    upazila?: string | null;
+  },
+  name: string | undefined,
+): DonorSearchResult {
+  return {
+    id: profile._id.toString(),
+    name: name ?? "Donor",
+    avatar: profile.avatar ?? null,
+    bloodGroup: profile.bloodGroup ?? null,
+    district: profile.district ?? null,
+    upazila: profile.upazila ?? null,
+  };
+}
+
 export async function searchDonors(query: DonorSearchQuery) {
   const filters = parseDonorSearchFilters(query);
   const profileFilter: Record<string, unknown> = {
     role: "donor",
     status: "active",
+    searchVisible: { $ne: false },
   };
 
   if (filters.bloodGroup) profileFilter.bloodGroup = filters.bloodGroup;
@@ -140,38 +189,40 @@ export async function searchDonors(query: DonorSearchQuery) {
   if (filters.upazila) profileFilter.upazila = filters.upazila;
 
   const profiles = await Profile.find(profileFilter)
-    .select("authUserId avatar bloodGroup district upazila")
+    .select("_id authUserId avatar bloodGroup district upazila")
     .sort({ createdAt: -1, _id: -1 })
     .lean();
 
-  const authUserIds = profiles
-    .map(({ authUserId }) => authUserId)
-    .filter(ObjectId.isValid)
-    .map((authUserId) => new ObjectId(authUserId));
-
-  const users =
-    authUserIds.length > 0
-      ? await authDatabase
-          .collection("user")
-          .find(
-            { _id: { $in: authUserIds } },
-            { projection: { _id: 1, name: 1 } },
-          )
-          .toArray()
-      : [];
-
-  const namesById = new Map(
-    users.map((user) => [
-      user._id.toString(),
-      typeof user.name === "string" ? user.name : "Donor",
-    ]),
+  const namesById = await loadAuthUserNames(
+    profiles.map(({ authUserId }) => authUserId),
   );
 
-  return profiles.map((profile) => ({
-    name: namesById.get(profile.authUserId) ?? "Donor",
-    avatar: profile.avatar ?? null,
-    bloodGroup: profile.bloodGroup ?? null,
-    district: profile.district ?? null,
-    upazila: profile.upazila ?? null,
-  } satisfies DonorSearchResult));
+  return profiles.map((profile) =>
+    formatDonorResult(profile, namesById.get(profile.authUserId)),
+  );
+}
+
+export async function getPublicDonorProfile(
+  donorId: unknown,
+): Promise<DonorSearchResult> {
+  if (typeof donorId !== "string" || !isValidObjectId(donorId)) {
+    throw new DonorSearchServiceError("Donor profile not found.", 404);
+  }
+
+  const profile = await Profile.findOne({
+    _id: donorId,
+    role: "donor",
+    status: "active",
+    searchVisible: { $ne: false },
+  })
+    .select("_id authUserId avatar bloodGroup district upazila")
+    .lean();
+
+  if (!profile) {
+    throw new DonorSearchServiceError("Donor profile not found.", 404);
+  }
+
+  const namesById = await loadAuthUserNames([profile.authUserId]);
+
+  return formatDonorResult(profile, namesById.get(profile.authUserId));
 }

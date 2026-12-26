@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -82,6 +83,7 @@ function ProfileManagementContent() {
   const [name, setName] = useState('')
   const [district, setDistrict] = useState('')
   const [upazila, setUpazila] = useState('')
+  const [searchVisible, setSearchVisible] = useState(true)
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({})
@@ -113,6 +115,7 @@ function ProfileManagementContent() {
     setName(profile.name ?? user?.name ?? '')
     setDistrict(profile.district ?? '')
     setUpazila(profile.upazila ?? '')
+    setSearchVisible(profile.searchVisible !== false)
     setAvatarFile(null)
     setAvatarPreview(null)
     setFieldErrors({})
@@ -215,6 +218,7 @@ function ProfileManagementContent() {
         avatar,
         district,
         upazila,
+        searchVisible,
       })
 
       updateProfile({ ...updatedProfile, name: nextName })
@@ -556,6 +560,43 @@ function ProfileManagementContent() {
                   </div>
                 </div>
               </div>
+
+              {role === 'donor' && (
+                <div className='min-w-0 space-y-3 rounded-xl border border-border/70 bg-muted/20 p-4'>
+                  <div className='space-y-1'>
+                    <p className='font-heading text-sm font-semibold text-foreground'>
+                      {t('privacyTitle')}
+                    </p>
+                    <p className='text-xs leading-relaxed text-muted-foreground'>
+                      {t('privacyDescription')}
+                    </p>
+                  </div>
+                  <div className='flex items-start gap-3'>
+                    <Checkbox
+                      id='profile-search-visible'
+                      checked={searchVisible}
+                      onCheckedChange={setSearchVisible}
+                      disabled={isSubmitting}
+                      aria-describedby='profile-search-visible-description'
+                      className='mt-0.5'
+                    />
+                    <div className='min-w-0 space-y-1'>
+                      <Label
+                        htmlFor='profile-search-visible'
+                        className='cursor-pointer text-sm font-medium'
+                      >
+                        {t('searchVisibleLabel')}
+                      </Label>
+                      <p
+                        id='profile-search-visible-description'
+                        className='text-xs leading-relaxed text-muted-foreground'
+                      >
+                        {t('searchVisibleDescription')}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {formError && (
                 <p role='alert' className='rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive'>

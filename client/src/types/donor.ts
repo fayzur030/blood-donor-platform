@@ -4,7 +4,7 @@ export interface DonorSearchFilters {
   upazila?: string
 }
 
-export interface DonorSearchResult {
+export interface PublicDonorProfile {
   name: string
   avatar: string | null
   bloodGroup: string | null
@@ -12,4 +12,8 @@ export interface DonorSearchResult {
   upazila: string | null
 }
 
-export type MatchedDonor = DonorSearchResult
+export interface DonorSearchResult extends PublicDonorProfile {
+  id: string
+}
+
+export type MatchedDonor = PublicDonorProfile

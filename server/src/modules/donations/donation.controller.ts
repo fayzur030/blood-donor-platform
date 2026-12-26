@@ -36,7 +36,13 @@ function formatDonationRequest(
   return {
     id: request._id.toString(),
     requesterName: request.requesterName,
-    requesterEmail: request.requesterEmail,
+    ...(includeContactInfo
+      ? {
+          requesterEmail: request.requesterEmail,
+          contactInfo: request.contactInfo,
+          donorEmail: request.donorEmail,
+        }
+      : {}),
     recipientName: request.recipientName,
     bloodGroup: request.bloodGroup,
     district: request.district,
@@ -50,12 +56,10 @@ function formatDonationRequest(
     urgencyLevel: request.urgencyLevel ?? 'normal',
     expiresAt: request.expiresAt?.toISOString() ?? null,
     requiredUnits: request.requiredUnits,
-    ...(includeContactInfo ? { contactInfo: request.contactInfo } : {}),
     status: request.status,
     createdAt: request.createdAt?.toISOString(),
     updatedAt: request.updatedAt?.toISOString(),
     donorName: request.donorName,
-    donorEmail: request.donorEmail,
   }
 }
 
@@ -379,8 +383,12 @@ export async function handleListAllDonationRequests(
     return res.status(200).json({
       success: true,
       data: {
-        requests: result.requests.map((request) =>
-          formatDonationRequest(request, true)
+        requests: await Promise.all(
+          result.requests.map(async (request) => {
+            const canViewContactInfo =
+              await canViewDonationRequestContactInfo(viewer, request)
+            return formatDonationRequest(request, canViewContactInfo)
+          })
         ),
         pagination: result.pagination,
       },

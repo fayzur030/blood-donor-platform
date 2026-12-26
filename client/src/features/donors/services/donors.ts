@@ -18,6 +18,26 @@ export class DonorSearchApiError extends Error {
   }
 }
 
+export async function getPublicDonor(
+  donorId: string,
+  signal?: AbortSignal,
+): Promise<DonorSearchResult> {
+  const data = await requestJson<{ donor: DonorSearchResult }>(
+    `${API_BASE_URL}/donors/${encodeURIComponent(donorId)}`,
+    {
+      method: 'GET',
+      cache: 'no-store',
+      signal,
+    },
+    'Donor profile could not be loaded.',
+    DonorSearchApiError,
+    false,
+    true
+  )
+
+  return data.donor
+}
+
 export async function searchDonors(
   filters: DonorSearchFilters,
   signal?: AbortSignal,

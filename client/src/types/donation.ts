@@ -36,7 +36,7 @@ export interface MyEmergencyMatch {
 export interface DonationRequestRecord {
   id: string
   requesterName: string
-  requesterEmail: string
+  requesterEmail?: string
   recipientName: string
   bloodGroup: string
   district: string
