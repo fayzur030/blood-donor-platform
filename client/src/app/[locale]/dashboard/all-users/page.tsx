@@ -162,29 +162,6 @@ function UserAvatar({
   )
 }
 
-function DonorProfileLink({
-  user,
-  name,
-}: {
-  user: ManagedUserItem
-  name: string
-}) {
-  const t = useTranslations('AllUsers')
-
-  if (user.role !== 'donor' || !user.profileId) return null
-
-  return (
-    <Link
-      href={`/donors/${encodeURIComponent(user.profileId)}`}
-      aria-label={t('viewDonorProfileAria', { name })}
-      className='inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
-    >
-      <Eye className='size-3.5' aria-hidden='true' />
-      {t('viewDonorProfile')}
-    </Link>
-  )
-}
-
 function UserActions({
   user,
   isCurrentUser,
@@ -228,6 +205,24 @@ function UserActions({
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' className='w-44'>
+        {user.role === 'donor' && user.profileId && (
+          <>
+            <DropdownMenuItem
+              render={
+                <Link
+                  href={`/donors/${encodeURIComponent(user.profileId)}`}
+                  aria-label={t('viewDonorProfileAria', {
+                    name: user.name || t('unnamedUser'),
+                  })}
+                />
+              }
+            >
+              <Eye aria-hidden='true' />
+              {t('viewDonorProfile')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         {allowedRoles.length > 0 && (
           <>
             <DropdownMenuItem onClick={() => onChangeRole(user)}>
@@ -679,14 +674,6 @@ function AllUsersContent() {
                             <p className='mt-1 break-all text-xs text-muted-foreground'>
                               {user.email || '—'}
                             </p>
-                            {user.role === 'donor' && user.profileId && (
-                              <div className='mt-1.5'>
-                                <DonorProfileLink
-                                  user={user}
-                                  name={displayName}
-                                />
-                              </div>
-                            )}
                           </div>
                         </div>
                         <UserActions
@@ -734,10 +721,6 @@ function AllUsersContent() {
                             <span className='font-heading text-sm font-semibold text-foreground'>
                               {displayName}
                             </span>
-                            <DonorProfileLink
-                              user={user}
-                              name={displayName}
-                            />
                           </div>
                         </TableCell>
 

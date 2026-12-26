@@ -83,6 +83,15 @@ const hiddenDonor: ManagedUserItem = {
   status: 'active',
 }
 
+const volunteerUser: ManagedUserItem = {
+  id: 'volunteer-auth-user',
+  profileId: '507f1f77bcf86cd799439022',
+  name: 'Volunteer User',
+  email: 'volunteer@example.com',
+  role: 'volunteer',
+  status: 'active',
+}
+
 const adminPage = {
   users: [hiddenDonor],
   page: 1,
@@ -107,10 +116,28 @@ describe('Admin All Users flow', () => {
     renderWithIntl(<AllUsersPage />)
 
     await screen.findAllByText('Hidden Donor')
+    const actionTriggers = screen.getAllByRole('button', {
+      name: 'Open actions for Hidden Donor',
+    })
+    expect(actionTriggers).toHaveLength(2)
+
+    await user.click(actionTriggers[0])
     expect(
-      screen
-        .getAllByRole('link', { name: 'View donor profile for Hidden Donor' })[0]
-        ?.getAttribute('href')
+      (
+        await screen.findByRole('menuitem', {
+          name: 'View donor profile for Hidden Donor',
+        })
+      ).getAttribute('href')
+    ).toBe(`/donors/${encodeURIComponent(hiddenDonor.profileId)}`)
+
+    await user.keyboard('{Escape}')
+    await user.click(actionTriggers[1])
+    expect(
+      (
+        await screen.findByRole('menuitem', {
+          name: 'View donor profile for Hidden Donor',
+        })
+      ).getAttribute('href')
     ).toBe(`/donors/${encodeURIComponent(hiddenDonor.profileId)}`)
 
     const searchInput = screen.getByRole('searchbox', {
@@ -161,5 +188,33 @@ describe('Admin All Users flow', () => {
         expect.anything()
       )
     })
+  })
+
+  it('does not show the donor profile action for non-donor users', async () => {
+    const user = userEvent.setup()
+    mockGetAllUsers.mockResolvedValueOnce({
+      users: [volunteerUser],
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPages: 1,
+    })
+    renderWithIntl(<AllUsersPage />)
+
+    await screen.findAllByText('Volunteer User')
+    await user.click(
+      screen.getAllByRole('button', {
+        name: 'Open actions for Volunteer User',
+      })[0]
+    )
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Block User' })
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('menuitem', {
+        name: 'View donor profile for Volunteer User',
+      })
+    ).toBeNull()
   })
 })
