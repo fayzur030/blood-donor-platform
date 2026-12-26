@@ -80,9 +80,9 @@ export function DashboardTopbar({
   const displayEmail = user?.email ?? t('shell.signInToSync')
 
   return (
-    <header className='sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border/80 bg-card/90 px-4 shadow-sm shadow-foreground/[0.02] backdrop-blur-xl sm:px-6 lg:px-8'>
+    <header className='sticky top-0 z-30 flex h-16 w-full min-w-0 shrink-0 items-center justify-between gap-2 overflow-x-hidden border-b border-border/80 bg-card/90 px-2 shadow-sm shadow-foreground/[0.02] backdrop-blur-xl sm:gap-4 sm:px-6 lg:px-8'>
       {/* Left: Sidebar Toggles & Breadcrumb Navigation */}
-      <div className='flex min-w-0 items-center gap-3'>
+      <div className='flex min-w-0 items-center gap-2 sm:gap-3'>
         <Button
           type='button'
           variant='ghost'
@@ -105,7 +105,10 @@ export function DashboardTopbar({
           <PanelLeft className='size-[18px]' aria-hidden='true' />
         </Button>
 
-        <nav aria-label={t('shell.breadcrumb')} className='flex min-w-0 items-center gap-1.5 text-sm'>
+        <nav
+          aria-label={t('shell.breadcrumb')}
+          className='hidden min-w-0 items-center gap-1.5 text-sm sm:flex'
+        >
           <Link
             href={dashboardHomePath}
             className='home-hover-button truncate rounded-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -138,7 +141,7 @@ export function DashboardTopbar({
       </div>
 
       {/* Right: Role Pill, Theme Toggle, Notifications & Profile Dropdown */}
-      <div className='flex items-center gap-2 sm:gap-3'>
+      <div className='flex shrink-0 items-center gap-1 sm:gap-3'>
         <Badge
           variant='outline'
           className={cn(
