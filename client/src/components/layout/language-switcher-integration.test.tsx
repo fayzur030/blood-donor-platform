@@ -73,9 +73,16 @@ describe('LanguageSwitcher layout integration', () => {
     await user.click(screen.getByRole('button', { name: 'Open menu' }))
 
     const dialog = await screen.findByRole('dialog')
+    expect(document.body.dataset.publicMobileNavOpen).toBe('true')
     expect(
       within(dialog).getByRole('navigation', { name: 'Mobile primary' })
     ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('button', { name: 'Login' })
+    ).toHaveAttribute('href', '/en/login')
+    expect(
+      within(dialog).getByRole('button', { name: 'Register' })
+    ).toHaveAttribute('href', '/en/register')
     await waitFor(() => {
       expect(
         within(dialog).getByRole('button', {
@@ -136,6 +143,14 @@ describe('LanguageSwitcher layout integration', () => {
           name: 'Change language. Current language: English (EN)',
         })
       ).toBeInTheDocument()
+      expect(screen.getByRole('banner')).toHaveClass(
+        'overflow-x-hidden',
+        'px-2',
+        'sm:px-6'
+      )
+      expect(
+        screen.getByRole('navigation', { name: 'Breadcrumb' })
+      ).toHaveClass('hidden', 'sm:flex')
     }
   )
 })

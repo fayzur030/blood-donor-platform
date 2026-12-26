@@ -741,6 +741,12 @@
   }
 }
 
+@media (max-width: 1023.98px) {
+  body[data-public-mobile-nav-open='true'] [data-chatbot-launcher='true'] {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-slot='dialog-overlay'],
   [data-slot='dialog-content'],

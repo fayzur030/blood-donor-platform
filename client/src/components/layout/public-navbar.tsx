@@ -30,6 +30,14 @@ export function PublicNavbar({ className }: PublicNavbarProps) {
   const avatarUrl = profileAvatar?.userId === userId ? profileAvatar?.url : undefined
 
   useEffect(() => {
+    document.body.dataset.publicMobileNavOpen = String(mobileOpen)
+
+    return () => {
+      delete document.body.dataset.publicMobileNavOpen
+    }
+  }, [mobileOpen])
+
+  useEffect(() => {
     if (!userId) {
       return
     }
