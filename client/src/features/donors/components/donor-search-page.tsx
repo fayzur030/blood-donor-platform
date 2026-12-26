@@ -294,7 +294,7 @@ export function DonorSearchPage() {
 
   return (
     <HomepageMotion>
-    <div className='mx-auto w-full max-w-6xl space-y-8'>
+    <div className='mx-auto w-full min-w-0 max-w-6xl space-y-6 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8'>
       <header className='home-reveal max-w-2xl'>
         <p className='mb-2 text-sm font-semibold text-primary'>{t('eyebrow')}</p>
         <h1 className='font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl'>
@@ -306,7 +306,7 @@ export function DonorSearchPage() {
       </header>
 
       <Card className='home-reveal overflow-hidden border-border/80 bg-card shadow-sm'>
-        <CardHeader className='border-b border-border/60 bg-muted/20 pb-5'>
+        <CardHeader className='border-b border-border/60 bg-muted/20 pb-4 sm:pb-5'>
           <CardTitle className='font-heading text-lg font-semibold'>
             {t('filtersTitle')}
           </CardTitle>
@@ -314,9 +314,9 @@ export function DonorSearchPage() {
             {t('filtersDescription')}
           </CardDescription>
         </CardHeader>
-        <CardContent className='pt-6'>
-          <form onSubmit={handleSubmit} className='space-y-5'>
-            <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+        <CardContent className='pt-5 sm:pt-6'>
+          <form onSubmit={handleSubmit} className='space-y-4 sm:space-y-5'>
+            <div className='grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3'>
               <div className='space-y-2'>
                 <Label htmlFor='donor-search-blood-group'>{t('bloodGroup')}</Label>
                 <Select
@@ -493,7 +493,7 @@ export function DonorSearchPage() {
             </p>
           </div>
         ) : (
-          <ul key={`${searchParamsKey}-${reloadTrigger}`} className='home-reveal-stagger grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3'>
+          <ul key={`${searchParamsKey}-${reloadTrigger}`} className='home-reveal-stagger grid min-w-0 list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3'>
             {results.map((donor, index) => {
               const location = getLocationDisplayName(
                 donor.upazila,
@@ -504,9 +504,10 @@ export function DonorSearchPage() {
               return (
                 <li
                   key={`${donor.name}-${donor.bloodGroup}-${donor.district}-${donor.upazila}-${index}`}
+                  className='min-w-0'
                 >
                   <Card className='home-reveal home-hover-lift h-full border-border/80 bg-card shadow-none hover:border-primary/40'>
-                    <CardContent className='flex h-full flex-col gap-4 p-5'>
+                    <CardContent className='flex h-full min-w-0 flex-col gap-3 p-4 sm:gap-4 sm:p-5'>
                       <div className='flex items-center gap-3'>
                         <div className='flex min-w-0 items-center gap-3'>
                           <Avatar size='lg' className='size-14 shrink-0 ring-2 ring-primary/10'>
@@ -543,7 +544,7 @@ export function DonorSearchPage() {
                       {location && (
                         <div className='flex items-start gap-2 text-sm text-muted-foreground'>
                           <MapPin className='mt-0.5 size-4 shrink-0 text-primary' aria-hidden='true' />
-                          <span>{location}</span>
+                          <span className='min-w-0 break-words'>{location}</span>
                         </div>
                       )}
                       <div className='mt-auto border-t border-border/60 pt-4'>
