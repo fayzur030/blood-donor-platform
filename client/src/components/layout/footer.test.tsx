@@ -41,9 +41,9 @@ describe('Footer', () => {
       'href',
       'mailto:support@bloodbridge.org'
     )
-    expect(screen.getByRole('link', { name: '+880 1712-345678' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '01985540299' })).toHaveAttribute(
       'href',
-      'tel:+8801712345678'
+      'tel:01985540299'
     )
     expect(
       screen.getAllByRole('link', { name: 'Become a Donor' }).every((link) => link.getAttribute('href') === '/en/register')
