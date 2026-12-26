@@ -18,6 +18,7 @@ export interface AdminDashboardStats {
 
 export interface ManagedUserItem {
   id: string
+  profileId: string
   name: string
   email: string
   avatar?: string | null
@@ -32,6 +33,7 @@ export interface AdminUsersPage extends Pagination {
 
 export interface GetAllUsersParams {
   status?: AccountStatus
+  search?: string
   page?: number
   limit?: number
 }

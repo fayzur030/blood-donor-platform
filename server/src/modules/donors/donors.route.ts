@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { authenticateIfPresent } from "../../middlewares/authenticate.js";
 import {
   handleGetPublicDonor,
   handleSearchDonors,
@@ -7,5 +8,5 @@ import {
 
 export const donorsRouter = Router();
 
-donorsRouter.get("/search", handleSearchDonors);
-donorsRouter.get("/:donorId", handleGetPublicDonor);
+donorsRouter.get("/search", authenticateIfPresent, handleSearchDonors);
+donorsRouter.get("/:donorId", authenticateIfPresent, handleGetPublicDonor);

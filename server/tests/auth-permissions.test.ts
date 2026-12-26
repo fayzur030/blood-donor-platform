@@ -312,6 +312,7 @@ test("admins can apply an allowed role transition", async () => {
   };
   let saved = false;
   const target = {
+    _id: "507f1f77bcf86cd799439021",
     authUserId: "507f1f77bcf86cd799439011",
     avatar: null,
     bloodGroup: null,
@@ -339,6 +340,7 @@ test("admins can apply an allowed role transition", async () => {
 
   assert.equal(saved, true);
   assert.equal(result.id, target.authUserId);
+  assert.equal(result.profileId, target._id);
   assert.equal(result.role, "volunteer");
   assert.equal(result.name, "Target User");
   assert.equal(result.email, "target@example.com");

@@ -7,6 +7,11 @@ import type {
 
 const DONOR_SEARCH_URL = `${API_BASE_URL}/donors/search`
 
+export type GetPublicDonorOptions = {
+  signal?: AbortSignal
+  cookie?: string
+}
+
 export class DonorSearchApiError extends Error {
   constructor(
     message: string,
@@ -20,14 +25,15 @@ export class DonorSearchApiError extends Error {
 
 export async function getPublicDonor(
   donorId: string,
-  signal?: AbortSignal,
+  options: GetPublicDonorOptions = {},
 ): Promise<DonorSearchResult> {
   const data = await requestJson<{ donor: DonorSearchResult }>(
     `${API_BASE_URL}/donors/${encodeURIComponent(donorId)}`,
     {
       method: 'GET',
       cache: 'no-store',
-      signal,
+      signal: options.signal,
+      ...(options.cookie ? { headers: { cookie: options.cookie } } : {}),
     },
     'Donor profile could not be loaded.',
     DonorSearchApiError,
@@ -56,7 +62,7 @@ export async function searchDonors(
     },
     'Donor search could not be completed.',
     DonorSearchApiError,
-    false,
+    true,
     true
   )
 

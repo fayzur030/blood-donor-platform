@@ -123,6 +123,7 @@ function formatAdminUser(
 ): AdminUserRecord {
   return {
     id: profile.authUserId,
+    profileId: profile._id.toString(),
     name: authUser.name,
     email: authUser.email,
     avatar: profile.avatar ?? null,
@@ -226,6 +227,88 @@ function parsePositiveInteger(
   return result;
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function parseAdminUsersSearch(query: AdminUsersQuery): string {
+  const value = query.search ?? query.q;
+
+  if (value === undefined) {
+    return "";
+  }
+
+  if (typeof value !== "string") {
+    throw new AdminUserServiceError(
+      "Please correct the highlighted fields.",
+      400,
+      { search: "Enter a valid search term." },
+    );
+  }
+
+  const search = value.trim();
+
+  if (search.length > 100) {
+    throw new AdminUserServiceError(
+      "Please correct the highlighted fields.",
+      400,
+      { search: "Search must be 100 characters or fewer." },
+    );
+  }
+
+  return search;
+}
+
+async function loadMatchingAuthUserIds(search: string): Promise<string[]> {
+  const pattern = new RegExp(escapeRegExp(search), "i");
+  const authUsers = await authDatabase
+    .collection("user")
+    .find(
+      { $or: [{ name: pattern }, { email: pattern }] },
+      { projection: { _id: 1 } },
+    )
+    .toArray();
+
+  return authUsers.map((authUser) => String(authUser._id));
+}
+
+async function buildAdminUsersFilter(
+  status: ProfileStatus | undefined,
+  search: string,
+): Promise<Record<string, unknown>> {
+  const filter: Record<string, unknown> = {};
+
+  if (status) {
+    filter.status = status;
+  }
+
+  if (!search) {
+    return filter;
+  }
+
+  const matchingAuthUserIds = await loadMatchingAuthUserIds(search);
+  const pattern = new RegExp(escapeRegExp(search), "i");
+  const searchConditions: Array<Record<string, unknown>> = [
+    { authUserId: { $in: matchingAuthUserIds } },
+    { authUserId: pattern },
+    { bloodGroup: pattern },
+    { district: pattern },
+    { upazila: pattern },
+    { role: pattern },
+    { status: pattern },
+  ];
+
+  if (/^[a-f\d]{24}$/i.test(search)) {
+    searchConditions.push({ _id: new ObjectId(search) });
+  }
+
+  // Admin listing and search intentionally ignore searchVisible so admins can
+  // find every profile regardless of donor search privacy settings.
+  filter.$or = searchConditions;
+
+  return filter;
+}
+
 function parseAdminUsersQuery(query: AdminUsersQuery) {
   const statusValue = query.status;
   let status: ProfileStatus | undefined;
@@ -252,8 +335,9 @@ function parseAdminUsersQuery(query: AdminUsersQuery) {
     DEFAULT_LIMIT,
     MAX_LIMIT,
   );
+  const search = parseAdminUsersSearch(query);
 
-  return { status, page, limit };
+  return { status, page, limit, search };
 }
 
 export async function listUsers(
@@ -262,12 +346,8 @@ export async function listUsers(
 ): Promise<AdminUsersPage> {
   await assertAdmin(viewer.authUserId);
 
-  const { status, page, limit } = parseAdminUsersQuery(query);
-  const filter: Record<string, unknown> = {};
-
-  if (status) {
-    filter.status = status;
-  }
+  const { status, page, limit, search } = parseAdminUsersQuery(query);
+  const filter = await buildAdminUsersFilter(status, search);
 
   const skip = (page - 1) * limit;
 

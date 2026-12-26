@@ -27,6 +27,7 @@ export async function getAllUsers(
   const searchParams = new URLSearchParams()
 
   if (params.status) searchParams.set('status', params.status)
+  if (params.search?.trim()) searchParams.set('search', params.search.trim())
   if (params.page) searchParams.set('page', String(params.page))
   if (params.limit) searchParams.set('limit', String(params.limit))
 

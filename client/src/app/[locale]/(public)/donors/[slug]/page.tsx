@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import {
@@ -60,10 +61,11 @@ function safeSearchPath(value: string | null) {
 }
 
 async function loadPublicDonor(
-  donorId: string
+  donorId: string,
+  cookie?: string
 ): Promise<DonorSearchResult | null> {
   try {
-    return await getPublicDonor(donorId)
+    return await getPublicDonor(donorId, cookie ? { cookie } : undefined)
   } catch {
     return null
   }
@@ -77,7 +79,9 @@ export default async function DonorDetailsPage({
   const appLocale = resolveAppLocale(locale)
   const t = await getTranslations('DonorDetails')
   const query = await searchParams
-  const donor = await loadPublicDonor(slug)
+  const cookieStore = await cookies()
+  const cookie = cookieStore.toString()
+  const donor = await loadPublicDonor(slug, cookie)
   const backHref = safeSearchPath(getValue(query.returnTo))
   const location = donor
     ? getLocationDisplayName(donor.upazila, donor.district, appLocale)

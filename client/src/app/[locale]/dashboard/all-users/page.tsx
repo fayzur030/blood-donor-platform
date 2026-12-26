@@ -1,13 +1,15 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
   AlertCircle,
   Ban,
+  Eye,
   LoaderCircle,
   MoreHorizontal,
   RefreshCw,
+  Search,
   ShieldCheck,
   UserCog,
   UserRound,
@@ -15,6 +17,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
 import RoleGuard from '@/components/auth/RoleGuard'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -42,6 +45,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -158,6 +162,29 @@ function UserAvatar({
   )
 }
 
+function DonorProfileLink({
+  user,
+  name,
+}: {
+  user: ManagedUserItem
+  name: string
+}) {
+  const t = useTranslations('AllUsers')
+
+  if (user.role !== 'donor' || !user.profileId) return null
+
+  return (
+    <Link
+      href={`/donors/${encodeURIComponent(user.profileId)}`}
+      aria-label={t('viewDonorProfileAria', { name })}
+      className='inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+    >
+      <Eye className='size-3.5' aria-hidden='true' />
+      {t('viewDonorProfile')}
+    </Link>
+  )
+}
+
 function UserActions({
   user,
   isCurrentUser,
@@ -243,6 +270,8 @@ function AllUsersContent() {
   )
   const { user: currentUser } = useDashboard()
   const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>('all')
+  const [searchInput, setSearchInput] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [pagination, setPagination] = useState<Pagination>({
@@ -269,6 +298,7 @@ function AllUsersContent() {
     getAllUsers(
       {
         status: statusFilter === 'all' ? undefined : statusFilter,
+        ...(searchQuery ? { search: searchQuery } : {}),
         page,
         limit: pageSize,
       },
@@ -312,12 +342,35 @@ function AllUsersContent() {
       isActive = false
       controller.abort()
     }
-  }, [statusFilter, page, pageSize, reloadKey, t])
+  }, [statusFilter, searchQuery, page, pageSize, reloadKey, t])
 
   function reloadUsers() {
     setIsLoading(true)
     setError(null)
     setReloadKey((key) => key + 1)
+  }
+
+  function updateSearch(nextSearch: string) {
+    const normalizedSearch = nextSearch.trim()
+
+    if (normalizedSearch === searchQuery) return
+
+    setIsLoading(true)
+    setError(null)
+    setSearchQuery(normalizedSearch)
+    setPage(1)
+  }
+
+  function handleSearchChange(value: string) {
+    setSearchInput(value)
+    updateSearch(value)
+  }
+
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const normalizedSearch = searchInput.trim()
+    setSearchInput(normalizedSearch)
+    updateSearch(normalizedSearch)
   }
 
   function handleFilterChange(status: 'all' | AccountStatus) {
@@ -444,23 +497,56 @@ function AllUsersContent() {
             </CardDescription>
           </div>
 
-          <div className='flex flex-wrap items-center gap-1.5'>
-            {STATUS_FILTERS.map((status) => (
-              <button
-                key={status}
-                type='button'
-                onClick={() => handleFilterChange(status)}
-                aria-pressed={statusFilter === status}
-                className={cn(
-                  'min-h-10 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors md:min-h-0',
-                  statusFilter === status
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
-                )}
+          <div className='flex flex-wrap items-center gap-2'>
+            <form
+              role='search'
+              onSubmit={handleSearchSubmit}
+              className='flex w-full items-center gap-1.5 sm:w-auto'
+            >
+              <div className='relative min-w-0 flex-1 sm:flex-none'>
+                <Search
+                  className='pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground'
+                  aria-hidden='true'
+                />
+                <Input
+                  type='search'
+                  value={searchInput}
+                  onChange={(event) => handleSearchChange(event.target.value)}
+                  placeholder={t('searchPlaceholder')}
+                  aria-label={t('searchAria')}
+                  maxLength={100}
+                  autoComplete='off'
+                  className='h-10 w-full min-w-0 pl-8 text-xs sm:w-56 md:h-8'
+                />
+              </div>
+              <Button
+                type='submit'
+                variant='outline'
+                size='sm'
+                className='min-h-10 md:min-h-7'
               >
-                {status === 'all' ? tCommon('all') : tUserStatus(status)}
-              </button>
-            ))}
+                {t('searchAction')}
+              </Button>
+            </form>
+
+            <div className='flex flex-wrap items-center gap-1.5'>
+              {STATUS_FILTERS.map((status) => (
+                <button
+                  key={status}
+                  type='button'
+                  onClick={() => handleFilterChange(status)}
+                  aria-pressed={statusFilter === status}
+                  className={cn(
+                    'min-h-10 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors md:min-h-0',
+                    statusFilter === status
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
+                  )}
+                >
+                  {status === 'all' ? tCommon('all') : tUserStatus(status)}
+                </button>
+              ))}
+            </div>
           </div>
         </CardHeader>
 
@@ -550,14 +636,20 @@ function AllUsersContent() {
             <EmptyState
               icon={Users}
               title={
-                statusFilter === 'all' ? t('emptyAllTitle') : t('emptyFilteredTitle')
+                statusFilter === 'all' && !searchQuery
+                  ? t('emptyAllTitle')
+                  : searchQuery
+                    ? t('emptySearchTitle')
+                    : t('emptyFilteredTitle')
               }
               description={
-                statusFilter === 'all'
-                  ? t('emptyAllDescription')
-                  : t('emptyFilteredDescription', {
-                      status: tUserStatus(statusFilter),
-                    })
+                searchQuery
+                  ? t('emptySearchDescription', { query: searchQuery })
+                  : statusFilter === 'all'
+                    ? t('emptyAllDescription')
+                    : t('emptyFilteredDescription', {
+                        status: tUserStatus(statusFilter),
+                      })
               }
             />
           ) : (
@@ -587,6 +679,14 @@ function AllUsersContent() {
                             <p className='mt-1 break-all text-xs text-muted-foreground'>
                               {user.email || '—'}
                             </p>
+                            {user.role === 'donor' && user.profileId && (
+                              <div className='mt-1.5'>
+                                <DonorProfileLink
+                                  user={user}
+                                  name={displayName}
+                                />
+                              </div>
+                            )}
                           </div>
                         </div>
                         <UserActions
@@ -630,9 +730,15 @@ function AllUsersContent() {
                         </TableCell>
 
                         <TableCell className='align-top'>
-                          <span className='font-heading text-sm font-semibold text-foreground'>
-                            {displayName}
-                          </span>
+                          <div className='flex flex-col items-start'>
+                            <span className='font-heading text-sm font-semibold text-foreground'>
+                              {displayName}
+                            </span>
+                            <DonorProfileLink
+                              user={user}
+                              name={displayName}
+                            />
+                          </div>
                         </TableCell>
 
                         <TableCell className='align-top'>

@@ -6,6 +6,7 @@ import {
   isValidDistrictAndUpazila,
 } from "../../shared/bangladesh-locations.js";
 import { authDatabase } from "../../config/database.js";
+import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
 import type { FieldErrors } from "../../types/common.types.js";
 import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
 import { Profile } from "../users/profile.model.js";
@@ -176,13 +177,36 @@ function formatDonorResult(
   };
 }
 
-export async function searchDonors(query: DonorSearchQuery) {
+async function isActiveAdminViewer(viewer?: AuthenticatedUser): Promise<boolean> {
+  if (!viewer) {
+    return false;
+  }
+
+  const viewerProfile = await Profile.findOne({
+    authUserId: viewer.authUserId,
+    role: "admin",
+    status: "active",
+  })
+    .select("_id")
+    .lean();
+
+  return Boolean(viewerProfile);
+}
+
+export async function searchDonors(
+  query: DonorSearchQuery,
+  viewer?: AuthenticatedUser,
+) {
   const filters = parseDonorSearchFilters(query);
+  const isAdmin = await isActiveAdminViewer(viewer);
   const profileFilter: Record<string, unknown> = {
     role: "donor",
     status: "active",
-    searchVisible: { $ne: false },
   };
+
+  if (!isAdmin) {
+    profileFilter.searchVisible = { $ne: false };
+  }
 
   if (filters.bloodGroup) profileFilter.bloodGroup = filters.bloodGroup;
   if (filters.district) profileFilter.district = filters.district;
@@ -204,6 +228,7 @@ export async function searchDonors(query: DonorSearchQuery) {
 
 export async function getPublicDonorProfile(
   donorId: unknown,
+  viewer?: AuthenticatedUser,
 ): Promise<DonorSearchResult> {
   if (typeof donorId !== "string" || !isValidObjectId(donorId)) {
     throw new DonorSearchServiceError("Donor profile not found.", 404);
@@ -213,13 +238,22 @@ export async function getPublicDonorProfile(
     _id: donorId,
     role: "donor",
     status: "active",
-    searchVisible: { $ne: false },
   })
-    .select("_id authUserId avatar bloodGroup district upazila")
+    .select("_id authUserId avatar bloodGroup district upazila searchVisible")
     .lean();
 
   if (!profile) {
     throw new DonorSearchServiceError("Donor profile not found.", 404);
+  }
+
+  if (profile.searchVisible === false) {
+    const isOwner = viewer?.authUserId === profile.authUserId;
+    const isAdmin =
+      viewer && !isOwner ? await isActiveAdminViewer(viewer) : false;
+
+    if (!isOwner && !isAdmin) {
+      throw new DonorSearchServiceError("Donor profile not found.", 404);
+    }
   }
 
   const namesById = await loadAuthUserNames([profile.authUserId]);

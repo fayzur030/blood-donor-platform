@@ -6,6 +6,8 @@ import type {
 
 export type AdminUsersQuery = {
   status?: unknown;
+  search?: unknown;
+  q?: unknown;
   page?: unknown;
   limit?: unknown;
 };
@@ -20,6 +22,7 @@ export type AdminUsersPage = {
 
 export type AdminUserRecord = {
   id: string;
+  profileId: string;
   name: string;
   email: string;
   avatar: string | null;

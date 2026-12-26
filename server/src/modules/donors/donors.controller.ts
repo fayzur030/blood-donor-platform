@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 
+import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
 import {
   DonorSearchServiceError,
   getPublicDonorProfile,
@@ -8,7 +9,8 @@ import {
 
 export async function handleSearchDonors(req: Request, res: Response) {
   try {
-    const donors = await searchDonors(req.query);
+    const viewer = res.locals.authUser as AuthenticatedUser | undefined;
+    const donors = await searchDonors(req.query, viewer);
 
     return res.status(200).json({
       success: true,
@@ -32,7 +34,8 @@ export async function handleSearchDonors(req: Request, res: Response) {
 
 export async function handleGetPublicDonor(req: Request, res: Response) {
   try {
-    const donor = await getPublicDonorProfile(req.params.donorId);
+    const viewer = res.locals.authUser as AuthenticatedUser | undefined;
+    const donor = await getPublicDonorProfile(req.params.donorId, viewer);
 
     return res.status(200).json({
       success: true,

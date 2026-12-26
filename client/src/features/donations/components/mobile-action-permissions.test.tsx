@@ -42,6 +42,18 @@ const {
 }))
 
 vi.mock('@/i18n/navigation', () => ({
+  Link: ({
+    href,
+    children,
+    ...props
+  }: {
+    href: string
+    children: ReactNode
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
   usePathname: () => '/dashboard/all-users',
   useRouter: () => ({ replace: mockReplace, refresh: mockRefresh }),
 }))
@@ -84,6 +96,7 @@ vi.mock('@/lib/blood-groups', () => ({
 
 const currentAdmin: ManagedUserItem = {
   id: 'admin-1',
+  profileId: 'admin-profile-1',
   name: 'Current Admin',
   email: 'admin@example.com',
   role: 'admin',
@@ -92,9 +105,19 @@ const currentAdmin: ManagedUserItem = {
 
 const volunteerUser: ManagedUserItem = {
   id: 'volunteer-1',
+  profileId: 'volunteer-profile-1',
   name: 'Volunteer User',
   email: 'volunteer@example.com',
   role: 'volunteer',
+  status: 'active',
+}
+
+const donorUser: ManagedUserItem = {
+  id: 'donor-auth-1',
+  profileId: '507f1f77bcf86cd799439099',
+  name: 'Donor User',
+  email: 'donor@example.com',
+  role: 'donor',
   status: 'active',
 }
 
@@ -240,6 +263,36 @@ describe('mobile action permissions', () => {
     })
     expect(mockUpdateUserRole).not.toHaveBeenCalledWith('admin-1', 'donor')
     expect(mockUpdateUserStatus).not.toHaveBeenCalledWith('admin-1', 'blocked')
+  })
+
+  it('links only donor users to their donor profile using profileId', async () => {
+    mockGetAllUsers.mockResolvedValue({
+      users: [currentAdmin, volunteerUser, donorUser],
+      page: 1,
+      limit: 10,
+      total: 3,
+      totalPages: 1,
+    })
+
+    const { container } = renderWithIntl(<AllUsersPage />)
+    await screen.findAllByText('Donor User')
+    const mobileUsers = getMobileUsersRegion(container)
+
+    expect(
+      within(mobileUsers)
+        .getByRole('link', { name: 'View donor profile for Donor User' })
+        .getAttribute('href')
+    ).toBe(`/donors/${encodeURIComponent(donorUser.profileId)}`)
+    expect(
+      within(mobileUsers)
+        .getByRole('link', { name: 'View donor profile for Donor User' })
+        .getAttribute('href')
+    ).not.toBe(`/donors/${donorUser.id}`)
+    expect(
+      within(mobileUsers).queryByRole('link', {
+        name: 'View donor profile for Volunteer User',
+      })
+    ).not.toBeInTheDocument()
   })
 
   it('lets volunteers update request status on mobile but hides admin-only actions', async () => {

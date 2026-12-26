@@ -306,7 +306,6 @@ test("public donor details enforce search visibility and active donor status", a
     _id: donorId,
     role: "donor",
     status: "active",
-    searchVisible: { $ne: false },
   });
 
   await assert.rejects(

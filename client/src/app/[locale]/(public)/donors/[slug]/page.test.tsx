@@ -12,8 +12,15 @@ import { getBloodGroupAccessibleLabel } from '@/lib/blood-groups'
 import type { AppLocale } from '@/i18n/routing'
 
 const mockLocale = vi.hoisted(() => ({ current: 'en' as AppLocale }))
+const mockCookie = vi.hoisted(() => ({ value: '' }))
 const mocks = vi.hoisted(() => ({
   getPublicDonor: vi.fn(),
+}))
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    toString: () => mockCookie.value,
+  }),
 }))
 
 vi.mock('@/features/donors/services/donors', () => ({
@@ -50,6 +57,7 @@ vi.mock('@/i18n/navigation', () => ({
 
 beforeEach(() => {
   mocks.getPublicDonor.mockReset()
+  mockCookie.value = ''
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
 })
 
@@ -79,7 +87,7 @@ describe.each(['en', 'bn'] as const)('DonorDetailsPage (%s)', (locale) => {
     })
     render(element)
 
-    expect(mocks.getPublicDonor).toHaveBeenCalledWith(donorId)
+    expect(mocks.getPublicDonor).toHaveBeenCalledWith(donorId, undefined)
     expect(
       screen.getByRole('heading', { name: 'Rahim Uddin' })
     ).toBeInTheDocument()
@@ -104,6 +112,33 @@ describe.each(['en', 'bn'] as const)('DonorDetailsPage (%s)', (locale) => {
           '/search?district=Dhaka&upazila=Savar&bloodGroup=A%2B'
       )
     ).toBe(true)
+  })
+
+  it('forwards the incoming session cookie so owners and admins can load hidden profiles', async () => {
+    mockLocale.current = locale
+    mockCookie.value = 'better-auth.session_token=test-session'
+    const donorId = '507f1f77bcf86cd799439030'
+    mocks.getPublicDonor.mockResolvedValue({
+      id: donorId,
+      name: 'Private Donor',
+      avatar: null,
+      bloodGroup: 'B+',
+      district: 'Dhaka',
+      upazila: 'Savar',
+    })
+
+    const element = await DonorDetailsPage({
+      params: Promise.resolve({ locale, slug: donorId }),
+      searchParams: Promise.resolve({}),
+    })
+    render(element)
+
+    expect(mocks.getPublicDonor).toHaveBeenCalledWith(donorId, {
+      cookie: 'better-auth.session_token=test-session',
+    })
+    expect(
+      screen.getByRole('heading', { name: 'Private Donor' })
+    ).toBeInTheDocument()
   })
 
   it('shows the localized unavailable state when the donor is not publicly visible', async () => {
