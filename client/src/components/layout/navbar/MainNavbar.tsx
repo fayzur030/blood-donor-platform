@@ -67,7 +67,7 @@ export function MainNavbar({
           />
         </div>
 
-        <div className='flex items-center justify-self-end lg:hidden'>
+        <div className='flex items-center justify-self-end pl-2 sm:pl-3 lg:hidden'>
           <Button
             variant='outline'
             size='icon'
