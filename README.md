@@ -9,7 +9,7 @@ RoktoBondhu is a full-stack web platform that helps people find blood donors, pu
 
 ## 📖 Project Overview
 
-The application pairs a Next.js frontend with a versioned Express API. Users can search donors by blood group and location, browse pending requests, and use authenticated dashboards to manage profiles and donation workflows. API authorization is enforced using Better Auth-issued JWTs and application roles.
+The application pairs a Next.js frontend with a versioned Express API. Users can search donors by blood group and location, browse pending requests, and use authenticated dashboards to manage profiles and donation workflows. API authorization supports Better Auth session cookies and Bearer Tokens, with application roles enforced by protected routes.
 
 ## ✨ Key Features
 
@@ -40,7 +40,7 @@ Protected actions are checked by the API using the authenticated profile and rol
 | Frontend | Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui (Base UI), Recharts |
 | Backend | Node.js, Express 5, TypeScript |
 | Database | MongoDB, Mongoose; Better Auth MongoDB adapter for authentication data |
-| Authentication | Better Auth (email/password), JWT verification, role-based access control |
+| Authentication | Better Auth email/password session cookies, Bearer Token JWT verification, role-based access control |
 | Integrations | Stripe (test mode), ImageBB (avatars), Google Gemini API (chatbot) |
 | Validation | Zod |
 
@@ -149,7 +149,7 @@ Available package scripts:
 
 ## 🔌 API Overview
 
-REST endpoints use the `/api/v1` base path. Routes marked **Auth** require a valid bearer token; the server applies role checks to protected operations. Better Auth endpoints are mounted at `/api/v1/auth`.
+REST endpoints use the `/api/v1` base path. Protected routes accept either a Better Auth session cookie or an `Authorization: Bearer <token>` header. The server applies role checks to protected operations. Better Auth endpoints are mounted at `/api/v1/auth`.
 
 | Base path | Purpose |
 |---|---|
@@ -161,7 +161,22 @@ REST endpoints use the `/api/v1` base path. Routes marked **Auth** require a val
 | `/api/v1/funding/webhook` | Stripe webhook for payment events |
 | `/api/v1/dashboard` | Volunteer dashboard data |
 | `/api/v1/admin` | Admin dashboard statistics, user listing, role updates, and account status updates |
+| `/api/v1/reports` | Authenticated report submission |
+| `/api/v1/admin/reports` | Admin report listing and status updates |
+| `/api/v1/notifications` | Authenticated notification listing, unread count, and read-status updates |
 | `/api/v1/chatbot` | Chatbot messages |
+
+### Reports and Notifications endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/v1/reports` | Submit a report |
+| `GET` | `/api/v1/admin/reports` | List reports (admin only) |
+| `PATCH` | `/api/v1/admin/reports/:id/status` | Update a report status (admin only) |
+| `GET` | `/api/v1/notifications` | List the current user's notifications |
+| `GET` | `/api/v1/notifications/unread-count` | Get the current user's unread notification count |
+| `PATCH` | `/api/v1/notifications/read-all` | Mark all current-user notifications as read |
+| `PATCH` | `/api/v1/notifications/:id/read` | Mark one notification as read |
 
 ## 🗂️ Project Folder Structure
 
@@ -190,7 +205,9 @@ REST endpoints use the `/api/v1` base path. Routes marked **Auth** require a val
 
 ## 🌐 Live Demo & Repository
 
-- **Live demo:** No public frontend URL is documented in the repository yet.
+- **Live client:** [https://rokto-bondhu-client.vercel.app](https://rokto-bondhu-client.vercel.app)
+- **Live server:** [https://rokto-bondhu-server.vercel.app](https://rokto-bondhu-server.vercel.app)
+- **Live API base:** [https://rokto-bondhu-server.vercel.app/api/v1](https://rokto-bondhu-server.vercel.app/api/v1)
 - **GitHub repository:** [fayzur030/blood-donor-platform](https://github.com/fayzur030/blood-donor-platform)
 
 ## 🛣️ Future Improvements
