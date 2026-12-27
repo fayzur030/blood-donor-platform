@@ -83,7 +83,7 @@ import { resolveAppLocale } from '@/i18n/locales'
 import { API_TO_DISPLAY_STATUS } from '@/features/donations/types'
 import type { DonationRequestRecord } from '@/types/donation'
 
-const LATEST_REQUESTS_LIMIT = 50
+const LATEST_REQUESTS_LIMIT = 3
 const LATEST_REQUESTS_COUNT = 3
 
 interface StatusUpdateState {

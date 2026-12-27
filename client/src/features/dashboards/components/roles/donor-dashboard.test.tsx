@@ -114,7 +114,7 @@ describe('DonorDashboardHome responsive table', () => {
   beforeEach(() => {
     mockGetMyDonationRequests.mockReset().mockResolvedValue({
       requests: [request],
-      pagination: { page: 1, limit: 50, total: 1, totalPages: 1 },
+      pagination: { page: 1, limit: 3, total: 7, totalPages: 3 },
     })
     mockUpdateDonationRequestStatus.mockReset().mockResolvedValue(undefined)
     mockUseDashboard.mockReset()
@@ -133,6 +133,11 @@ describe('DonorDashboardHome responsive table', () => {
     await waitFor(() => {
       expect(screen.getAllByText('Recipient One')).toHaveLength(2)
     })
+    expect(mockGetMyDonationRequests).toHaveBeenCalledWith(
+      { page: 1, limit: 3 },
+      expect.any(AbortSignal)
+    )
+    expect(screen.getByText('7')).toBeInTheDocument()
 
     const mobileCards = container.querySelector<HTMLElement>(
       '[class~="md:hidden"]'
