@@ -45,7 +45,7 @@ export function MainNavbar({
         className
       )}
     >
-      <div className='mx-auto max-w-350 grid min-h-18 w-full  grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-3 sm:px-6 lg:px-8'>
+      <div className='mx-auto max-w-350 grid min-h-18 w-full  grid-cols-[auto_1fr_auto] items-center gap-4 px-4 pr-0 py-3 sm:px-6 lg:px-8'>
         <Link
           href='/'
           className='flex min-w-0 items-center justify-self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
