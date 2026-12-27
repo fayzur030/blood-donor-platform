@@ -1,5 +1,7 @@
 import type { Request, Response } from "express";
+import { ObjectId } from "mongodb";
 
+import { authDatabase } from "../../config/database.js";
 import type { AuthenticatedUser } from "../../middlewares/authenticate.js";
 import type {
   FundingCancellationOutcome,
@@ -22,15 +24,46 @@ const CANCELLATION_MESSAGES: Record<FundingCancellationOutcome, string> = {
   already_expired: "The Checkout Session has already expired.",
 };
 
-function formatFundingHistory(funding: FundingDocument) {
+function formatFundingHistory(
+  funding: FundingDocument,
+  funderName = funding.funderName,
+) {
   return {
     id: funding._id.toString(),
-    funderName: funding.funderName,
+    funderName,
     amount: funding.amount,
     currency: funding.currency,
     status: funding.status,
     createdAt: funding.createdAt?.toISOString(),
   };
+}
+
+async function loadFunderNames(fundings: FundingDocument[]) {
+  const namesById = new Map<string, string>();
+  const objectIds = fundings
+    .map((funding) => funding.funderAuthUserId)
+    .filter((id) => ObjectId.isValid(id))
+    .map((id) => new ObjectId(id));
+
+  if (objectIds.length === 0) {
+    return namesById;
+  }
+
+  const users = await authDatabase
+    .collection("user")
+    .find(
+      { _id: { $in: objectIds } },
+      { projection: { _id: 1, name: 1 } },
+    )
+    .toArray();
+
+  for (const user of users) {
+    if (typeof user.name === "string" && user.name.trim()) {
+      namesById.set(user._id.toString(), user.name.trim());
+    }
+  }
+
+  return namesById;
 }
 
 function sendFundingError(
@@ -146,7 +179,9 @@ export async function handleListMyFunding(req: Request, res: Response) {
     return res.status(200).json({
       success: true,
       data: {
-        fundings: result.fundings.map(formatFundingHistory),
+        fundings: result.fundings.map((funding) =>
+          formatFundingHistory(funding),
+        ),
         pagination: result.pagination,
       },
     });
@@ -167,10 +202,22 @@ export async function handleListAllFunding(req: Request, res: Response) {
       req.query as FundingHistoryQuery,
     );
 
+    let namesById = new Map<string, string>();
+    try {
+      namesById = await loadFunderNames(result.fundings);
+    } catch {
+      // Keep the stored funder names if user lookup is unavailable.
+    }
+
     return res.status(200).json({
       success: true,
       data: {
-        fundings: result.fundings.map(formatFundingHistory),
+        fundings: result.fundings.map((funding) =>
+          formatFundingHistory(
+            funding,
+            namesById.get(funding.funderAuthUserId) || funding.funderName,
+          ),
+        ),
         pagination: result.pagination,
       },
     });
