@@ -42,6 +42,13 @@ async function assertVolunteer(authUserId: string) {
     );
   }
 
+  if (profile.status !== "active") {
+    throw new DashboardServiceError(
+      "Only active volunteers can access the volunteer dashboard.",
+      403,
+    );
+  }
+
   if (profile.role !== "volunteer") {
     throw new DashboardServiceError(
       "Only volunteers can access the volunteer dashboard.",

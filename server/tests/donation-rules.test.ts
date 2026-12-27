@@ -10,7 +10,10 @@ import {
   confirmDonationInterest,
   createDonationRequest,
   deleteDonationRequest,
+  getDonationRequest,
+  listAllDonationRequests,
   listEmergencyDonationRequests,
+  listMyDonationRequests,
   listPendingDonationRequests,
   updateDonationRequest,
   updateDonationRequestStatus,
@@ -484,6 +487,136 @@ test("blocked users cannot update donation request statuses", async () => {
       return true;
     },
   );
+});
+
+test("blocked donors can view their own donation requests", async () => {
+  stubProfile({ role: "donor", status: "blocked" });
+  let capturedFilter: Record<string, unknown> | undefined;
+  const request = { _id: donationId, status: "done" };
+
+  mock.method(DonationRequest, "find", ((filter: Record<string, unknown>) => {
+    capturedFilter = filter;
+    const query = {
+      sort: () => query,
+      skip: () => query,
+      limit: async () => [request],
+    };
+    return query;
+  }) as unknown as typeof DonationRequest.find);
+  mock.method(
+    DonationRequest,
+    "countDocuments",
+    (async () => 1) as unknown as typeof DonationRequest.countDocuments,
+  );
+
+  const result = await listMyDonationRequests(donor, { page: "1", limit: "10" });
+
+  assert.equal(capturedFilter?.requesterAuthUserId, donor.authUserId);
+  assert.equal(result.requests.length, 1);
+});
+
+test("blocked donors cannot confirm donation interest", async () => {
+  stubProfile({ role: "donor", status: "blocked" });
+
+  let updateCalled = false;
+  mock.method(DonationRequest, "findOneAndUpdate", (async () => {
+    updateCalled = true;
+    return { status: "inprogress" };
+  }) as unknown as typeof DonationRequest.findOneAndUpdate);
+
+  await assert.rejects(
+    () => confirmDonationInterest(donor, donationId),
+    (error: unknown) => {
+      assert.ok(error instanceof DonationRequestServiceError);
+      assert.equal(error.statusCode, 403);
+      assert.equal(
+        error.message,
+        "Your account is blocked and cannot confirm donations.",
+      );
+      return true;
+    },
+  );
+  assert.equal(updateCalled, false);
+});
+
+test("blocked volunteers and admins cannot list all donation requests", async () => {
+  for (const role of ["volunteer", "admin"] as const) {
+    stubProfile({ role, status: "blocked" });
+
+    await assert.rejects(
+      () =>
+        listAllDonationRequests(
+          { authUserId: `${role}-1`, name: "Blocked Viewer", email: "blocked@example.com" },
+          {},
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof DonationRequestServiceError);
+        assert.equal(error.statusCode, 403);
+        assert.equal(
+          error.message,
+          "Your account is blocked and cannot view all donation requests.",
+        );
+        return true;
+      },
+    );
+  }
+});
+
+test("blocked admins cannot view contact information or unsupported request details", async () => {
+  const viewer = {
+    authUserId: "blocked-admin",
+    name: "Blocked Admin",
+    email: "admin@example.com",
+  };
+  const pendingRequest = makeDetailRequest({
+    requesterAuthUserId: "owner-1",
+    donorAuthUserId: "confirmed-1",
+    status: "pending",
+  });
+  const completedRequest = makeDetailRequest({
+    requesterAuthUserId: "owner-1",
+    donorAuthUserId: "confirmed-1",
+    status: "done",
+  });
+
+  stubProfile({ role: "admin", status: "blocked" });
+  mock.method(DonationRequest, "findById", (async () =>
+    pendingRequest) as unknown as typeof DonationRequest.findById);
+
+  const pendingResponse = makeControllerResponse(viewer);
+  await handleGetDonationRequest(
+    { params: { donationId } } as unknown as Request,
+    pendingResponse as unknown as Response,
+  );
+  assert.equal(pendingResponse.statusCode, 200);
+  const pendingBody = pendingResponse.body as {
+    data: Record<string, unknown>;
+  };
+  assert.equal(pendingBody.data.contactInfo, undefined);
+
+  mock.method(DonationRequest, "findById", (async () =>
+    completedRequest) as unknown as typeof DonationRequest.findById);
+  const completedResponse = makeControllerResponse(viewer);
+  await handleGetDonationRequest(
+    { params: { donationId } } as unknown as Request,
+    completedResponse as unknown as Response,
+  );
+  assert.equal(completedResponse.statusCode, 404);
+});
+
+test("blocked donors can still view their own non-pending request details", async () => {
+  stubProfile({ role: "donor", status: "blocked" });
+  const ownRequest = makeDetailRequest({
+    requesterAuthUserId: donor.authUserId,
+    donorAuthUserId: "confirmed-1",
+    status: "done",
+  });
+  mock.method(DonationRequest, "findById", (async () =>
+    ownRequest) as unknown as typeof DonationRequest.findById);
+
+  const result = await getDonationRequest(donor, donationId);
+
+  assert.equal(result, ownRequest);
 });
 
 test("donation requests reject invalid location, date, time, and blood group", async () => {

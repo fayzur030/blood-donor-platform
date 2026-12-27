@@ -75,6 +75,16 @@ async function assertFundingRole(
     );
   }
 
+  if (profile.status !== "active") {
+    const blockedMessages = {
+      create: "Your account is blocked and cannot create funding payments.",
+      cancel: "Your account is blocked and cannot cancel funding payments.",
+      verify: "Your account is blocked and cannot verify funding payments.",
+    };
+
+    throw new FundingServiceError(blockedMessages[action], 403);
+  }
+
   if (
     profile.role !== "admin" &&
     profile.role !== "donor" &&
@@ -165,11 +175,26 @@ async function assertFundingViewer(
     profile.role === "donor" ||
     profile.role === "volunteer";
 
-  if ((access === "own" && !canViewOwn) || (access === "all" && profile.role !== "admin")) {
+  if (access === "own") {
+    if (!canViewOwn) {
+      throw new FundingServiceError(
+        "Your role cannot view funding history.",
+        403,
+      );
+    }
+    return;
+  }
+
+  if (profile.role !== "admin") {
     throw new FundingServiceError(
-      access === "own"
-        ? "Your role cannot view funding history."
-        : "Only admins can view all funding history.",
+      "Only admins can view all funding history.",
+      403,
+    );
+  }
+
+  if (profile.status !== "active") {
+    throw new FundingServiceError(
+      "Your account is blocked and cannot view all funding history.",
       403,
     );
   }

@@ -8,6 +8,7 @@ import {
   FundingServiceError,
   cancelFundingPayment,
   createFundingCheckout,
+  getFundingCheckoutStatus,
   listAllFunding,
   listMyFunding,
   processStripeWebhook,
@@ -96,6 +97,42 @@ test("blocked users can view their funding history", async () => {
 
   assert.equal(result.fundings.length, 1);
   assert.equal(result.pagination.total, 1);
+});
+
+test("blocked users cannot create, verify, or cancel funding payments", async () => {
+  stubProfile({ role: "donor", status: "blocked" });
+
+  for (const action of [
+    () => createFundingCheckout(funder, { amount: 350 }),
+    () => getFundingCheckoutStatus(funder, "cs_test_123"),
+    () => cancelFundingPayment(funder, fundingId),
+  ]) {
+    await assert.rejects(
+      action,
+      (error: unknown) => {
+        assert.ok(error instanceof FundingServiceError);
+        assert.equal(error.statusCode, 403);
+        return true;
+      },
+    );
+  }
+});
+
+test("blocked admins cannot list all funding history", async () => {
+  stubProfile({ role: "admin", status: "blocked" });
+
+  await assert.rejects(
+    () => listAllFunding(funder),
+    (error: unknown) => {
+      assert.ok(error instanceof FundingServiceError);
+      assert.equal(error.statusCode, 403);
+      assert.equal(
+        error.message,
+        "Your account is blocked and cannot view all funding history.",
+      );
+      return true;
+    },
+  );
 });
 
 test("funding checkout rejects amounts below the minimum", async () => {

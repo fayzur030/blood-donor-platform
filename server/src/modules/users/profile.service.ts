@@ -57,6 +57,13 @@ export async function updateOwnProfile(
 ): Promise<UpdateOwnProfileResult> {
   const profile = await getProfile(viewer.authUserId);
 
+  if (profile.status !== "active") {
+    throw new ProfileServiceError(
+      "Your account is blocked and cannot update your profile.",
+      403,
+    );
+  }
+
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new ProfileServiceError("Enter valid profile information.", 400);
   }

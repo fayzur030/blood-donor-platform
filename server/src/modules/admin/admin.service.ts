@@ -55,6 +55,10 @@ async function assertAdmin(authUserId: string): Promise<ProfileDocument> {
     );
   }
 
+  if (profile.status !== "active") {
+    throw new AdminUserServiceError("Only active admins can manage users.", 403);
+  }
+
   if (profile.role !== "admin") {
     throw new AdminUserServiceError("Only admins can manage users.", 403);
   }

@@ -10,9 +10,14 @@ import {
   updateUserStatus,
 } from "../src/modules/admin/admin.service.js";
 import {
+  getOwnProfile,
   ProfileServiceError,
   updateOwnProfile,
 } from "../src/modules/users/profile.service.js";
+import {
+  DashboardServiceError,
+  getVolunteerDashboard,
+} from "../src/modules/dashboard/dashboard.service.js";
 
 const fakeAuth = {
   api: {
@@ -466,4 +471,118 @@ test("volunteers and admins can update their own profile fields", async () => {
     assert.equal(result.profile.role, role);
     assert.equal(result.profile.name, `${role} user`);
   }
+});
+
+test("blocked users can still view their own profile", async () => {
+  mock.method(Profile, "findOne", (async () => ({
+    authUserId: "user-1",
+    avatar: null,
+    bloodGroup: "A+",
+    district: "Bagerhat",
+    upazila: "Bagerhat Sadar",
+    role: "donor",
+    status: "blocked",
+    searchVisible: true,
+  })) as unknown as typeof Profile.findOne);
+
+  const profile = await getOwnProfile({
+    authUserId: "user-1",
+    name: "Blocked User",
+    email: "blocked@example.com",
+  });
+
+  assert.equal(profile.role, "donor");
+  assert.equal(profile.status, "blocked");
+  assert.equal(profile.name, "Blocked User");
+});
+
+test("blocked users cannot update their own profile", async () => {
+  mock.method(Profile, "findOne", (async () => ({
+    authUserId: "user-1",
+    role: "donor",
+    status: "blocked",
+  })) as unknown as typeof Profile.findOne);
+
+  await assert.rejects(
+    () =>
+      updateOwnProfile(
+        { authUserId: "user-1", name: "Blocked User", email: "blocked@example.com" },
+        { searchVisible: false },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof ProfileServiceError);
+      assert.equal(error.statusCode, 403);
+      assert.equal(
+        error.message,
+        "Your account is blocked and cannot update your profile.",
+      );
+      return true;
+    },
+  );
+});
+
+test("blocked admins cannot manage users or reactivate themselves", async () => {
+  const adminId = "507f1f77bcf86cd799439012";
+
+  mock.method(Profile, "findOne", (async () => ({
+    authUserId: adminId,
+    role: "admin",
+    status: "blocked",
+  })) as unknown as typeof Profile.findOne);
+
+  await assert.rejects(
+    () =>
+      updateUserStatus(
+        { authUserId: adminId, name: "Admin", email: "admin@example.com" },
+        adminId,
+        { status: "active" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof AdminUserServiceError);
+      assert.equal(error.statusCode, 403);
+      assert.equal(error.message, "Only active admins can manage users.");
+      return true;
+    },
+  );
+
+  await assert.rejects(
+    () =>
+      updateUserRole(
+        { authUserId: adminId, name: "Admin", email: "admin@example.com" },
+        "507f1f77bcf86cd799439011",
+        { role: "volunteer" },
+      ),
+    (error: unknown) => {
+      assert.ok(error instanceof AdminUserServiceError);
+      assert.equal(error.statusCode, 403);
+      assert.equal(error.message, "Only active admins can manage users.");
+      return true;
+    },
+  );
+});
+
+test("blocked volunteers cannot access the volunteer dashboard", async () => {
+  mock.method(Profile, "findOne", (async () => ({
+    authUserId: "volunteer-1",
+    role: "volunteer",
+    status: "blocked",
+  })) as unknown as typeof Profile.findOne);
+
+  await assert.rejects(
+    () =>
+      getVolunteerDashboard({
+        authUserId: "volunteer-1",
+        name: "Blocked Volunteer",
+        email: "volunteer@example.com",
+      }),
+    (error: unknown) => {
+      assert.ok(error instanceof DashboardServiceError);
+      assert.equal(error.statusCode, 403);
+      assert.equal(
+        error.message,
+        "Only active volunteers can access the volunteer dashboard.",
+      );
+      return true;
+    },
+  );
 });
