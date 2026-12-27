@@ -1,7 +1,9 @@
 import type { Request, Response as ExpressResponse } from "express";
 import { fromNodeHeaders } from "better-auth/node";
+import { ObjectId } from "mongodb";
 
 import { auth } from "../../config/better-auth.js";
+import { authDatabase } from "../../config/database.js";
 import { env } from "../../config/env.js";
 import { isValidDistrictAndUpazila } from "../../shared/bangladesh-locations.js";
 import { isAllowedBloodGroup } from "../../utils/blood-groups.js";
@@ -17,6 +19,16 @@ function isHttpsUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+async function deleteAuthUser(userId: string) {
+  if (!ObjectId.isValid(userId)) {
+    return;
+  }
+
+  await authDatabase.collection("user").deleteOne({
+    _id: new ObjectId(userId),
+  });
 }
 
 export async function registerUser(req: Request, res: ExpressResponse) {
@@ -116,6 +128,12 @@ export async function registerUser(req: Request, res: ExpressResponse) {
       upazila: upazila.trim(),
     });
   } catch {
+    try {
+      await deleteAuthUser(userId);
+    } catch {
+      // Keep the original registration error if cleanup also fails.
+    }
+
     return res.status(500).json({
       success: false,
       message: "Registration could not be completed. Please try again.",

@@ -166,6 +166,95 @@ test("valid registration creates a donor profile and returns auth cookies", asyn
   assert.equal(savedProfile?.status, "active");
 });
 
+test("registration removes the auth user when profile creation fails so the email can be retried", async () => {
+  const firstUserId = "507f1f77bcf86cd799439011";
+  const secondUserId = "507f1f77bcf86cd799439012";
+  const signUpEmails: string[] = [];
+  let signUpCount = 0;
+
+  mock.method(fakeAuth.api, "signUpEmail", async (options: {
+    body: { email: string };
+  }) => {
+    signUpEmails.push(options.body.email);
+    signUpCount += 1;
+
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        user: { id: signUpCount === 1 ? firstUserId : secondUserId },
+      }),
+      headers: {
+        getSetCookie: () =>
+          signUpCount === 1
+            ? []
+            : ["session=retry-cookie; Path=/; HttpOnly"],
+      },
+    };
+  });
+
+  let profileAttempts = 0;
+  mock.method(Profile, "findOneAndUpdate", (async (
+    _filter: unknown,
+    update: { $setOnInsert: Record<string, unknown> },
+  ) => {
+    profileAttempts += 1;
+
+    if (profileAttempts === 1) {
+      throw new Error("Profile could not be created.");
+    }
+
+    return {
+      authUserId: secondUserId,
+      ...update.$setOnInsert,
+    };
+  }) as unknown as typeof Profile.findOneAndUpdate);
+
+  let deletedCollection: string | undefined;
+  let deletedUserId: string | undefined;
+  mock.method(authDatabase, "collection", ((name: string) => ({
+    deleteOne: async (filter: { _id: unknown }) => {
+      deletedCollection = name;
+      deletedUserId = String(filter._id);
+      return { deletedCount: 1 };
+    },
+  })) as unknown as typeof authDatabase.collection);
+
+  const failedRes = createMockResponse();
+
+  await registerUser(
+    createRegistrationRequest(validBody),
+    failedRes as unknown as Response,
+  );
+
+  assert.equal(failedRes.statusCode, 500);
+  assert.deepEqual(failedRes.body, {
+    success: false,
+    message: "Registration could not be completed. Please try again.",
+  });
+  assert.deepEqual(failedRes.cookies, []);
+  assert.equal(deletedCollection, "user");
+  assert.equal(deletedUserId, firstUserId);
+
+  const retryRes = createMockResponse();
+
+  await registerUser(
+    createRegistrationRequest(validBody),
+    retryRes as unknown as Response,
+  );
+
+  assert.equal(retryRes.statusCode, 201);
+  assert.deepEqual(retryRes.body, { success: true });
+  assert.deepEqual(retryRes.cookies, [
+    "session=retry-cookie; Path=/; HttpOnly",
+  ]);
+  assert.equal(profileAttempts, 2);
+  assert.deepEqual(signUpEmails, [
+    "test@example.com",
+    "test@example.com",
+  ]);
+});
+
 test("shared location helpers accept valid pairs and reject invalid pairs", () => {
   assert.deepEqual(findDistrictByName("Bagerhat")?.name, "Bagerhat");
   assert.equal(findDistrictByName("Unknown District"), undefined);
