@@ -797,6 +797,7 @@ export async function listPendingDonationRequests(
       { donationDate: { $gt: today } },
       { donationDate: today, donationTime: { $gt: currentTime } },
     ],
+    $and: [getActiveExpiryFilter(now)],
   }
 
   return getDonationRequestPage(filter, page, limit)

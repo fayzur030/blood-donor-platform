@@ -98,7 +98,7 @@ afterEach(() => {
   mock.restoreAll();
 });
 
-test("public pending requests include normal and legacy records and preserve Bangladesh time filters", async () => {
+test("public pending requests include normal and legacy records, preserve Bangladesh time filters, and exclude expired requests", async () => {
   let capturedFilter: unknown;
   mock.method(DonationRequest, "find", ((filter: unknown) => {
     capturedFilter = filter;
@@ -128,6 +128,15 @@ test("public pending requests include normal and legacy records and preserve Ban
       {
         donationDate: new Date("2026-12-25T00:00:00.000Z"),
         donationTime: { $gt: "00:00" },
+      },
+    ],
+    $and: [
+      {
+        $or: [
+          { expiresAt: { $exists: false } },
+          { expiresAt: null },
+          { expiresAt: { $gt: new Date("2026-12-24T18:00:00.000Z") } },
+        ],
       },
     ],
   });
