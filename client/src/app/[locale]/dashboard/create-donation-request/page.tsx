@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import RoleGuard from '@/components/auth/RoleGuard'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { useDashboard } from '@/features/dashboards/components/dashboard-context'
 import { DonationRequestFormFields } from '@/features/donations/components/donation-request-form-fields'
 import { DonationRequestFormShell } from '@/features/donations/components/donation-request-form-shell'
@@ -22,7 +24,7 @@ import { useRouter } from '@/i18n/navigation'
 
 function CreateNormalDonationRequestContent() {
   const t = useTranslations('DonationRequestForm')
-  const { role } = useDashboard()
+  const { role, user } = useDashboard()
   const router = useRouter()
   const formSchema = useMemo(
     () =>
@@ -100,6 +102,27 @@ function CreateNormalDonationRequestContent() {
         onSubmit={onSubmit}
         isSubmitting={form.formState.isSubmitting}
       >
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+          <div className='space-y-2'>
+            <Label htmlFor='requester-name'>{t('requesterName')}</Label>
+            <Input
+              id='requester-name'
+              value={user?.name ?? ''}
+              readOnly
+              className='min-h-11'
+            />
+          </div>
+          <div className='space-y-2'>
+            <Label htmlFor='requester-email'>{t('requesterEmail')}</Label>
+            <Input
+              id='requester-email'
+              type='email'
+              value={user?.email ?? ''}
+              readOnly
+              className='min-h-11'
+            />
+          </div>
+        </div>
         <DonationRequestFormFields mode='normal' />
       </DonationRequestFormShell>
     </FormProvider>

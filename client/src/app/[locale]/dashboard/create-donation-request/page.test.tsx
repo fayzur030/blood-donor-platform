@@ -103,6 +103,12 @@ describe('CreateDonationRequestPage', () => {
     ).toBeInTheDocument()
     expect(screen.getByLabelText(/recipient name/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/contact information/i)).toBeInTheDocument()
+    const requesterName = screen.getByLabelText(/requester name/i)
+    const requesterEmail = screen.getByLabelText(/requester email/i)
+    expect(requesterName).toHaveValue('Test Donor')
+    expect(requesterEmail).toHaveValue('donor@example.com')
+    expect(requesterName).toHaveAttribute('readonly')
+    expect(requesterEmail).toHaveAttribute('readonly')
     expect(
       screen.queryByLabelText(/required blood units/i)
     ).not.toBeInTheDocument()
