@@ -190,6 +190,8 @@
       "notificationEmergencyAcceptedMessage": "{donorName} {recipientName}-এর জন্য আপনার জরুরি অনুরোধ গ্রহণ করেছেন।",
       "notificationEmergencyRejectedTitle": "জরুরি অনুরোধ প্রত্যাখ্যান করা হয়েছে",
       "notificationEmergencyRejectedMessage": "{donorName} {recipientName}-এর জন্য আপনার জরুরি অনুরোধ প্রত্যাখ্যান করেছেন।",
+      "notificationNormalResponseTitle": "রক্তদানের সাড়া পাওয়া গেছে",
+      "notificationNormalResponseMessage": "{donorName} {recipientName}-এর জন্য আপনার রক্তদানের অনুরোধে আগ্রহ নিশ্চিত করেছেন।",
       "notificationResponseConfirmedTitle": "আপনার সাড়া সংরক্ষণ করা হয়েছে",
       "notificationResponseConfirmedMessage": "{recipientName}-এর জন্য আপনার সাড়া সংরক্ষণ করা হয়েছে।",
       "openProfileMenu": "{name}-এর প্রোফাইল মেনু খুলুন",

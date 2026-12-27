@@ -3,6 +3,7 @@ import type { Pagination } from '@/types/api'
 export type NotificationType =
   | 'emergency_accepted'
   | 'emergency_rejected'
+  | 'normal_response'
   | 'response_confirmed'
 
 export interface NotificationParams {

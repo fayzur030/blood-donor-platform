@@ -190,6 +190,8 @@
       "notificationEmergencyAcceptedMessage": "{donorName} accepted your emergency request for {recipientName}.",
       "notificationEmergencyRejectedTitle": "Emergency request declined",
       "notificationEmergencyRejectedMessage": "{donorName} declined your emergency request for {recipientName}.",
+      "notificationNormalResponseTitle": "Donation response received",
+      "notificationNormalResponseMessage": "{donorName} confirmed interest in donating to your request for {recipientName}.",
       "notificationResponseConfirmedTitle": "Your response was saved",
       "notificationResponseConfirmedMessage": "Your response was saved for {recipientName}.",
       "openProfileMenu": "Open profile menu for {name}",

@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Bell, CheckCheck, RefreshCw } from 'lucide-react'
 
+import { useRouter } from '@/i18n/navigation'
+
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -29,9 +31,27 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return error instanceof NotificationApiError ? error.message : fallback
 }
 
+function getNotificationHref(notification: NotificationRecord): string | null {
+  if (!notification.relatedDonationId) return null
+
+  const donationId = encodeURIComponent(notification.relatedDonationId)
+
+  switch (notification.type) {
+    case 'normal_response':
+      return `/donation-requests/${donationId}`
+    case 'emergency_accepted':
+    case 'emergency_rejected':
+    case 'response_confirmed':
+      return `/emergency-requests/${donationId}`
+    default:
+      return null
+  }
+}
+
 export function NotificationBell() {
   const locale = useLocale() as AppLocale
   const t = useTranslations('Dashboard.shell')
+  const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
   const [notifications, setNotifications] = useState<NotificationRecord[]>([])
@@ -126,6 +146,15 @@ export function NotificationBell() {
     }
   }
 
+  function handleNotificationClick(notification: NotificationRecord) {
+    void handleMarkAsRead(notification)
+
+    const href = getNotificationHref(notification)
+    if (href) {
+      router.push(href)
+    }
+  }
+
   async function handleMarkAllAsRead() {
     setIsMarkingAll(true)
     setError(null)
@@ -163,31 +192,43 @@ export function NotificationBell() {
       : t('notifications')
 
   function getNotificationCopy(notification: NotificationRecord) {
-    if (notification.type === 'emergency_accepted') {
-      return {
-        title: t('notificationEmergencyAcceptedTitle'),
-        message: t('notificationEmergencyAcceptedMessage', {
-          donorName: notification.params.donorName ?? '',
-          recipientName: notification.params.recipientName ?? '',
-        }),
-      }
-    }
-
-    if (notification.type === 'emergency_rejected') {
-      return {
-        title: t('notificationEmergencyRejectedTitle'),
-        message: t('notificationEmergencyRejectedMessage', {
-          donorName: notification.params.donorName ?? '',
-          recipientName: notification.params.recipientName ?? '',
-        }),
-      }
-    }
-
-    return {
-      title: t('notificationResponseConfirmedTitle'),
-      message: t('notificationResponseConfirmedMessage', {
-        recipientName: notification.params.recipientName ?? '',
-      }),
+    switch (notification.type) {
+      case 'emergency_accepted':
+        return {
+          title: t('notificationEmergencyAcceptedTitle'),
+          message: t('notificationEmergencyAcceptedMessage', {
+            donorName: notification.params.donorName ?? '',
+            recipientName: notification.params.recipientName ?? '',
+          }),
+        }
+      case 'emergency_rejected':
+        return {
+          title: t('notificationEmergencyRejectedTitle'),
+          message: t('notificationEmergencyRejectedMessage', {
+            donorName: notification.params.donorName ?? '',
+            recipientName: notification.params.recipientName ?? '',
+          }),
+        }
+      case 'normal_response':
+        return {
+          title: t('notificationNormalResponseTitle'),
+          message: t('notificationNormalResponseMessage', {
+            donorName: notification.params.donorName ?? '',
+            recipientName: notification.params.recipientName ?? '',
+          }),
+        }
+      case 'response_confirmed':
+        return {
+          title: t('notificationResponseConfirmedTitle'),
+          message: t('notificationResponseConfirmedMessage', {
+            recipientName: notification.params.recipientName ?? '',
+          }),
+        }
+      default:
+        return {
+          title: notification.title,
+          message: notification.message,
+        }
     }
   }
 
@@ -214,7 +255,10 @@ export function NotificationBell() {
           </span>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align='end' className='w-80 p-3'>
+      <DropdownMenuContent
+        align='end'
+        className='w-80 max-w-[calc(100vw_-_1rem)] p-3'
+      >
         <DropdownMenuGroup>
           <div className='flex items-center justify-between gap-3 px-1 pb-2'>
             <DropdownMenuLabel className='p-0 text-sm font-semibold text-foreground'>
@@ -279,7 +323,7 @@ export function NotificationBell() {
               return (
               <DropdownMenuItem
                 key={notification.id}
-                onClick={() => void handleMarkAsRead(notification)}
+                onClick={() => handleNotificationClick(notification)}
                 className='items-start gap-3 rounded-lg px-2 py-2'
               >
                 <span
