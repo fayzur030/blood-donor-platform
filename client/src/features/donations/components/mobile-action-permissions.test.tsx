@@ -266,6 +266,7 @@ describe('mobile action permissions', () => {
   })
 
   it('links only donor users to their donor profile using profileId', async () => {
+    const user = userEvent.setup()
     mockGetAllUsers.mockResolvedValue({
       users: [currentAdmin, volunteerUser, donorUser],
       page: 1,
@@ -278,18 +279,37 @@ describe('mobile action permissions', () => {
     await screen.findAllByText('Donor User')
     const mobileUsers = getMobileUsersRegion(container)
 
+    await user.click(
+      within(mobileUsers).getByRole('button', {
+        name: 'Open actions for Donor User',
+      })
+    )
     expect(
-      within(mobileUsers)
-        .getByRole('link', { name: 'View donor profile for Donor User' })
-        .getAttribute('href')
+      (
+        await screen.findByRole('menuitem', {
+          name: 'View donor profile for Donor User',
+        })
+      ).getAttribute('href')
     ).toBe(`/donors/${encodeURIComponent(donorUser.profileId)}`)
     expect(
-      within(mobileUsers)
-        .getByRole('link', { name: 'View donor profile for Donor User' })
+      screen
+        .getByRole('menuitem', {
+          name: 'View donor profile for Donor User',
+        })
         .getAttribute('href')
     ).not.toBe(`/donors/${donorUser.id}`)
+
+    await user.keyboard('{Escape}')
+    await user.click(
+      within(mobileUsers).getByRole('button', {
+        name: 'Open actions for Volunteer User',
+      })
+    )
     expect(
-      within(mobileUsers).queryByRole('link', {
+      await screen.findByRole('menuitem', { name: 'Block User' })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('menuitem', {
         name: 'View donor profile for Volunteer User',
       })
     ).not.toBeInTheDocument()

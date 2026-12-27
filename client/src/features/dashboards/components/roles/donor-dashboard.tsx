@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   AlertCircle,
   ArrowRight,
+  Calendar,
   CheckCircle2,
   ClipboardList,
   Clock,
@@ -88,6 +89,91 @@ const LATEST_REQUESTS_COUNT = 3
 interface StatusUpdateState {
   id: string
   status: 'done' | 'canceled'
+}
+
+function LatestRequestActions({
+  request,
+  isUpdatingThisRequest,
+  disabled,
+  onView,
+  onEdit,
+  onDelete,
+  onStatusChange,
+}: {
+  request: DonationRequestRecord
+  isUpdatingThisRequest: boolean
+  disabled: boolean
+  onView: (request: DonationRequestRecord) => void
+  onEdit: (request: DonationRequestRecord) => void
+  onDelete: (request: DonationRequestRecord) => void
+  onStatusChange: (
+    request: DonationRequestRecord,
+    status: 'done' | 'canceled'
+  ) => void
+}) {
+  const tQueue = useTranslations('RequestWorkQueue')
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon-sm'
+            className='min-h-10 min-w-10 text-muted-foreground hover:text-foreground md:min-h-7 md:min-w-7'
+            aria-label={tQueue('openActionsAria', {
+              name: request.recipientName,
+            })}
+            disabled={disabled}
+          />
+        }
+      >
+        {isUpdatingThisRequest ? (
+          <LoaderCircle
+            className='size-4 animate-spin'
+            aria-hidden='true'
+          />
+        ) : (
+          <MoreHorizontal className='size-4' aria-hidden='true' />
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end' className='w-40'>
+        <DropdownMenuItem onClick={() => onView(request)}>
+          <Eye aria-hidden='true' />
+          {tQueue('view')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onEdit(request)}>
+          <Pencil aria-hidden='true' />
+          {tQueue('edit')}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          variant='destructive'
+          onClick={() => onDelete(request)}
+        >
+          <Trash2 aria-hidden='true' />
+          {tQueue('delete')}
+        </DropdownMenuItem>
+        {request.status === 'inprogress' && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => onStatusChange(request, 'done')}
+            >
+              <CheckCircle2 aria-hidden='true' />
+              {tQueue('done')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onStatusChange(request, 'canceled')}
+            >
+              <XCircle aria-hidden='true' />
+              {tQueue('cancel')}
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 }
 
 export function DonorDashboardHome() {
@@ -371,12 +457,107 @@ export function DonorDashboardHome() {
                 }
               />
             ) : (
-              <div
-                className={cn(
-                  'transition-opacity',
-                  isLoading && 'opacity-60'
-                )}
-              >
+              <>
+                <div
+                  className={cn(
+                    'space-y-3 transition-opacity md:hidden',
+                    isLoading && 'opacity-60'
+                  )}
+                >
+                  {latestThree.map((req) => {
+                    const isUpdatingThisRequest =
+                      updatingStatus?.id === req.id
+
+                    return (
+                      <div
+                        key={req.id}
+                        className='rounded-xl border border-border/80 bg-background/60 p-4'
+                      >
+                        <div className='flex items-start justify-between gap-3'>
+                          <div className='min-w-0'>
+                            <p className='break-words font-heading text-base font-semibold text-foreground'>
+                              {req.recipientName}
+                            </p>
+                            <p className='mt-0.5 break-words text-xs text-muted-foreground'>
+                              {req.hospitalName}
+                            </p>
+                          </div>
+                          <RequestStatusBadge
+                            status={API_TO_DISPLAY_STATUS[req.status]}
+                          />
+                        </div>
+
+                        <dl className='mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2'>
+                          <div>
+                            <dt className='text-muted-foreground'>
+                              {t('colBloodGroup')}
+                            </dt>
+                            <dd className='mt-1'>
+                              <BloodGroupChip
+                                value={req.bloodGroup}
+                                locale={locale}
+                              />
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className='text-muted-foreground'>
+                              {t('colDateTime')}
+                            </dt>
+                            <dd className='mt-1 inline-flex items-center gap-1 text-foreground tabular-nums'>
+                              <Calendar
+                                className='size-3.5 shrink-0 text-muted-foreground'
+                                aria-hidden='true'
+                              />
+                              {tQueue('dateAtTime', {
+                                date: formatDate(req.donationDate, locale),
+                                time: formatClockTime(
+                                  req.donationTime,
+                                  locale
+                                ),
+                              })}
+                            </dd>
+                          </div>
+                          <div className='sm:col-span-2'>
+                            <dt className='text-muted-foreground'>
+                              {t('colLocation')}
+                            </dt>
+                            <dd className='mt-1 inline-flex items-start gap-1 text-foreground'>
+                              <MapPin
+                                className='mt-0.5 size-3.5 shrink-0 text-muted-foreground'
+                                aria-hidden='true'
+                              />
+                              <span>
+                                {getLocationDisplayName(
+                                  req.upazila,
+                                  req.district,
+                                  locale
+                                )}
+                              </span>
+                            </dd>
+                          </div>
+                        </dl>
+
+                        <div className='mt-4 flex items-center justify-end gap-2 border-t border-border/60 pt-4'>
+                          <LatestRequestActions
+                            request={req}
+                            isUpdatingThisRequest={isUpdatingThisRequest}
+                            disabled={isActionDisabled}
+                            onView={setViewingRequest}
+                            onEdit={setEditingRequest}
+                            onDelete={setDeletingRequest}
+                            onStatusChange={handleStatusChange}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+                <div
+                  className={cn(
+                    'hidden overflow-x-auto transition-opacity md:block',
+                    isLoading && 'opacity-60'
+                  )}
+                >
                 <Table className='table-fixed'>
                   <TableHeader>
                     <TableRow className='hover:bg-transparent'>
@@ -425,63 +606,23 @@ export function DonorDashboardHome() {
                             <RequestStatusBadge status={API_TO_DISPLAY_STATUS[req.status]} />
                           </TableCell>
                           <TableCell className='px-1.5 align-top'>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button
-                                    type='button'
-                                    variant='ghost'
-                                    size='icon-sm'
-                                    className='text-muted-foreground hover:text-foreground'
-                                    aria-label={tQueue('openActionsAria', { name: req.recipientName })}
-                                    disabled={isActionDisabled}
-                                  />
-                                }
-                              >
-                                {isUpdatingThisRequest ? (
-                                  <LoaderCircle className='size-4 animate-spin' aria-hidden='true' />
-                                ) : (
-                                  <MoreHorizontal className='size-4' aria-hidden='true' />
-                                )}
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align='end' className='w-40'>
-                                <DropdownMenuItem onClick={() => setViewingRequest(req)}>
-                                  <Eye aria-hidden='true' />
-                                  {tQueue('view')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => setEditingRequest(req)}>
-                                  <Pencil aria-hidden='true' />
-                                  {tQueue('edit')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  variant='destructive'
-                                  onClick={() => setDeletingRequest(req)}
-                                >
-                                  <Trash2 aria-hidden='true' />
-                                  {tQueue('delete')}
-                                </DropdownMenuItem>
-                                {req.status === 'inprogress' && (
-                                  <>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem onClick={() => handleStatusChange(req, 'done')}>
-                                      <CheckCircle2 aria-hidden='true' />
-                                      {tQueue('done')}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleStatusChange(req, 'canceled')}>
-                                      <XCircle aria-hidden='true' />
-                                      {tQueue('cancel')}
-                                    </DropdownMenuItem>
-                                  </>
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                            <LatestRequestActions
+                              request={req}
+                              isUpdatingThisRequest={isUpdatingThisRequest}
+                              disabled={isActionDisabled}
+                              onView={setViewingRequest}
+                              onEdit={setEditingRequest}
+                              onDelete={setDeletingRequest}
+                              onStatusChange={handleStatusChange}
+                            />
                           </TableCell>
                         </TableRow>
                       )
                     })}
                   </TableBody>
                 </Table>
-              </div>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>

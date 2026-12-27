@@ -124,6 +124,91 @@ function DonationRequestsTableHeader() {
   )
 }
 
+function DonationRequestActions({
+  request,
+  isUpdatingStatus,
+  disabled,
+  onView,
+  onEdit,
+  onDelete,
+  onStatusChange,
+}: {
+  request: DonationRequestRecord
+  isUpdatingStatus: boolean
+  disabled: boolean
+  onView: (request: DonationRequestRecord) => void
+  onEdit: (request: DonationRequestRecord) => void
+  onDelete: (request: DonationRequestRecord) => void
+  onStatusChange: (
+    request: DonationRequestRecord,
+    status: 'done' | 'canceled'
+  ) => void
+}) {
+  const tQueue = useTranslations('RequestWorkQueue')
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon-sm'
+            className='min-h-10 min-w-10 text-muted-foreground hover:text-foreground md:min-h-7 md:min-w-7'
+            aria-label={tQueue('openActionsAria', {
+              name: request.recipientName,
+            })}
+            disabled={disabled}
+          />
+        }
+      >
+        {isUpdatingStatus ? (
+          <LoaderCircle
+            className='size-4 animate-spin'
+            aria-hidden='true'
+          />
+        ) : (
+          <MoreHorizontal className='size-4' aria-hidden='true' />
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end' className='w-40'>
+        <DropdownMenuItem onClick={() => onView(request)}>
+          <Eye aria-hidden='true' />
+          {tQueue('view')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onEdit(request)}>
+          <Pencil aria-hidden='true' />
+          {tQueue('edit')}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          variant='destructive'
+          onClick={() => onDelete(request)}
+        >
+          <Trash2 aria-hidden='true' />
+          {tQueue('delete')}
+        </DropdownMenuItem>
+        {request.status === 'inprogress' && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => onStatusChange(request, 'done')}
+            >
+              <CheckCircle2 aria-hidden='true' />
+              {tQueue('done')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onStatusChange(request, 'canceled')}
+            >
+              <XCircle aria-hidden='true' />
+              {tQueue('cancel')}
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function MyDonationRequestsContent() {
   const t = useTranslations('Dashboard.myRequestsPage')
   const tDash = useTranslations('Dashboard')
@@ -339,47 +424,61 @@ function MyDonationRequestsContent() {
               aria-live='polite'
               aria-label={t('loadingAria')}
             >
-              <Table>
-                <DonationRequestsTableHeader />
-                <TableBody>
-                  {[0, 1, 2, 3, 4].map((item) => (
-                    <TableRow key={item} className='hover:bg-transparent'>
-                      <TableCell className='pl-0'>
-                        <Skeleton className='h-4 w-28' />
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className='h-5 w-10 rounded-md' />
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className='h-4 w-40' />
-                      </TableCell>
-                      <TableCell>
-                        <div className='space-y-1.5'>
-                          <Skeleton className='h-3 w-24' />
-                          <Skeleton className='h-3 w-20' />
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className='h-4 w-32' />
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className='h-4 w-24' />
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className='h-4 w-16' />
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className='h-5 w-20 rounded-full' />
-                      </TableCell>
-                      <TableCell className='pr-0'>
-                        <div className='flex justify-end'>
-                          <Skeleton className='size-7 rounded-md' />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <div className='space-y-3 md:hidden'>
+                {[0, 1, 2].map((item) => (
+                  <div
+                    key={item}
+                    className='space-y-3 rounded-xl border border-border/80 bg-background/60 p-4'
+                  >
+                    <Skeleton className='h-5 w-36' />
+                    <Skeleton className='h-4 w-48 max-w-full' />
+                    <Skeleton className='h-5 w-20 rounded-full' />
+                  </div>
+                ))}
+              </div>
+              <div className='hidden md:block'>
+                <Table>
+                  <DonationRequestsTableHeader />
+                  <TableBody>
+                    {[0, 1, 2, 3, 4].map((item) => (
+                      <TableRow key={item} className='hover:bg-transparent'>
+                        <TableCell className='pl-0'>
+                          <Skeleton className='h-4 w-28' />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className='h-5 w-10 rounded-md' />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className='h-4 w-40' />
+                        </TableCell>
+                        <TableCell>
+                          <div className='space-y-1.5'>
+                            <Skeleton className='h-3 w-24' />
+                            <Skeleton className='h-3 w-20' />
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className='h-4 w-32' />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className='h-4 w-24' />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className='h-4 w-16' />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className='h-5 w-20 rounded-full' />
+                        </TableCell>
+                        <TableCell className='pr-0'>
+                          <div className='flex justify-end'>
+                            <Skeleton className='size-7 rounded-md' />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
           ) : error ? (
             <div
@@ -437,7 +536,116 @@ function MyDonationRequestsContent() {
             <>
               <div
                 className={cn(
-                  'transition-opacity',
+                  'space-y-3 transition-opacity md:hidden',
+                  isFiltering && 'opacity-60'
+                )}
+              >
+                {requests.map((request) => {
+                  const isUpdatingStatus = updatingStatus?.id === request.id
+                  const isActionDisabled =
+                    isLoading ||
+                    isUpdatingStatus ||
+                    isDeleting ||
+                    Boolean(editingRequest)
+
+                  return (
+                    <div
+                      key={request.id}
+                      className='rounded-xl border border-border/80 bg-background/60 p-4'
+                    >
+                      <div className='flex items-start justify-between gap-3'>
+                        <div className='min-w-0'>
+                          <p className='break-words font-heading text-base font-semibold text-foreground'>
+                            {request.recipientName}
+                          </p>
+                          <p className='mt-0.5 break-words text-xs text-muted-foreground'>
+                            {request.hospitalName}
+                          </p>
+                        </div>
+                        <RequestStatusBadge
+                          status={API_TO_DISPLAY_STATUS[request.status]}
+                        />
+                      </div>
+
+                      <dl className='mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2'>
+                        <div>
+                          <dt className='text-muted-foreground'>
+                            {tQueue('colBloodGroup')}
+                          </dt>
+                          <dd className='mt-1'>
+                            <BloodGroupChip
+                              value={request.bloodGroup}
+                              locale={locale}
+                            />
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className='text-muted-foreground'>
+                            {tQueue('colDateTime')}
+                          </dt>
+                          <dd className='mt-1 inline-flex items-center gap-1 text-foreground tabular-nums'>
+                            <Calendar
+                              className='size-3.5 shrink-0 text-muted-foreground'
+                              aria-hidden='true'
+                            />
+                            {tQueue('dateAtTime', {
+                              date: formatDate(
+                                request.donationDate,
+                                locale
+                              ),
+                              time: formatClockTime(
+                                request.donationTime,
+                                locale
+                              ),
+                            })}
+                          </dd>
+                        </div>
+                        <div className='sm:col-span-2'>
+                          <dt className='text-muted-foreground'>
+                            {tQueue('colLocation')}
+                          </dt>
+                          <dd className='mt-1 inline-flex items-start gap-1 text-foreground'>
+                            <MapPin
+                              className='mt-0.5 size-3.5 shrink-0 text-muted-foreground'
+                              aria-hidden='true'
+                            />
+                            <span>
+                              {getLocationDisplayName(
+                                request.upazila,
+                                request.district,
+                                locale
+                              )}
+                            </span>
+                          </dd>
+                        </div>
+                        <div className='sm:col-span-2'>
+                          <dt className='text-muted-foreground'>
+                            {tQueue('colFullAddress')}
+                          </dt>
+                          <dd className='mt-1 break-words text-foreground'>
+                            {request.fullAddress}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className='mt-4 flex items-center justify-end gap-2 border-t border-border/60 pt-4'>
+                        <DonationRequestActions
+                          request={request}
+                          isUpdatingStatus={isUpdatingStatus}
+                          disabled={isActionDisabled}
+                          onView={setViewingRequest}
+                          onEdit={setEditingRequest}
+                          onDelete={setDeletingRequest}
+                          onStatusChange={handleStatusChange}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div
+                className={cn(
+                  'hidden overflow-x-auto transition-opacity md:block',
                   isFiltering && 'opacity-60'
                 )}
               >
@@ -512,80 +720,15 @@ function MyDonationRequestsContent() {
 
                           <TableCell className='pr-0 align-top'>
                             <div className='flex justify-end'>
-                              <DropdownMenu>
-                                <DropdownMenuTrigger
-                                  render={
-                                    <Button
-                                      type='button'
-                                      variant='ghost'
-                                      size='icon-sm'
-                                      className='text-muted-foreground hover:text-foreground'
-                                      aria-label={tQueue('openActionsAria', { name: request.recipientName })}
-                                      disabled={isActionDisabled}
-                                    />
-                                  }
-                                >
-                                  {isUpdatingStatus ? (
-                                    <LoaderCircle
-                                      className='size-4 animate-spin'
-                                      aria-hidden='true'
-                                    />
-                                  ) : (
-                                    <MoreHorizontal
-                                      className='size-4'
-                                      aria-hidden='true'
-                                    />
-                                  )}
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent
-                                  align='end'
-                                  className='w-40'
-                                >
-                                  <DropdownMenuItem
-                                    onClick={() => setViewingRequest(request)}
-                                  >
-                                    <Eye aria-hidden='true' />
-                                    {tQueue('view')}
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    onClick={() => setEditingRequest(request)}
-                                  >
-                                    <Pencil aria-hidden='true' />
-                                    {tQueue('edit')}
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    variant='destructive'
-                                    onClick={() => setDeletingRequest(request)}
-                                  >
-                                    <Trash2 aria-hidden='true' />
-                                    {tQueue('delete')}
-                                  </DropdownMenuItem>
-                                  {request.status === 'inprogress' && (
-                                    <>
-                                      <DropdownMenuSeparator />
-                                      <DropdownMenuItem
-                                        onClick={() =>
-                                          handleStatusChange(request, 'done')
-                                        }
-                                      >
-                                        <CheckCircle2 aria-hidden='true' />
-                                        {tQueue('done')}
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem
-                                        onClick={() =>
-                                          handleStatusChange(
-                                            request,
-                                            'canceled'
-                                          )
-                                        }
-                                      >
-                                        <XCircle aria-hidden='true' />
-                                        {tQueue('cancel')}
-                                      </DropdownMenuItem>
-                                    </>
-                                  )}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
+                              <DonationRequestActions
+                                request={request}
+                                isUpdatingStatus={isUpdatingStatus}
+                                disabled={isActionDisabled}
+                                onView={setViewingRequest}
+                                onEdit={setEditingRequest}
+                                onDelete={setDeletingRequest}
+                                onStatusChange={handleStatusChange}
+                              />
                             </div>
                           </TableCell>
                         </TableRow>
