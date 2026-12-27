@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Bell, CheckCheck, RefreshCw } from 'lucide-react'
 
@@ -26,6 +26,12 @@ import {
 import { formatDateTime } from '@/i18n/format'
 import type { AppLocale } from '@/i18n/routing'
 import type { NotificationRecord } from '@/types/notification'
+
+const UNREAD_POLL_INTERVAL_MS = 30_000
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError'
+}
 
 function getErrorMessage(error: unknown, fallback: string): string {
   return error instanceof NotificationApiError ? error.message : fallback
@@ -59,65 +65,73 @@ export function NotificationBell() {
   const [isMarkingAll, setIsMarkingAll] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const unreadRequestRef = useRef<AbortController | null>(null)
 
-  useEffect(() => {
+  const refreshUnreadCount = useCallback(() => {
+    if (unreadRequestRef.current) return
+
     const controller = new AbortController()
-    let isActive = true
+    unreadRequestRef.current = controller
 
-    getUnreadNotificationCount(controller.signal)
+    void getUnreadNotificationCount(controller.signal)
       .then((count) => {
-        if (isActive) setUnreadCount(count)
+        if (!controller.signal.aborted) setUnreadCount(count)
       })
       .catch((requestError: unknown) => {
-        if (
-          !isActive ||
-          (requestError instanceof DOMException &&
-            requestError.name === 'AbortError')
-        ) {
-          return
-        }
+        if (controller.signal.aborted || isAbortError(requestError)) return
         setError(getErrorMessage(requestError, t('notificationError')))
       })
+      .finally(() => {
+        if (unreadRequestRef.current === controller) {
+          unreadRequestRef.current = null
+        }
+      })
+  }, [t])
+
+  useEffect(() => {
+    refreshUnreadCount()
+
+    const intervalId = window.setInterval(
+      refreshUnreadCount,
+      UNREAD_POLL_INTERVAL_MS,
+    )
+
+    const handleFocus = () => {
+      refreshUnreadCount()
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshUnreadCount()
+      }
+    }
+
+    window.addEventListener('focus', handleFocus)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
-      isActive = false
-      controller.abort()
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', handleFocus)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      unreadRequestRef.current?.abort()
+      unreadRequestRef.current = null
     }
-  }, [reloadKey, t])
+  }, [refreshUnreadCount, reloadKey])
 
   useEffect(() => {
     if (!isOpen) return
 
+    refreshUnreadCount()
+
     const controller = new AbortController()
     let isActive = true
-
-    getUnreadNotificationCount(controller.signal)
-      .then((count) => {
-        if (isActive) setUnreadCount(count)
-      })
-      .catch((requestError: unknown) => {
-        if (
-          !isActive ||
-          (requestError instanceof DOMException &&
-            requestError.name === 'AbortError')
-        ) {
-          return
-        }
-        setError(getErrorMessage(requestError, t('notificationError')))
-      })
 
     getNotifications({ page: 1, limit: 10 }, controller.signal)
       .then((result) => {
         if (isActive) setNotifications(result.notifications)
       })
       .catch((requestError: unknown) => {
-        if (
-          !isActive ||
-          (requestError instanceof DOMException &&
-            requestError.name === 'AbortError')
-        ) {
-          return
-        }
+        if (!isActive || isAbortError(requestError)) return
         setError(getErrorMessage(requestError, t('notificationError')))
       })
       .finally(() => {
@@ -128,7 +142,7 @@ export function NotificationBell() {
       isActive = false
       controller.abort()
     }
-  }, [isOpen, reloadKey, t])
+  }, [isOpen, refreshUnreadCount, reloadKey, t])
 
   async function handleMarkAsRead(notification: NotificationRecord) {
     if (notification.isRead) return

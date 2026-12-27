@@ -1,6 +1,6 @@
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -84,6 +84,7 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 describe('NotificationBell', () => {
@@ -374,5 +375,97 @@ describe('NotificationBell', () => {
       await screen.findByText('Emergency request accepted'),
     ).toBeInTheDocument()
     expect(mocks.getNotifications).toHaveBeenCalledTimes(2)
+  })
+
+  it('refetches the unread count every 30 seconds and stops on unmount', async () => {
+    vi.useFakeTimers()
+    const { unmount } = renderWithIntl(<NotificationBell />)
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(mocks.getUnreadNotificationCount).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+    expect(mocks.getUnreadNotificationCount).toHaveBeenCalledTimes(2)
+
+    unmount()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
+    expect(mocks.getUnreadNotificationCount).toHaveBeenCalledTimes(2)
+  })
+
+  it('refetches the unread count when the tab becomes visible or focused', async () => {
+    mocks.getUnreadNotificationCount
+      .mockResolvedValueOnce(2)
+      .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(4)
+    const { unmount } = renderWithIntl(<NotificationBell />)
+
+    expect(
+      await screen.findByRole('button', {
+        name: '2 unread notifications',
+      }),
+    ).toBeInTheDocument()
+
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    expect(
+      await screen.findByRole('button', {
+        name: '3 unread notifications',
+      }),
+    ).toBeInTheDocument()
+
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(
+      await screen.findByRole('button', {
+        name: '4 unread notifications',
+      }),
+    ).toBeInTheDocument()
+
+    unmount()
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(mocks.getUnreadNotificationCount).toHaveBeenCalledTimes(3)
+  })
+
+  it('skips duplicate unread count requests while one is in flight', async () => {
+    let resolveCount: ((count: number) => void) | undefined
+    mocks.getUnreadNotificationCount.mockImplementationOnce(
+      () =>
+        new Promise<number>((resolve) => {
+          resolveCount = resolve
+        }),
+    )
+    renderWithIntl(<NotificationBell />)
+
+    await waitFor(() => {
+      expect(mocks.getUnreadNotificationCount).toHaveBeenCalledTimes(1)
+    })
+
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(mocks.getUnreadNotificationCount).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      resolveCount?.(4)
+      await Promise.resolve()
+    })
+    expect(
+      await screen.findByRole('button', {
+        name: '4 unread notifications',
+      }),
+    ).toBeInTheDocument()
   })
 })
