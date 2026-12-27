@@ -138,6 +138,7 @@
   "Dashboard": {
     "title": "Dashboard",
     "emergencyRequests": "Emergency Requests",
+    "reports": "Reports",
     "home": "Dashboard Home",
     "welcome": "Welcome back, {name}",
     "welcomeHeading": "Welcome back, {name}!",
@@ -1018,6 +1019,95 @@
       "tryAgain": "Try Again"
     }
   },
+  "Reports": {
+    "action": {
+      "reportRequest": "Report request"
+    },
+    "dialog": {
+      "title": "Report this request",
+      "description": "Tell us what is wrong with this donation request. Reports are reviewed by administrators.",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "Select a reason",
+      "detailsLabel": "Details",
+      "detailsPlaceholder": "Add any helpful details...",
+      "detailsHint": "Up to 1000 characters. Do not include private contact information.",
+      "submit": "Submit report",
+      "cancel": "Cancel",
+      "success": "Report submitted successfully.",
+      "errorFallback": "Report could not be submitted. Please try again.",
+      "reasons": {
+        "spam": "Spam or misleading",
+        "inaccurate_information": "Inaccurate information",
+        "inappropriate_behavior": "Inappropriate behavior",
+        "other": "Other"
+      }
+    },
+    "status": {
+      "pending": "Pending",
+      "reviewed": "Reviewed",
+      "resolved": "Resolved",
+      "dismissed": "Dismissed"
+    },
+    "targetTypes": {
+      "donor_profile": "Donor profile",
+      "donation_request": "Donation request"
+    },
+    "reasons": {
+      "spam": "Spam or misleading",
+      "inaccurate_information": "Inaccurate information",
+      "inappropriate_behavior": "Inappropriate behavior",
+      "other": "Other"
+    },
+    "admin": {
+      "title": "Reports",
+      "description": "Review submitted reports and update their status.",
+      "refresh": "Refresh",
+      "errorFallback": "Reports could not be loaded. Please try again.",
+      "tryAgain": "Try Again",
+      "emptyTitle": "No reports found",
+      "emptyDescription": "There are no reports matching the selected filters.",
+      "unknownUser": "Unknown user",
+      "filters": {
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "targetType": "Report type",
+        "allTargetTypes": "All report types"
+      },
+      "table": {
+        "reporter": "Reporter",
+        "target": "Reported item",
+        "reason": "Reason",
+        "status": "Status",
+        "createdAt": "Submitted",
+        "actions": "Actions",
+        "view": "View"
+      },
+      "details": {
+        "title": "Report details",
+        "description": "Review the report and choose the next status.",
+        "reporter": "Reporter",
+        "targetId": "Reported item ID",
+        "reason": "Reason",
+        "details": "Details",
+        "noDetails": "No additional details were provided.",
+        "newStatus": "New status",
+        "selectStatus": "Select a status",
+        "update": "Update status",
+        "updating": "Updating...",
+        "close": "Close",
+        "updateSuccess": "Report status updated successfully.",
+        "updateError": "Report status could not be updated. Please try again."
+      },
+      "pagination": {
+        "ariaLabel": "Reports pagination",
+        "showingOne": "Showing {start}–{end} of {total} report",
+        "showingOther": "Showing {start}–{end} of {total} reports",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page} of {totalPages}"
+      }
+    }
+  },
   "DonationRequests": {
     "title": "Blood Donation Requests",
     "description": "Only Pending blood donation requests are shown here. Open a request to view its details and confirm your interest in donating.",
@@ -1106,6 +1196,10 @@
     "triggerLabel": "Change language. Current language: {language}"
   },
   "Metadata": {
+    "reports": {
+      "title": "Reports",
+      "description": "Review and manage abuse reports submitted by users."
+    },
     "emergencyRequests": {
       "title": "Emergency Blood Requests",
       "description": "View urgent blood donation requests that need immediate attention and support."

@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   CalendarDays,
   Clock3,
+  Flag,
   Hourglass,
   RefreshCw,
 } from 'lucide-react'
@@ -17,6 +18,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { HomepageMotion } from '@/components/home/homepage-motion'
+import { ReportRequestDialog } from '@/features/reports/components/report-request-dialog'
 import {
   DonationRequestApiError,
   getDonationRequest,
@@ -57,6 +59,7 @@ export function EmergencyRequestDetails({
 }) {
   const locale = useLocale() as AppLocale
   const t = useTranslations('EmergencyRequests.details')
+  const tReports = useTranslations('Reports.action')
   const router = useRouter()
   const { data: session, isPending: isSessionPending } = authClient.useSession()
   const [request, setRequest] = useState<DonationRequestRecord | null>(null)
@@ -64,6 +67,7 @@ export function EmergencyRequestDetails({
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const [isReportDialogOpen, setIsReportDialogOpen] = useState(false)
   const isSignedIn = Boolean(session?.user)
 
   useEffect(() => {
@@ -208,6 +212,16 @@ export function EmergencyRequestDetails({
                     {t('expired')}
                   </span>
                 )}
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='sm'
+                  onClick={() => setIsReportDialogOpen(true)}
+                  className='gap-1.5 text-muted-foreground'
+                >
+                  <Flag className='size-3.5' aria-hidden='true' />
+                  {tReports('reportRequest')}
+                </Button>
               </div>
 
               <h1 className='mt-4 font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl'>
@@ -275,6 +289,12 @@ export function EmergencyRequestDetails({
                 <MatchedDonorsPanel donationId={donationId} />
               </CardContent>
             </Card>
+
+            <ReportRequestDialog
+              open={isReportDialogOpen}
+              onOpenChange={setIsReportDialogOpen}
+              targetId={donationId}
+            />
 
             <Card className='mt-6 border-border/80 bg-card'>
               <CardContent className='p-5 sm:p-6'>

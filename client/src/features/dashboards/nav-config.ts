@@ -1,6 +1,7 @@
 import {
   ClipboardList,
   Droplets,
+  Flag,
   History,
   LayoutDashboard,
   PlusCircle,
@@ -109,6 +110,12 @@ export const DASHBOARD_NAV_BY_ROLE: Record<DashboardRole, DashboardNavItem[]> =
         label: 'All Users',
         href: '/dashboard/all-users',
         icon: Users,
+      },
+      {
+        id: 'reports',
+        label: 'Reports',
+        href: '/dashboard/reports',
+        icon: Flag,
       },
       {
         id: 'all-blood-donation-request',

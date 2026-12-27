@@ -14,6 +14,10 @@ import { donationsRouter } from './modules/donations/donation.route.js'
 import { fundingRouter, fundingWebhookRouter } from './modules/funding/funding.route.js'
 import { healthRouter } from './modules/health/health.route.js'
 import { notificationsRouter } from './modules/notifications/notification.route.js'
+import {
+  adminReportsRouter,
+  reportsRouter,
+} from './modules/reports/report.route.js'
 import { usersRouter } from './modules/users/users.route.js'
 
 export const createApp = (): Application => {
@@ -71,6 +75,8 @@ export const createApp = (): Application => {
   app.use('/api/v1/donors', donorsRouter)
   app.use('/api/v1/chatbot', chatbotRouter)
   app.use('/api/v1/notifications', notificationsRouter)
+  app.use('/api/v1/reports', reportsRouter)
+  app.use('/api/v1/admin/reports', adminReportsRouter)
 
   app.get('/', (_req: Request, res: Response) => {
     res.status(200).json({

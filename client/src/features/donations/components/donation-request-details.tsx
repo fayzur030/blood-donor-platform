@@ -7,6 +7,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Calendar,
+  Flag,
   CheckCircle2,
   Clock,
   HeartHandshake,
@@ -16,6 +17,8 @@ import {
   UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
+
+import { ReportRequestDialog } from '@/features/reports/components/report-request-dialog'
 
 import {
   BloodGroupChip,
@@ -96,6 +99,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
   const t = useTranslations('DonationRequestDetails')
   const tStatus = useTranslations('Status.donationRequest')
   const tActions = useTranslations('Common.actions')
+  const tReports = useTranslations('Reports.action')
   const sessionUser = session?.user
   const userId = sessionUser?.id
 
@@ -105,6 +109,7 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [isDonateDialogOpen, setIsDonateDialogOpen] = useState(false)
+  const [isReportDialogOpen, setIsReportDialogOpen] = useState(false)
   const [isConfirmingDonation, setIsConfirmingDonation] = useState(false)
 
   useEffect(() => {
@@ -348,6 +353,16 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
                   className='px-3 py-1.5 text-base'
                 />
                 <RequestStatusBadge status={displayStatus} label={statusLabel} />
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='sm'
+                  onClick={() => setIsReportDialogOpen(true)}
+                  className='gap-1.5 text-muted-foreground'
+                >
+                  <Flag className='size-3.5' aria-hidden='true' />
+                  {tReports('reportRequest')}
+                </Button>
               </div>
             </div>
           </div>
@@ -500,6 +515,12 @@ export function DonationRequestDetails({ donationId }: { donationId: string }) {
             </div>
           </CardContent>
         </section>
+
+        <ReportRequestDialog
+          open={isReportDialogOpen}
+          onOpenChange={setIsReportDialogOpen}
+          targetId={request.id}
+        />
 
         <Dialog
           open={isDonateDialogOpen}

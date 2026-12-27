@@ -80,6 +80,11 @@ const PAGE_METADATA_KEYS = {
     description: 'Metadata.allUsers.description',
     path: '/dashboard/all-users',
   },
+  reports: {
+    title: 'Metadata.reports.title',
+    description: 'Metadata.reports.description',
+    path: '/dashboard/reports',
+  },
   funding: {
     title: 'Metadata.funding.title',
     description: 'Metadata.funding.description',
