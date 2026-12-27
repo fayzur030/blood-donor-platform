@@ -151,6 +151,32 @@ export async function createEmergencyResponseNotifications(
   })
 }
 
+export async function createNormalResponseNotification(
+  request: DonationRequestDocument,
+  donor: AuthenticatedUser
+): Promise<void> {
+  const ownerProfile = await Profile.findOne({
+    authUserId: request.requesterAuthUserId,
+  })
+
+  if (ownerProfile?.status !== 'active') return
+
+  const relatedDonationId = request._id.toString()
+
+  await createNotificationOnce({
+    recipientId: request.requesterAuthUserId,
+    type: 'normal_response',
+    title: 'Donation response received',
+    message: `${donor.name} confirmed interest in donating to your request for ${request.recipientName}.`,
+    relatedDonationId,
+    dedupeKey: `normal-response:${relatedDonationId}:${donor.authUserId}`,
+    params: {
+      donorName: donor.name,
+      recipientName: request.recipientName,
+    },
+  })
+}
+
 export async function listNotifications(
   viewer: AuthenticatedUser,
   query: NotificationQuery

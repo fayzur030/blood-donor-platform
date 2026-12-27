@@ -3,6 +3,7 @@ import { model, Schema, type HydratedDocument } from "mongoose";
 export const NOTIFICATION_TYPES = [
   "emergency_accepted",
   "emergency_rejected",
+  "normal_response",
   "response_confirmed",
 ] as const;
 

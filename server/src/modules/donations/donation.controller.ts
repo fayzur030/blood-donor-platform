@@ -20,7 +20,10 @@ import {
   updateDonationRequestStatus,
 } from './donation.service.js'
 import { getMatchedDonorsForEmergencyRequest } from './matching.service.js'
-import { createEmergencyResponseNotifications } from '../notifications/notification.service.js'
+import {
+  createEmergencyResponseNotifications,
+  createNormalResponseNotification,
+} from '../notifications/notification.service.js'
 import {
   getEmergencyRequestResponses,
   getEmergencyRequestForNotification,
@@ -354,6 +357,15 @@ export async function handleConfirmDonationInterest(
       donor,
       req.params.donationId
     )
+
+    try {
+      await createNormalResponseNotification(updated, donor)
+    } catch (notificationError) {
+      console.error(
+        'Donation interest was confirmed but notification creation failed.',
+        notificationError
+      )
+    }
 
     return res.status(200).json({
       success: true,
